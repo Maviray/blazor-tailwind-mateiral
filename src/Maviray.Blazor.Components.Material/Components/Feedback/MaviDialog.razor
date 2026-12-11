@@ -43,7 +43,6 @@
                             <MaviButton ThemeColorScheme="MaviDialogBaseParameters.ThemeColorScheme"
                                         ElementSize="ElementSize.Regular"
                                         Title="@MaviDialogBaseParameters.ConfirmButtonTitle"
-                                        TextTransform="TextTransform.UpperCase"
                                         OnClick="async e => { await HandleButtonClick(e, Core.Enums.DialogButtonClick.Confirm); }">
                             </MaviButton>
                         }
@@ -53,7 +52,6 @@
                                         ElementVariant="ElementVariant.Outlined"
                                         ElementSize="ElementSize.Regular"
                                         Title="@MaviDialogBaseParameters.CancelButtonTitle"
-                                        TextTransform="TextTransform.UpperCase"
                                         OnClick="async e => { await HandleButtonClick(e, Core.Enums.DialogButtonClick.Cancel); }">
                             </MaviButton>
                         }

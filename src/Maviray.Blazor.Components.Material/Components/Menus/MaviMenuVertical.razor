@@ -53,7 +53,7 @@
 
 @code {
 
-    private const string ROOT_CONTAINER_BACKGROUND_COLOR = "bg-(--theme-dark-eight)";
+    private const string ROOT_CONTAINER_BACKGROUND_COLOR = "bg-(--theme-dark-eight) [--mavi-focus-color:var(--theme-light-one)]";
     private const string ITEM_GROUP_BOX_BACKGROUND_COLOR_DARK = "bg-(--theme-dark-seven)";
     private const string ITEM_GROUP_BOX_BACKGROUND_COLOR_LIGHT = "bg-(--theme-light-one)";
 
@@ -137,14 +137,7 @@
 
     private string GetBadgeCss(IMenuItem item)
     {
-        var size = ElementSize switch
-        {
-            ElementSize.Small => "text-[10px]",
-            ElementSize.Large => "text-[12px]",
-            _ => "text-[11px]"
-        };
-
-        return $"{GetBadgeColorCss(item)} {size}";
+        return $"{GetBadgeColorCss(item)} text-xs font-semibold";
     }
 
     private string GetBadgeColorCss(IMenuItem item)

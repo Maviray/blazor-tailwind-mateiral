@@ -1,14 +1,28 @@
 ﻿@inherits MaviComponentBase
 
-<div id="@Id" class="@GetContainerSize()" style="@Style" @onclick="@HandleButtonClick" title="@Title">
-    <i class="@Icon"></i>
-    @if (!string.IsNullOrWhiteSpace(Text))
-    {
-        <span class="@GetSideTextCss()" aria-hidden="true">@Text</span>
-    }
-</div>
+@if (OnClick.HasDelegate)
+{
+    <button type="button" id="@Id" class="@GetContainerCss(true)" style="@Style" @onclick="@HandleButtonClick">
+        @BadgeContent
+    </button>
+}
+else
+{
+    <span id="@Id" class="@GetContainerCss(false)" style="@Style">
+        @BadgeContent
+    </span>
+}
 
 @code {
+
+    private RenderFragment BadgeContent => @<text>
+        <span class="sr-only">@Title@(" ")</span>
+        <i class="@Icon" aria-hidden="true"></i>
+        @if (!string.IsNullOrWhiteSpace(Text))
+        {
+            <span class="@GetSideTextCss()">@Text</span>
+        }
+    </text>;
 
     [Parameter]
     public string? Icon { get; set; }
@@ -29,9 +43,11 @@
         await OnClick.InvokeAsync(customArgs);
     }
 
-    private string GetContainerSize() => $"relative mx-px p-1.5 cursor-pointer rounded-full hover:bg-neutral-50 {Class} {GetContainerTextSize()}";
+    private string GetContainerCss(bool clickable) => clickable
+        ? $"relative inline-block mx-px p-1.5 cursor-pointer rounded-full hover:bg-neutral-50 {Class} {GetContainerTextSize()}"
+        : $"relative inline-block mx-px p-1.5 rounded-full {Class} {GetContainerTextSize()}";
 
-    private string GetSideTextCss() => $"absolute top-0 right-0 block h-2.5 w-2.5 {GetSideTextSize()}";
+    private string GetSideTextCss() => "absolute -top-0.5 -right-1 inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full text-xs font-semibold leading-5";
 
     private string GetContainerTextSize()
     {
@@ -41,17 +57,6 @@
             ElementSize.Regular => "text-base",
             ElementSize.Large => "text-xl",
             _ => "text-base"
-        };
-    }
-
-    private string GetSideTextSize()
-    {
-        return ElementSize switch
-        {
-            ElementSize.Small => "text-[7px]",
-            ElementSize.Regular => "text-[8px]",
-            ElementSize.Large => "text-[9px]",
-            _ => "text-[8px]"
         };
     }
 

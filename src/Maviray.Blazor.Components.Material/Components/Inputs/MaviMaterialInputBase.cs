@@ -813,7 +813,7 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
             _ => "w-7 h-7"
         };
 
-        return $"absolute {GetIconTopOffset()} -translate-y-1/2 right-[8px] transition-colors duration-200 z-10 flex items-center justify-center rounded-full focus:outline-none {state} {buttonSize}";
+        return $"absolute {GetIconTopOffset()} -translate-y-1/2 right-[8px] transition-colors duration-200 z-10 flex items-center justify-center rounded-full {state} {buttonSize}";
     }
 
     protected virtual string GetEndIconLoadingClass() =>

@@ -130,7 +130,7 @@
                 !Disabled ? tokens.summaryHoverBg : "",
                 tokens.summaryText,
                 "transition-colors",
-                "focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+                // focus outline comes from the global :focus-visible rule
                 tokens.focusRing,
                 disabled
             }.Where(s => !string.IsNullOrWhiteSpace(s)));

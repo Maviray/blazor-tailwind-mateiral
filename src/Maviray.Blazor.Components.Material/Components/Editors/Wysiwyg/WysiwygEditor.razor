@@ -1,4 +1,4 @@
-@namespace Maviray.Blazor.Components.Material.Components.Editors.Wysiwyg
+﻿@namespace Maviray.Blazor.Components.Material.Components.Editors.Wysiwyg
 @using Microsoft.AspNetCore.Components.Forms
 @inherits Maviray.Blazor.Components.Core.Components.MaviComponentBase
 
@@ -153,12 +153,12 @@
             {
                 <div class="absolute left-0 top-full z-20 mt-1 w-64 rounded-md border border-(--theme-light-six) bg-white p-3 shadow-lg"
                      data-mavi-popover="link">
-                    <label class="mb-1 block text-xs font-medium text-(--theme-dark-six)">Text</label>
-                    <input type="text" value="@_linkText" @oninput="e => _linkText = e.Value?.ToString() ?? string.Empty"
+                    <label for="@(Id)-link-text" class="mb-1 block text-xs font-medium text-(--theme-dark-six)">Text</label>
+                    <input id="@(Id)-link-text" type="text" value="@_linkText" @oninput="e => _linkText = e.Value?.ToString() ?? string.Empty"
                            data-mavi-link-text
                            class="mb-2 w-full rounded border border-(--theme-light-six) px-2 py-1 text-sm outline-none" />
-                    <label class="mb-1 block text-xs font-medium text-(--theme-dark-six)">URL</label>
-                    <input type="text" value="@_linkUrl" @oninput="e => _linkUrl = e.Value?.ToString() ?? string.Empty"
+                    <label for="@(Id)-link-url" class="mb-1 block text-xs font-medium text-(--theme-dark-six)">URL</label>
+                    <input id="@(Id)-link-url" type="text" value="@_linkUrl" @oninput="e => _linkUrl = e.Value?.ToString() ?? string.Empty"
                            data-mavi-link-url
                            class="mb-3 w-full rounded border border-(--theme-light-six) px-2 py-1 text-sm outline-none" />
                     <div class="flex justify-end gap-2">
@@ -171,10 +171,10 @@
             }
         </div>
         <div class="relative pr-1">
-            <label class="@ToolbarButtonCss() cursor-pointer" title="Image">
+            <label class="@ToolbarButtonCss() relative cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-(--mavi-focus-color,var(--theme-primary-ten))" title="Image">
                 @((MarkupString)WysiwygIcons.Image)
                 <InputFile OnChange="HandleImageSelectedAsync" accept="image/*"
-                           class="hidden" data-mavi-image-input />
+                           class="sr-only" aria-label="Insert image" data-mavi-image-input />
             </label>
         </div>
         <div class="relative pr-1">
@@ -196,6 +196,7 @@
                                 var active = row <= _tableHoverRows && col <= _tableHoverCols;
                                 <button type="button"
                                         class="@(active ? "h-4 w-4 border border-(--theme-primary-seven) bg-(--theme-primary-two)" : "h-4 w-4 border border-(--theme-light-six)")"
+                                        aria-label="@(row) × @(col) table"
                                         data-mavi-table-cell="@(row)x@(col)"
                                         @onmousedown:preventDefault="true"
                                         @onmouseover="() => HoverTableCell(row, col)"
@@ -252,7 +253,7 @@
                   data-mavi-wysiwyg-codearea></textarea>
     }
     <div @ref="_surfaceRef"
-         class="w-full overflow-auto bg-white px-4 py-3 text-(--theme-dark-nine) outline-none resize-y focus:outline-none @(_codeView ? "hidden" : "")"
+         class="w-full overflow-auto bg-white px-4 py-3 text-(--theme-dark-nine) resize-y @(_codeView ? "hidden" : "")"
          style="min-height:@MinHeight"
          contenteditable="@IsInteractive.ToString().ToLowerInvariant()"
          role="textbox"

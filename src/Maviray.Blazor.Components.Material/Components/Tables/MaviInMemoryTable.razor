@@ -20,27 +20,19 @@
         <tr>
             @foreach (var column in VisibleColumns)
             {
-                <th class="px-6 py-4 text-left" @key="column.Key">
+                <th class="px-6 py-4 text-left" @key="column.Key" aria-sort="@GetAriaSort(column.Key)">
                     <div class="@Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT flex items-center justify-start">
-                        <div class="@Tailwind.Theme.Typography.LABEL_LARGE cursor-pointer select-none transition-colors @Tailwind.Theme.Colors.Text.Hover.THEME_DEFAULT_TEN_TEXT_HOVER flex items-center gap-2"
-                             @onclick="() => SortByColumn(column.Key)">
+                        <button type="button"
+                                class="@Tailwind.Theme.Typography.LABEL_LARGE cursor-pointer select-none transition-colors @Tailwind.Theme.Colors.Text.Hover.THEME_DEFAULT_TEN_TEXT_HOVER flex items-center gap-2"
+                                @onclick="() => SortByColumn(column.Key)">
                             <span>@column.Title</span>
                             @if (Collection?.SortColumnKey == column.Key)
                             {
-                                if (Collection?.SortOrder == SortOrder.Ascending)
-                                {
-                                    <MaviIconMini IconMiniType="IconMiniType.ChevronDownMini"
-                                                  IconColor="ElementColor.DimGrey"
-                                                  IconSize="IconSize.Small"/>
-                                }
-                                else
-                                {
-                                    <MaviIconMini IconMiniType="IconMiniType.ChevronUpMini"
-                                                  IconColor="ElementColor.DimGrey"
-                                                  IconSize="IconSize.Small"/>
-                                }
+                                <svg class="@(Collection?.SortOrder == SortOrder.Ascending ? "size-4" : "size-4 rotate-180")" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M12 19V5M5 12l7-7 7 7"/>
+                                </svg>
                             }
-                        </div>
+                        </button>
                     </div>
                 </th>
             }
@@ -107,11 +99,22 @@
                         var cell = row.GetCell(column.Key);
 
                         <td class="px-6 py-4">
-                            <div class="@GetCellTextCss(column) @Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT cursor-pointer truncate"
-                                 title="@cell?.Value"
-                                 @onclick="async () => { await RowClick(row, column); }">
-                                @TrimCellValue(cell)
-                            </div>
+                            @if (OnRowClick.HasDelegate)
+                            {
+                                <button type="button"
+                                        class="@GetCellTextCss(column) @Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT w-full text-left cursor-pointer truncate"
+                                        title="@cell?.Value"
+                                        @onclick="async () => { await RowClick(row, column); }">
+                                    @TrimCellValue(cell)
+                                </button>
+                            }
+                            else
+                            {
+                                <div class="@GetCellTextCss(column) @Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT truncate"
+                                     title="@cell?.Value">
+                                    @TrimCellValue(cell)
+                                </div>
+                            }
                         </td>
                     }
                     <td class="w-0">
@@ -194,7 +197,7 @@
                     <div class="flex items-center gap-2">
                         <span class="@Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_EIGHT_TEXT">@Parameters?.RowsPerPageText</span>
                         <select id="@($"select-row-number-{Id}")"
-                                class="@Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT @Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG @Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER border rounded-md px-2 py-1 cursor-pointer focus:outline-none focus:ring-2 @Tailwind.Theme.Colors.Ring.Focus.THEME_PRIMARY_SIX_RING_FOCUS transition-shadow w-[70px]"
+                                class="@Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT @Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG @Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER border rounded-md px-2 py-1 cursor-pointer @Tailwind.Theme.Colors.Ring.Focus.THEME_PRIMARY_SIX_RING_FOCUS transition-shadow w-[70px]"
                                 @onchange="UpdatePageSize"
                                 title="@Parameters?.SelectNumberOfRowsToDisplayText">
                             <option value="10" selected="@(Collection?.PageSize == 10)">10</option>
@@ -207,21 +210,12 @@
                     <div class="flex items-center gap-3">
                         @if (Collection is { FilteredRows.Count: > 0 })
                         {
-                            <div class="rounded-full p-1 @Tailwind.Theme.Colors.Background.Hover.THEME_DEFAULT_TWO_BG_HOVER @Tailwind.Theme.Colors.Background.Active.THEME_DEFAULT_THREE_BG_ACTIVE">
-                                <MaviIconOnline IconOnlineType="IconOnlineType.ChevronLeftOnline"
-                                                IconColor="ElementColor.DimGrey"
-                                                IconSize="IconSize.Small"
-                                                OnClick="PrevPage"/>
-                            </div>
                             <span class="@Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_EIGHT_TEXT">
                                 @Collection?.FirstRowIndex–@Collection?.LastRowIndex of @Collection?.TotalRows
                             </span>
-                            <div class="rounded-full p-1 @Tailwind.Theme.Colors.Background.Hover.THEME_DEFAULT_TWO_BG_HOVER @Tailwind.Theme.Colors.Background.Active.THEME_DEFAULT_THREE_BG_ACTIVE">
-                                <MaviIconOnline IconOnlineType="IconOnlineType.ChevronRightOnline"
-                                                IconColor="ElementColor.DimGrey"
-                                                IconSize="IconSize.Small"
-                                                OnClick="NextPage"/>
-                            </div>
+                            <MaviTablePagination CurrentPage="Collection!.CurrentPage"
+                                                 PageCount="Collection!.TotalPages"
+                                                 PageChanged="GoToPage"/>
                         }
                     </div>
                 </div>
@@ -239,6 +233,16 @@
     private string ContextMenuDropDownCss => Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG + " " +
                                              Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER +
                                              " absolute right-0 w-64 border rounded-lg shadow-lg z-50 p-2";
+
+    private string GetAriaSort(string columnKey)
+    {
+        if (Collection?.SortColumnKey != columnKey)
+        {
+            return "none";
+        }
+
+        return Collection.SortOrder == SortOrder.Ascending ? "ascending" : "descending";
+    }
 
     private MaviBackdrop? _maviBackdrop;
     private bool _backdropInitialState = true;

@@ -18,32 +18,31 @@
 
     @if (Collection != null && Collection.Rows.Any())
     {
-        <div class="grid divide-y divide-zinc-200" style="grid-template-columns: repeat(@VisibleColumnsCount, minmax(min-content, 200px))">
+        <div role="region" aria-label="@(Title ?? "Table")" tabindex="0" class="overflow-x-auto">
+        <div role="table" class="grid" style="grid-template-columns: repeat(@VisibleColumnsCount, minmax(min-content, 200px))">
+          <div role="rowgroup" class="contents">
             @* Header row *@
+            <div role="row" class="contents">
             @foreach (var column in VisibleColumns)
             {
-                <div class="@GetColumnHeaderContainerCss(column)">
+                <div role="columnheader" aria-sort="@GetAriaSort(column.Key)" class="@GetColumnHeaderContainerCss(column)">
                     <div class="@GetColumnHeaderCss(column)">
-                        <div class="@Tailwind.Theme.Typography.LABEL_LARGE cursor-pointer select-none transition-colors @Tailwind.Theme.Colors.Text.Hover.THEME_DEFAULT_TEN_TEXT_HOVER flex items-center gap-2"
-                             @onclick="() => SortByColumn(column.Key)">
+                        <button type="button"
+                                class="@Tailwind.Theme.Typography.LABEL_LARGE cursor-pointer select-none transition-colors @Tailwind.Theme.Colors.Text.Hover.THEME_DEFAULT_TEN_TEXT_HOVER flex items-center gap-2"
+                                @onclick="() => SortByColumn(column.Key)">
                             <span>@column.Title</span>
                             @if (Collection?.SortColumnKey == column.Key)
                             {
-                                if (Collection?.SortOrder == SortOrder.Ascending)
-                                {
-                                    <i class="lni lni-chevron-down"></i>
-                                }
-                                else
-                                {
-                                    <i class="lni lni-chevron-up"></i>
-                                }
+                                <svg class="@(Collection?.SortOrder == SortOrder.Ascending ? "size-4" : "size-4 rotate-180")" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M12 19V5M5 12l7-7 7 7"/>
+                                </svg>
                             }
-                        </div>
+                        </button>
                     </div>
                 </div>
             }
 
-            <div class="@GetContextMenuCellCss()">
+            <div role="cell" class="@GetContextMenuCellCss()">
                 @if (MainMenuItems is not null && MainMenuItems.Any())
                 {
                     <div id="@ContextMenuId" data-context-menu-id="@ContextMenuId" class="relative flex justify-end">
@@ -69,12 +68,14 @@
                     </div>
                 }
             </div>
+            </div>
             @* Filter row *@
             @if (Parameters?.EnableFilters == true)
             {
+                <div role="row" class="contents">
                 @foreach (var column in VisibleColumns)
                 {
-                    <div class="px-4 py-2 bg-zinc-50">
+                    <div role="cell" class="px-4 py-2 bg-zinc-50 border-b @Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER">
                         <input type="text"
                                id="@($"filter-{column.Key}-{Id}")"
                                class="@GetSearchInputCss()"
@@ -83,25 +84,37 @@
                     </div>
                 }
 
-                <div class="px-4 py-2 bg-zinc-50"></div>
+                <div role="cell" class="px-4 py-2 bg-zinc-50 border-b @Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER"></div>
+                </div>
             }
+          </div>
+          <div role="rowgroup" class="contents">
             @* Data rows *@
             @if (Collection != null)
             {
                 foreach (var (row, rowIndex) in Collection.GetCurrentPageRows().Select((r, i) => (r, i)))
                 {
-                    <div @key="row.Guid" style="display:contents" class="group">
+                    <div role="row" @key="row.Guid" class="group contents">
                         @foreach (var col in VisibleColumns)
                         {
                             var cell = row.GetCell(col.Key);
-                            <div class="@GetCellBoxClassWithAlignment(col, rowIndex)"
-                                 title="@cell?.Value"
-                                 @onclick="async () => { await RowClick(row, col); }">
-                                @TrimCellValue(cell)
+                            <div role="cell" class="@GetCellBoxClassWithAlignment(col, rowIndex)" title="@cell?.Value">
+                                @if (OnRowClick.HasDelegate)
+                                {
+                                    <button type="button"
+                                            class="w-full text-left cursor-pointer truncate"
+                                            @onclick="async () => { await RowClick(row, col); }">
+                                        @TrimCellValue(cell)
+                                    </button>
+                                }
+                                else
+                                {
+                                    @TrimCellValue(cell)
+                                }
                             </div>
                         }
 
-                        <div class="@GetCellBoxClass(rowIndex, "text-right")">
+                        <div role="cell" class="@GetCellBoxClass(rowIndex, "text-right")">
                             @if (row.HasContextActions)
                             {
                                 <div class="w-full flex items-center justify-end">
@@ -154,43 +167,36 @@
                 }
             }
 
-            @* ── Footer row – always spans every column ── *@
-            <div id="@($"pagination-{Id}")" class="col-span-full" @onclick:stopPropagation="true">
-                <div class="@GetFooterRowCss()">
-                    <div class="flex items-center gap-2">
-                        <span class="@GetPaginationTextCss()">@Parameters?.RowsPerPageText</span>
-                        <select id="@($"select-row-number-{Id}")"
-                                class="@GetCountPerPageSelectCss()"
-                                @onchange="UpdatePageSize"
-                                @onclick:stopPropagation="true"
-                                title="@Parameters?.SelectNumberOfRowsToDisplayText">
-                            <option value="10">10</option>
-                            <option value="25">25</option>
-                            <option value="50">50</option>
-                            <option value="100">100</option>
-                        </select>
-                    </div>
+          </div>
+        </div>
+        </div>
+            @* Footer row *@
+        <div id="@($"pagination-{Id}")" class="border-t @Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER" @onclick:stopPropagation="true">
+            <div class="@GetFooterRowCss()">
+                <div class="flex items-center gap-2">
+                    <span class="@GetPaginationTextCss()">@Parameters?.RowsPerPageText</span>
+                    <select id="@($"select-row-number-{Id}")"
+                            class="@GetCountPerPageSelectCss()"
+                            @onchange="UpdatePageSize"
+                            @onclick:stopPropagation="true"
+                            title="@Parameters?.SelectNumberOfRowsToDisplayText">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
 
-                    <div class="flex items-center gap-3">
-                        @if (Collection is { FilteredRows.Count: > 0 })
-                        {
-                            <div class="rounded-full p-1 @Tailwind.Theme.Colors.Background.Hover.THEME_DEFAULT_TWO_BG_HOVER @Tailwind.Theme.Colors.Background.Active.THEME_DEFAULT_THREE_BG_ACTIVE">
-                                <MaviIconOnline IconOnlineType="IconOnlineType.ChevronLeftOnline"
-                                                IconColor="ElementColor.DimGrey"
-                                                IconSize="GetIconSize()"
-                                                OnClick="PrevPage"/>
-                            </div>
-                            <span class="@GetPaginationTextCss()">
-                                @Collection?.FirstRowIndex–@Collection?.LastRowIndex of @Collection?.TotalRows
-                            </span>
-                            <div class="rounded-full p-1 @Tailwind.Theme.Colors.Background.Hover.THEME_DEFAULT_TWO_BG_HOVER @Tailwind.Theme.Colors.Background.Active.THEME_DEFAULT_THREE_BG_ACTIVE">
-                                <MaviIconOnline IconOnlineType="IconOnlineType.ChevronRightOnline"
-                                                IconColor="ElementColor.DimGrey"
-                                                IconSize="GetIconSize()"
-                                                OnClick="NextPage"/>
-                            </div>
-                        }
-                    </div>
+                <div class="flex items-center gap-3">
+                    @if (Collection is { FilteredRows.Count: > 0 })
+                    {
+                        <span class="@GetPaginationTextCss()">
+                            @Collection?.FirstRowIndex–@Collection?.LastRowIndex of @Collection?.TotalRows
+                        </span>
+                        <MaviTablePagination CurrentPage="Collection!.CurrentPage"
+                                             PageCount="Collection!.TotalPages"
+                                             PageChanged="GoToPage"/>
+                    }
                 </div>
             </div>
         </div>
@@ -212,6 +218,16 @@
 
 @code {
     private int VisibleColumnsCount => VisibleColumns.Count() + 1;
+
+    private string GetAriaSort(string columnKey)
+    {
+        if (Collection?.SortColumnKey != columnKey)
+        {
+            return "none";
+        }
+
+        return Collection.SortOrder == SortOrder.Ascending ? "ascending" : "descending";
+    }
 
     private MaviBackdrop? _maviBackdrop;
     private bool _backdropInitialState = true;
@@ -235,7 +251,7 @@
     {
         var backgroundColor = Parameters?.Striped == true ? rowIndex % 2 == 0 ? "bg-white" : "bg-zinc-50" : "bg-white";
 
-        return $"{backgroundColor} {textAlignment} {GetCellSpacing()} text-zinc-800 truncate flex items-center group-hover:bg-zinc-100";
+        return $"{backgroundColor} {textAlignment} {GetCellSpacing()} text-zinc-800 truncate flex items-center border-b {Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER} group-hover:bg-zinc-100";
     }
 
     private string GetCellContentAlignment(MaviTableColumn column)
@@ -311,7 +327,7 @@
     private string GetRowContextMenuCss(MaviTableRow? row, int rowIndex)
         => row is { ContextMenuVisible: true } ? ContextMenuDropDownCss : "hidden";
 
-    private string GetColumnHeaderContainerCss(MaviTableColumn column) => $"{GetCellSpacing()} truncate flex items-center {GetCellContentAlignment(column)}";
+    private string GetColumnHeaderContainerCss(MaviTableColumn column) => $"{GetCellSpacing()} truncate flex items-center border-b {Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER} {GetCellContentAlignment(column)}";
 
     private string GetCellSpacing()
     {
@@ -344,7 +360,7 @@
 
     private string GetCountPerPageSelectCss()
     {
-        // "@Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT @Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG @Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER border rounded-md px-2 py-1 cursor-pointer focus:outline-none focus:ring-2 @Tailwind.Theme.Colors.Ring.Focus.THEME_PRIMARY_SIX_RING_FOCUS transition-shadow w-[70px]"
+        // "@Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT @Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG @Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER border rounded-md px-2 py-1 cursor-pointer @Tailwind.Theme.Colors.Ring.Focus.THEME_PRIMARY_SIX_RING_FOCUS transition-shadow w-[70px]"
 
         if (string.IsNullOrWhiteSpace(_countPerPageDropdownCss))
         {
@@ -353,7 +369,7 @@
                                        Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG + " " +
                                        Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER + " " +
                                        Tailwind.Theme.Colors.Ring.Focus.THEME_PRIMARY_SIX_RING_FOCUS + " " +
-                                       "border rounded-md px-2 py-1 cursor-pointer focus:outline-none focus:ring-2 " +
+                                       "border rounded-md px-2 py-1 cursor-pointer " +
                                        "transition-shadow w-[70px]";
         }
 
@@ -364,7 +380,7 @@
     {
         if (string.IsNullOrWhiteSpace(_contextMenuCellCss))
         {
-            _contextMenuCellCss = $"{GetCellSpacing()} truncate text-right";
+            _contextMenuCellCss = $"{GetCellSpacing()} truncate text-right border-b {Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER}";
         }
 
         return _contextMenuCellCss;

@@ -142,9 +142,9 @@
     {
         return size switch
         {
-            ElementSize.Small => $"{Tailwind.Theme.Button.BUTTON_SMALL} {Tailwind.Theme.Typography.LABEL_SMALL}",
-            ElementSize.Regular => $"{Tailwind.Theme.Button.BUTTON_REGULAR} {Tailwind.Theme.Typography.LABEL_MEDIUM}",
-            ElementSize.Large => $"{Tailwind.Theme.Button.BUTTON_LARGE} {Tailwind.Theme.Typography.LABEL_LARGE}",
+            ElementSize.Small => $"{Tailwind.Theme.Button.BUTTON_SMALL} text-[13px] font-semibold leading-5 font-ui",
+            ElementSize.Regular => $"{Tailwind.Theme.Button.BUTTON_REGULAR} {Tailwind.Theme.Typography.LABEL_LARGE}",
+            ElementSize.Large => $"{Tailwind.Theme.Button.BUTTON_LARGE} text-base font-semibold leading-6 font-ui",
             _ => Tailwind.Theme.Button.BUTTON_REGULAR
         };
     }

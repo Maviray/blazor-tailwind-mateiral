@@ -18,3 +18,21 @@
     --font-oswald: "Oswald", system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-roboto-serif: "Roboto Serif", Georgia, "Times New Roman", serif;   
 }
+
+/* Every focusable control gets the same keyboard focus outline. A dark container sets --mavi-focus-color. */
+:focus-visible {
+    outline: 2px solid var(--mavi-focus-color, var(--theme-primary-ten));
+    outline-offset: 2px;
+}
+
+/* Elements that carry meaning in their motion opt out with data-mavi-motion="essential". */
+@media (prefers-reduced-motion: reduce) {
+    *:not([data-mavi-motion="essential"]),
+    *:not([data-mavi-motion="essential"])::before,
+    *:not([data-mavi-motion="essential"])::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

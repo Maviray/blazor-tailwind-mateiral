@@ -98,7 +98,7 @@
     {
         return ElementSize switch
         {
-            ElementSize.Small => "h-6 px-2 text-xs gap-1",
+            ElementSize.Small => "h-6 px-2 text-[13px] gap-1",
             ElementSize.Large => "h-10 px-4 text-base gap-2",
             _ => "h-8 px-3 text-sm gap-1.5" // Regular
         };
@@ -257,9 +257,9 @@
     {
         return ElementSize switch
         {
-            ElementSize.Small => Tailwind.Theme.Typography.LABEL_SMALL,
-            ElementSize.Large => Tailwind.Theme.Typography.LABEL_LARGE,
-            _ => Tailwind.Theme.Typography.LABEL_MEDIUM
+            ElementSize.Small => "text-[13px] font-semibold leading-5 font-ui",
+            ElementSize.Large => "text-base font-semibold leading-6 font-ui",
+            _ => "text-sm font-semibold leading-5 font-ui"
         };
     }
 

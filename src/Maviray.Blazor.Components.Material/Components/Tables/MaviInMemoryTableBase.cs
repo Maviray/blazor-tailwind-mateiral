@@ -188,20 +188,18 @@ public abstract class MaviInMemoryTableBase : MaviComponentBase, IAsyncDisposabl
         _needsRender = true;
     }
 
-    protected virtual async Task PrevPage()
+    protected virtual void GoToPage(int page)
     {
-        if (Collection is not null && Collection.CurrentPage > 1)
+        if (Collection is null)
         {
-            Collection.CurrentPage--;
-            _needsRender = true;
+            return;
         }
-    }
 
-    protected virtual async Task NextPage()
-    {
-        if (Collection is not null && Collection.CurrentPage < Collection.TotalPages)
+        var target = Math.Clamp(page, 1, Math.Max(Collection.TotalPages, 1));
+
+        if (target != Collection.CurrentPage)
         {
-            Collection.CurrentPage++;
+            Collection.CurrentPage = target;
             _needsRender = true;
         }
     }

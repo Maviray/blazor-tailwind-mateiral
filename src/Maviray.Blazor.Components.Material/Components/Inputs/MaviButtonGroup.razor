@@ -94,7 +94,6 @@
             "font-medium",
             "transition-all",
             "duration-200",
-            "focus:outline-none",
             "overflow-hidden",
             // Size classes with fixed height
             GetSizeClasses()
@@ -395,9 +394,9 @@
     {
         var font = ElementSize switch
         {
-            ElementSize.Small => Tailwind.Theme.Typography.LABEL_SMALL,
-            ElementSize.Large => Tailwind.Theme.Typography.LABEL_LARGE,
-            _ => Tailwind.Theme.Typography.LABEL_MEDIUM
+            ElementSize.Small => "text-[13px] font-semibold leading-5 font-ui",
+            ElementSize.Large => "text-base font-semibold leading-6 font-ui",
+            _ => Tailwind.Theme.Typography.LABEL_LARGE
         };
 
         return $"{font} whitespace-nowrap";

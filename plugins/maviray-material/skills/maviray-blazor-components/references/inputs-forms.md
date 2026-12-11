@@ -275,14 +275,14 @@ Range slider (track + progress + thumb), themed by color.
 | `Value` / `@bind-Value` | `double` | 0 | Current value. |
 | `Min` / `Max` | `double` | 0 / 100 | Range. |
 | `Step` | `double` | 1 | Increment. |
-| `Size` | `ElementSize` | `Regular` | Track/thumb size. |
-| `Color` | `ThemeColorScheme` | `Primary` | Track/thumb color. |
+| `ElementSize` | `ElementSize` | `Regular` | Track/thumb size. |
+| `ThemeColorScheme` | `ThemeColorScheme` | `Primary` | Track/thumb color. |
+| `Label` | `string?` | — | Accessible name (a `<label for>`). |
+| `ValueText` | `Func<double, string>?` | — | Sets `aria-valuetext`. |
 | `Disabled` | `bool` | `false` | |
 | `ValueChanged` | `EventCallback<double>` | — | Standard bind callback. |
-| `SliderValueChanged` | `EventCallback<ValueChangedCallbackParameters<double>>` | — | Change with source id. |
 
-> Note: `MaviSlider` uses `Size`/`Color` (not `ElementSize`/`ThemeColorScheme`)
-> and is **not** an `EditForm` input — it binds via `@bind-Value` only.
+> Note: `MaviSlider` is **not** an `EditForm` input — it binds via `@bind-Value` only.
 
 ---
 

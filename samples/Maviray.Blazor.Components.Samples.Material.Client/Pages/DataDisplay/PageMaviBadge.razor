@@ -32,6 +32,11 @@
 
         <MaviBadge Icon="lni lni-books-2" Text="22,33" ElementSize="ElementSize.Large"></MaviBadge>
     </div>
+    <div class="flex gap-2 items-center">
+        <MaviBadge Icon="lni lni-home-2" Text="@_clicks.ToString()" Title="Clickable badge (button)" ElementSize="ElementSize.Large" OnClick="HandleBadgeClick"></MaviBadge>
+
+        <MaviBadge Icon="lni lni-home-2" Text="5" Title="Static badge (span)" ElementSize="ElementSize.Large"></MaviBadge>
+    </div>
     <div class="flex gap-2">
         <MaviBadge Icon="lni lni-home-2" Text="11" ElementSize="ElementSize.Large" Class="text-sky-600"></MaviBadge>
 
@@ -200,5 +205,9 @@
 </div>
 
 @code {
+
+    private int _clicks;
+
+    private void HandleBadgeClick() => _clicks++;
 
 }
