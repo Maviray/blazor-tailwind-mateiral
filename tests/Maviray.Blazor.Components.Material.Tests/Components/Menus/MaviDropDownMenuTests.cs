@@ -541,6 +541,35 @@ public class MaviDropDownMenuTests : ComponentTestBase
         Renderer.UnhandledException.IsCompleted.Should().BeFalse();
     }
 
+    // The script's cleanups find the menu by its element. Once the render batch that removes the menu reaches the
+    // browser, a call finds nothing, so disposal sends them before it awaits anything: the window's scroll and resize
+    // listeners must not stay behind, each forcing a layout read on every scroll.
+    [Fact]
+    public async Task DisposedWhileOpen_SendsTheElementCleanupsBeforeAwaitingAnything()
+    {
+        var module = JSInterop.SetupModule(MENU_MODULE);
+        var release = module.SetupVoid("releaseMenu", _ => true);
+        var keys = module.SetupVoid("disposeMenuKeys", _ => true);
+        var outsideClick = JSInterop.SetupVoid(UNREGISTER_OUTSIDE_CLICK, _ => true);
+        var cut = RenderMenu();
+
+        cut.Find(TRIGGER).Click();
+        cut.WaitForAssertion(() => JSInterop.Invocations[REGISTER_OUTSIDE_CLICK].Should().HaveCount(1));
+        module.Invocations["placeMenu"].Should().HaveCount(1);
+        module.Invocations["initializeMenuKeys"].Should().HaveCount(1);
+
+        var disposing = DisposeComponentsAsync();
+
+        module.Invocations["releaseMenu"].Should().HaveCount(1, "the menu stops following its button before anything is awaited");
+        module.Invocations["disposeMenuKeys"].Should().HaveCount(1);
+
+        release.SetVoidResult();
+        keys.SetVoidResult();
+        outsideClick.SetVoidResult();
+        await disposing;
+        JSInterop.Invocations[UNREGISTER_OUTSIDE_CLICK].Should().HaveCount(1, "the page's click listener is keyed by id, so it can go last");
+    }
+
     // On Blazor Server a call made while the client is away times out after a minute, and its task ends canceled. The
     // renderer ignores that on render and event paths, but out of DisposeAsync it ends the circuit the user is about
     // to reconnect to.
@@ -562,6 +591,7 @@ public class MaviDropDownMenuTests : ComponentTestBase
         Renderer.UnhandledException.IsCompleted.Should().BeFalse("a cancellation out of DisposeAsync would end a Blazor Server circuit");
         JSInterop.Invocations[UNREGISTER_OUTSIDE_CLICK].Should().HaveCount(1);
         module.Invocations["releaseMenu"].Should().HaveCount(1);
+        module.Invocations["disposeMenuKeys"].Should().HaveCount(1, "a cleanup that times out doesn't keep the other from being sent");
     }
 
     [Fact]

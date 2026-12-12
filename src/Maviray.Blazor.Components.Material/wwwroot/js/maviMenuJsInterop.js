@@ -58,7 +58,16 @@ export function placeMenu(container, alignment) {
     // Keeps the width the menu's classes give it inside the container, such as w-full, once it is placed in the viewport.
     menu.style.width = `${menu.getBoundingClientRect().width}px`;
 
-    const place = () => positionMenu(trigger, menu, alignment);
+    const place = () => {
+        // The menu left the page without its release, as when it was disposed after the element was already gone. The
+        // listeners release themselves instead of measuring a detached menu on every scroll.
+        if (!menu.isConnected) {
+            releaseMenu(container);
+            return;
+        }
+
+        positionMenu(trigger, menu, alignment);
+    };
 
     place();
 

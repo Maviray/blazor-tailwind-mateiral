@@ -469,6 +469,16 @@
     {
         _disposed = true;
 
+        // The script's cleanups go first, both sent before either is awaited. They find the menu by its element, and
+        // once the render batch that removes the menu reaches the browser, a later call finds nothing: the window's
+        // scroll and resize listeners would stay. The page's click listener is keyed by the menu's id, so it can wait.
+        if (_script is not null)
+        {
+            await _script.DisposeAsync(module => new ValueTask(Task.WhenAll(
+                _placementSent ? module.InvokeVoidAsync("releaseMenu", _containerRef).AsTask() : Task.CompletedTask,
+                _keysAttached ? module.InvokeVoidAsync("disposeMenuKeys", _containerRef).AsTask() : Task.CompletedTask)));
+        }
+
         if (_outsideClick.IsAttached)
         {
             try
@@ -488,22 +498,6 @@
             {
                 LogScriptFailure(ex);
             }
-        }
-
-        if (_script is not null)
-        {
-            await _script.DisposeAsync(async module =>
-            {
-                if (_placementSent)
-                {
-                    await module.InvokeVoidAsync("releaseMenu", _containerRef);
-                }
-
-                if (_keysAttached)
-                {
-                    await module.InvokeVoidAsync("disposeMenuKeys", _containerRef);
-                }
-            });
         }
 
         _dotNetRef?.Dispose();

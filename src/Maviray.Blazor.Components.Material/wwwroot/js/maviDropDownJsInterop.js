@@ -1,7 +1,16 @@
 ﻿export function initializeDropdown(dotNetRef, containerElement) {
     if (!containerElement) return;
 
+    // A second attach replaces the first, so a field never has two listeners.
+    disposeDropdown(containerElement);
+
     const handleClickOutside = (event) => {
+        // The field left the page without its cleanup, as when it was disposed after the element was already gone. The
+        // listener releases itself instead of calling a .NET object that no longer exists.
+        if (!containerElement.isConnected) {
+            release();
+            return;
+        }
 
         const target = event?.target;
 
@@ -18,13 +27,11 @@
         }
     };
 
-    // Add click listener to document
+    const release = () => document.removeEventListener('click', handleClickOutside, true);
+
     document.addEventListener('click', handleClickOutside, true);
 
-    // Store cleanup function
-    containerElement._maviDropdownCleanup = () => {
-        document.removeEventListener('click', handleClickOutside, true);
-    };
+    containerElement._maviDropdownCleanup = release;
 }
 
 export function disposeDropdown(containerElement) {

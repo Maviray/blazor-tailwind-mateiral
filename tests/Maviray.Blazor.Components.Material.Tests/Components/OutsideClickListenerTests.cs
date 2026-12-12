@@ -129,6 +129,37 @@ public class OutsideClickListenerTests : ComponentTestBase
         cut.WaitForAssertion(() => module.Invocations["disposeDatePicker"].Should().HaveCount(1));
     }
 
+    // The cleanups find their elements by reference. Once the render batch that removes the field reaches the browser,
+    // a call finds nothing, so disposal sends both before it awaits either: the document click listener must not stay
+    // behind, calling a disposed .NET object on every later click.
+    [Fact]
+    public async Task Dropdown_DisposedWhileOpen_SendsBothCleanupsBeforeAwaitingEither()
+    {
+        var module = JSInterop.SetupModule(DROPDOWN_MODULE);
+        var keysCleanup = module.SetupVoid("disposeCombobox", _ => true);
+        var listenerCleanup = module.SetupVoid("disposeDropdown", _ => true);
+        string? value = null;
+        var cut = Render<MaviDropdown<string, string>>(p => p
+            .Bind(x => x.Value, value, v => value = v)
+            .Add(x => x.Items, ["apple"]));
+
+        await AssertCleanupsAreSentTogetherAsync(cut.Find("[role=combobox]"), module, keysCleanup, listenerCleanup);
+    }
+
+    [Fact]
+    public async Task MultiSelect_DisposedWhileOpen_SendsBothCleanupsBeforeAwaitingEither()
+    {
+        var module = JSInterop.SetupModule(DROPDOWN_MODULE);
+        var keysCleanup = module.SetupVoid("disposeCombobox", _ => true);
+        var listenerCleanup = module.SetupVoid("disposeDropdown", _ => true);
+        List<string>? value = [];
+        var cut = Render<MaviMultiSelect<string, string>>(p => p
+            .Bind(x => x.Value, value, v => value = v)
+            .Add(x => x.Items, ["apple"]));
+
+        await AssertCleanupsAreSentTogetherAsync(cut.Find("[role=combobox]"), module, keysCleanup, listenerCleanup);
+    }
+
     // On Blazor Server a list can open, close and its component go while the listener's attach is still on its way.
     // When the attach completes, the listener finds the list closed and detaches: nothing may reach the disposed
     // module, because the ObjectDisposedException would end the circuit.
@@ -214,6 +245,29 @@ public class OutsideClickListenerTests : ComponentTestBase
 
         await cut.Find("[data-mavi-popover-toggle='style']").ClickAsync(new());
         cut.WaitForAssertion(() => JSInterop.Invocations[UNREGISTER_GLOBAL].Should().HaveCount(1));
+    }
+
+    // Focuses the trigger, which attaches the keys, and opens the list, which attaches the click listener. While
+    // neither cleanup has completed, both must have been sent.
+    private async Task AssertCleanupsAreSentTogetherAsync(
+        AngleSharp.Dom.IElement trigger,
+        BunitJSModuleInterop module,
+        JSRuntimeInvocationHandler keysCleanup,
+        JSRuntimeInvocationHandler listenerCleanup)
+    {
+        trigger.Focus();
+        trigger.Click();
+        module.Invocations["initializeCombobox"].Should().HaveCount(1);
+        module.Invocations["initializeDropdown"].Should().HaveCount(1);
+
+        var disposing = DisposeComponentsAsync();
+
+        module.Invocations["disposeCombobox"].Should().HaveCount(1);
+        module.Invocations["disposeDropdown"].Should().HaveCount(1, "the listener's cleanup is sent before any cleanup is awaited");
+
+        keysCleanup.SetVoidResult();
+        listenerCleanup.SetVoidResult();
+        await disposing;
     }
 
     // Disposes the component, then completes the held attach on the renderer's dispatcher and lets the listener's

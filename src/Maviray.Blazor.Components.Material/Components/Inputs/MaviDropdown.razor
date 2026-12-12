@@ -754,20 +754,14 @@
     {
         _disposed = true;
 
+        // Both cleanups are sent before either is awaited. They find their elements by reference, and once the render
+        // batch that removes the field reaches the browser, a later call finds nothing: the document click listener
+        // would stay, calling this disposed component on every click.
         if (_script is not null)
         {
-            await _script.DisposeAsync(async module =>
-            {
-                if (_comboboxKeysAttached)
-                {
-                    await module.InvokeVoidAsync("disposeCombobox", _triggerRef);
-                }
-
-                if (_outsideClick.IsAttached)
-                {
-                    await module.InvokeVoidAsync("disposeDropdown", _containerRef);
-                }
-            });
+            await _script.DisposeAsync(module => new ValueTask(Task.WhenAll(
+                _outsideClick.IsAttached ? module.InvokeVoidAsync("disposeDropdown", _containerRef).AsTask() : Task.CompletedTask,
+                _comboboxKeysAttached ? module.InvokeVoidAsync("disposeCombobox", _triggerRef).AsTask() : Task.CompletedTask)));
         }
 
         _dotNetRef?.Dispose();
