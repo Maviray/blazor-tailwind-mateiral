@@ -36,21 +36,98 @@ public class MaviRadioGroupTests : ComponentTestBase
     [Fact]
     public void RadioGroup_NeverWritesValue()
     {
-        // A parent that ignores the new value and re-renders with the old one keeps the old item checked.
+        // The group reports the click and shows it, but Value stays what the parent passed, through the parent's next
+        // render too. A render that passes the same Value is not a new value, so the click stays shown.
+        var reported = new List<string?>();
         var cut = Render<MaviRadioGroup<string>>(p => p
             .Add(x => x.Value, "a")
-            .Add(x => x.ValueChanged, _ => { })
+            .Add(x => x.ValueChanged, v => reported.Add(v))
             .AddChildContent(Items));
 
         cut.FindAll("input")[1].Change(true);
         cut.Instance.Value.Should().Be("a", "the group reports the click but never writes its own Value parameter");
         cut.Render(p => p
             .Add(x => x.Value, "a")
-            .Add(x => x.ValueChanged, _ => { })
+            .Add(x => x.ValueChanged, v => reported.Add(v))
             .AddChildContent(Items));
 
+        reported.Should().Equal("b");
         cut.Instance.Value.Should().Be("a");
+        cut.FindAll("input").Select(i => i.HasAttribute("checked")).Should().Equal(false, true);
+    }
+
+    // An unbound group, or one with only a ValueChanged handler, keeps the clicked item when its parent renders
+    // again after the callback.
+    [Fact]
+    public void RadioGroup_WithoutValue_KeepsTheClickedItemAcrossParentRenders()
+    {
+        string? chosen = null;
+        var cut = Render<MaviRadioGroup<string>>(p => p
+            .Add(x => x.ValueChanged, v => chosen = v)
+            .AddChildContent(Items));
+
+        cut.FindAll("input")[1].Change(true);
+        cut.Render(p => p
+            .Add(x => x.ValueChanged, v => chosen = v)
+            .AddChildContent(Items));
+
+        chosen.Should().Be("b");
+        cut.FindAll("input").Select(i => i.HasAttribute("checked")).Should().Equal(false, true);
+    }
+
+    // A parent that passes a new Value wins over the click, as a bound parent that resets its field does.
+    [Fact]
+    public void RadioGroup_NewValueFromTheParent_ReplacesTheClickedItem()
+    {
+        string? bound = "a";
+        var cut = Render<MaviRadioGroup<string>>(p => p
+            .Bind(x => x.Value, bound, v => bound = v)
+            .AddChildContent(Items));
+
+        cut.FindAll("input")[1].Change(true);
+        cut.Render(p => p.Bind(x => x.Value, bound, v => bound = v).AddChildContent(Items));
+        cut.FindAll("input").Select(i => i.HasAttribute("checked")).Should().Equal(false, true);
+
+        bound = "a";
+        cut.Render(p => p.Bind(x => x.Value, bound, v => bound = v).AddChildContent(Items));
+
         cut.FindAll("input").Select(i => i.HasAttribute("checked")).Should().Equal(true, false);
+    }
+
+    [Fact]
+    public void StandaloneItem_WithoutValue_StaysCheckedAcrossParentRenders()
+    {
+        string? chosen = null;
+        var cut = Render<MaviRadioGroupItem<string>>(p => p
+            .Add(x => x.OptionValue, "a")
+            .Add(x => x.ValueChanged, v => chosen = v));
+
+        cut.Find("input").Change(true);
+        cut.Render(p => p
+            .Add(x => x.OptionValue, "a")
+            .Add(x => x.ValueChanged, v => chosen = v));
+
+        chosen.Should().Be("a");
+        cut.Find("input").HasAttribute("checked").Should().BeTrue();
+    }
+
+    [Fact]
+    public void StandaloneItem_NewValueFromTheParent_ReplacesTheClick()
+    {
+        var cut = Render<MaviRadioGroupItem<string>>(p => p
+            .Add(x => x.OptionValue, "a")
+            .Add(x => x.Value, "b")
+            .Add(x => x.ValueChanged, _ => { }));
+
+        cut.Find("input").Change(true);
+        cut.Find("input").HasAttribute("checked").Should().BeTrue("the click shows");
+
+        cut.Render(p => p
+            .Add(x => x.OptionValue, "a")
+            .Add(x => x.Value, "c")
+            .Add(x => x.ValueChanged, _ => { }));
+
+        cut.Find("input").HasAttribute("checked").Should().BeFalse("the parent's new value wins");
     }
 
     [Fact]

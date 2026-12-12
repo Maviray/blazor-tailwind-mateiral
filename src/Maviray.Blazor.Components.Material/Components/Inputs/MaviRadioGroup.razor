@@ -64,13 +64,19 @@
         ThemeColorScheme = ThemeColorScheme
     };
 
-    // The selection the items show: follows Value, and moves on click so an unbound group still shows it.
-    // Value itself is the parent's; the group never writes it.
+    // The selection the items show. It moves on click, so a group without Value, or with only ValueChanged, keeps the
+    // clicked item across its parent's renders, and it follows Value only when the parent passes a new one. Value
+    // itself is the parent's; the group never writes it.
     private TValue? _selected;
+    private TValue? _lastValue;
 
     protected override void OnParametersSet()
     {
-        _selected = Value;
+        if (!EqualityComparer<TValue?>.Default.Equals(Value, _lastValue))
+        {
+            _lastValue = Value;
+            _selected = Value;
+        }
     }
 
     private async Task SetValueAsync(TValue? newValue)

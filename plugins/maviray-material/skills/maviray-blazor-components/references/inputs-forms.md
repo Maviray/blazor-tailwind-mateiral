@@ -157,7 +157,7 @@ the role's fill.
 
 | Parameter | Type | Default | Purpose |
 |-----------|------|---------|---------|
-| `Value` / `@bind-Value` | `TValue?` | — | Selected value. The group never writes it: it shows the clicked item until its parent renders again. |
+| `Value` / `@bind-Value` | `TValue?` | — | Selected value. The group never writes it: it shows the clicked item, and follows `Value` again only when the parent passes a different one. |
 | `ValueChanged` | `EventCallback<TValue?>` | — | The new value; `@bind-Value` uses it (`@bind-Value:after` to run code after a change). |
 | `Disabled`, `Readonly` | `bool` | | Group state (cascaded). |
 | `ElementSize` | `ElementSize` | `Regular` | Cascaded. |

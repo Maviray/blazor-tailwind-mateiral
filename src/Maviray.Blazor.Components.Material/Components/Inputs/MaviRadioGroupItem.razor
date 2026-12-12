@@ -63,12 +63,18 @@
     private const string FOCUS_OUTLINE =
         "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--mavi-focus-color,var(--mavi-focus-default))";
 
-    // Standalone selection: follows Value, and moves on click so an unbound item still shows it.
+    // Standalone selection. It moves on click, so an item without Value, or with only ValueChanged, stays checked
+    // across its parent's renders, and it follows Value only when the parent passes a new one.
     private TValue? _standaloneValue;
+    private TValue? _lastValue;
 
     protected override void OnParametersSet()
     {
-        _standaloneValue = Value;
+        if (!EqualityComparer<TValue?>.Default.Equals(Value, _lastValue))
+        {
+            _lastValue = Value;
+            _standaloneValue = Value;
+        }
     }
 
     private string ElementId => Group?.GroupId ?? Id ?? $"mavi-radio-item-{Guid.NewGuid():N}";
