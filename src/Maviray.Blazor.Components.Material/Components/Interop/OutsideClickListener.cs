@@ -5,7 +5,7 @@ namespace Maviray.Blazor.Components.Material.Components.Interop;
 /// <summary>
 ///     Keeps a popup's document click listener attached only while the popup is open, so a closed
 ///     popup costs no JS interop when the user clicks elsewhere on the page.
-///     Call <see cref="SyncAsync" /> after every render.
+///     Call <see cref="SyncAsync" /> after every render. A script that fails to load leaves the listener detached.
 /// </summary>
 internal sealed class OutsideClickListener
 {
@@ -17,7 +17,11 @@ internal sealed class OutsideClickListener
     ///     Attaches or detaches the listener until it matches <paramref name="shouldListen" />. The open
     ///     state is re-read after each await, so a change made meanwhile is applied by the running call.
     /// </summary>
-    public async Task SyncAsync(Func<bool> shouldListen, Func<ValueTask> attach, Func<ValueTask> detach)
+    public async Task SyncAsync(
+        Func<bool> shouldListen,
+        Func<ValueTask> attach,
+        Func<ValueTask> detach,
+        Action<JSException>? onFailure = null)
     {
         if (_syncing)
         {
@@ -45,6 +49,12 @@ internal sealed class OutsideClickListener
         catch (JSDisconnectedException)
         {
             // The circuit is gone, so there is no browser listener left to manage.
+        }
+        catch (JSException ex)
+        {
+            // The script failed to load. The popup still works without outside-click closing, so the failure is
+            // reported and not rethrown; the next render tries again.
+            onFailure?.Invoke(ex);
         }
         finally
         {

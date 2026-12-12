@@ -2,6 +2,7 @@
 @using Maviray.Blazor.Components.Material.Components.DataDisplay.Icons
 @using Maviray.Blazor.Components.Material.Components.Feedback
 @using Maviray.Blazor.Components.Material.Components.Inputs
+@using Maviray.Blazor.Components.Material.Components.Menus
 @using Maviray.Blazor.Components.Material.Components.Spinner
 @using Maviray.Blazor.Components.Material.Constants
 @inherits MaviInMemoryTableBase
@@ -41,27 +42,19 @@
                 @if (MainMenuItems is not null && MainMenuItems.Any())
                 {
                     <div class="px-4 py-2">
-                        <div id="@ContextMenuId" data-context-menu-id="@ContextMenuId" class="relative flex justify-end">
-                            <!-- Btn Toggle Context Menu Dropdown -->
-                            <MaviButtonIcon Name="IconName.EllipsisHorizontal"
-                                            ElementVariant="ElementVariant.Text"
-                                            ThemeColorScheme="ThemeColorScheme.Default"
-                                            ElementSize="ElementSize.Regular"
-                                            OnClick="ToggleMainContextMenuDropDown"
-                                            Title="@Parameters?.ContentMenuTitle"/>
-
-                            <!-- Context Menu Dropdown -->
-                            <div class="@GetMainContextMenuCss()">
-                                @foreach (var contextMenuButton in MainMenuItems)
-                                {
-                                    <button class="@Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT @Tailwind.Theme.Colors.Background.Hover.THEME_DEFAULT_TWO_BG_HOVER block w-full px-4 py-2.5 text-left rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                                            disabled="@contextMenuButton?.Disabled"
-                                            @onclick="async () => { await ContextMenuClick(contextMenuButton); }">
-                                        @contextMenuButton?.Title
-                                    </button>
-                                }
-                            </div>
-                        </div>
+                        <!-- The table's menu button -->
+                        <MaviMenuPopup Id="@ContextMenuId"
+                                       Class="flex justify-end"
+                                       Title="@Parameters?.ContentMenuTitle"
+                                       TriggerLabel="@Parameters?.ContentMenuTitle"
+                                       TriggerClass="@MENU_TRIGGER_CLASS"
+                                       Items="ToMenuItems(MainMenuItems)"
+                                       MenuAlignment="ElementHorizontalAlignment.Right"
+                                       OnItemSelected="MainMenuItemChosen">
+                            <TriggerContent>
+                                <MaviIcon Name="IconName.EllipsisHorizontal" Size="IconSize.Small"/>
+                            </TriggerContent>
+                        </MaviMenuPopup>
                     </div>
                 }
             </th>
@@ -91,6 +84,8 @@
         <tbody class="bg-white">
         @if (Collection != null && Collection.GetCurrentPageRows().Any())
         {
+            var pageRowCount = Collection.GetCurrentPageRows().Count();
+
             @foreach (var (row, rowIndex) in Collection.GetCurrentPageRows().Select((r, i) => (r, i)))
             {
                 <tr @key="row.Guid" class="@GetRowCss(row) border-b @Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER @Tailwind.Theme.Colors.Background.Hover.THEME_DEFAULT_ONE_BG_HOVER transition-colors">
@@ -138,30 +133,19 @@
                                 }
                                 else
                                 {
-                                    <div id="@row.ContextMenuId" data-context-menu-id="@row.ContextMenuId" class="relative">
-                                        <!-- Btn Toggle Context Menu Dropdown -->
-                                        <MaviButtonIcon Name="IconName.EllipsisHorizontal"
-                                                        ElementVariant="ElementVariant.Text"
-                                                        ThemeColorScheme="ThemeColorScheme.Default"
-                                                        ElementSize="ElementSize.Regular"
-                                                        OnClick="e => { ToggleRowContextMenuDropDown(row, e); }"
-                                                        Title="@Parameters?.ContentMenuTitle"/>
-
-                                        <!-- Row Context Menu Dropdown -->
-                                        @if (row.ContextMenuVisible)
-                                        {
-                                            <div class="@GetRowContextMenuCss(row, rowIndex)">
-                                                @foreach (var rowContextMenuButton in row.ContextActions)
-                                                {
-                                                    <button class="@Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT @Tailwind.Theme.Colors.Background.Hover.THEME_DEFAULT_TWO_BG_HOVER block w-full px-4 py-2.5 text-left rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                                                            disabled="@rowContextMenuButton?.Disabled"
-                                                            @onclick="async e => { await RowContextMenuItemClick(e, row, rowContextMenuButton); }">
-                                                        @rowContextMenuButton?.Title
-                                                    </button>
-                                                }
-                                            </div>
-                                        }
-                                    </div>
+                                    <!-- The row's menu button: its menu opens below it, or above it on the last rows -->
+                                    <MaviMenuPopup Id="@row.ContextMenuId"
+                                                   Title="@Parameters?.ContentMenuTitle"
+                                                   TriggerLabel="@Parameters?.ContentMenuTitle"
+                                                   TriggerClass="@MENU_TRIGGER_CLASS"
+                                                   Items="ToMenuItems(row)"
+                                                   MenuAlignment="ElementHorizontalAlignment.Right"
+                                                   OpensUpward="OpensRowMenuUpward(rowIndex, pageRowCount, row.ContextActions.Count)"
+                                                   OnItemSelected="index => RowMenuItemChosen(row, index)">
+                                        <TriggerContent>
+                                            <MaviIcon Name="IconName.EllipsisHorizontal" Size="IconSize.Small"/>
+                                        </TriggerContent>
+                                    </MaviMenuPopup>
                                 }
                             </div>
                         }
@@ -230,9 +214,8 @@
     private string? _cachedPaginationCss;
     private ElementHorizontalAlignment? _lastPaginationAlignment;
 
-    private string ContextMenuDropDownCss => Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG + " " +
-                                             Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER +
-                                             " absolute right-0 w-64 border rounded-lg shadow-lg z-50 p-2";
+    // The menu buttons look like a regular text MaviButtonIcon in the default role.
+    private const string MENU_TRIGGER_CLASS = "inline-flex w-10 h-10 items-center justify-center rounded-full border border-transparent bg-transparent text-(--theme-default-text) hover:bg-(--theme-default-tonal) transition-all duration-200 ease-in-out select-none cursor-pointer";
 
     private string GetAriaSort(string columnKey)
     {
@@ -263,39 +246,6 @@
             _maviBackdrop?.Hide();
             _backdropInitialState = false;
         }
-    }
-
-    private string GetMainContextMenuCss() => ContextMenuVisible ? ContextMenuDropDownCss : "hidden";
-
-    private string GetRowContextMenuCss(MaviTableRow? row, int rowIndex)
-    {
-        if (row is not { ContextMenuVisible: true })
-        {
-            return "hidden";
-        }
-
-        var pageSize = Collection?.PageSize ?? 0;
-
-        if (pageSize <= 0 || rowIndex <= pageSize / 2)
-        {
-            return ContextMenuDropDownCss;
-        }
-
-        var contextMenuItemsCount = row.ContextActions?.Count() ?? 0;
-
-        if (contextMenuItemsCount <= 0)
-        {
-            return ContextMenuDropDownCss;
-        }
-
-        var offset = pageSize - contextMenuItemsCount;
-
-        if (rowIndex >= offset)
-        {
-            return ContextMenuDropDownCss + " bottom-full";
-        }
-
-        return ContextMenuDropDownCss;
     }
 
     private string GetSearchInputCss() =>

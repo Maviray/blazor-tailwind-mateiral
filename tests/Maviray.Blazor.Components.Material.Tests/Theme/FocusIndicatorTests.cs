@@ -47,7 +47,7 @@ public class FocusIndicatorTests : ComponentTestBase
 
         var cut = Render<MaviMenuVertical>(p => p.Add(x => x.DarkMode, true));
 
-        cut.Find("div").ClassList.Should().Contain("[--mavi-focus-color:var(--theme-light-one)]");
+        cut.Find("nav").ClassList.Should().Contain("[--mavi-focus-color:var(--theme-light-one)]");
     }
 
     [Fact]

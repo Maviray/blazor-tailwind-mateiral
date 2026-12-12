@@ -32,9 +32,13 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
 
     /// <summary>
     ///     A server-known "active" look (accent label, 2px accent outline), for states CSS focus cannot see,
-    ///     such as an open option list.
+    ///     such as an open option list. A disabled field never shows it, whatever this returns.
     /// </summary>
     protected virtual bool ShowActiveState => false;
+
+    // The one place the classes read the active look, so a disabled field that still received focus keeps its
+    // disabled colors.
+    private bool IsActive => !Disabled && ShowActiveState;
 
     /// <summary>
     ///     Whether CSS floats the label once the input has content. Requires an input or textarea with
@@ -112,6 +116,14 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
     internal string ErrorTextId => $"{Id}-error";
 
     internal string HelperTextId => $"{Id}-helper";
+
+    internal string LabelId => $"{Id}-label";
+
+    /// <summary>
+    ///     Whether the control is an element a <c>label</c>'s <c>for</c> can point at, such as an input. A field
+    ///     whose control is a div names it through <c>aria-labelledby</c> instead, and its label has no <c>for</c>.
+    /// </summary>
+    internal virtual bool ControlIsLabelable => true;
 
     /// <summary>
     ///     The control's <c>aria-describedby</c>: the id of the error text or helper text the shell renders,
@@ -958,7 +970,7 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
 
         var color = HasError
             ? ERROR_TEXT
-            : ShowActiveState
+            : IsActive
                 ? FIELD_TEXT_ACTIVE
                 : Disabled
                     ? DISABLED_TEXT
@@ -986,7 +998,7 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
         const string baseClass = "absolute inset-0 pointer-events-none rounded border border-solid m-0 p-0 transition-all duration-200";
 
         // HasError is never set for disabled or readonly fields; an errored field draws FIELD_BORDER in the error color.
-        var state = ShowActiveState
+        var state = IsActive
             ? FIELD_BORDER_ACTIVE
             : Disabled
                 ? DISABLED_BORDER
@@ -1054,7 +1066,7 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
     protected string GetAccentTextColor() =>
         HasError
             ? ERROR_TEXT
-            : ShowActiveState
+            : IsActive
                 ? FIELD_TEXT_ACTIVE
                 : FIELD_TEXT;
 

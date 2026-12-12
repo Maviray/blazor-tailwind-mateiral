@@ -1,8 +1,22 @@
 ﻿@inherits MaviComponentBase
 @using Maviray.Blazor.Components.Material.Constants
-@implements IDisposable
+@using Microsoft.Extensions.Logging
+@implements IAsyncDisposable
+@inject IJSRuntime JsRuntime
 
-<div id="@Id" class="@GetContainerCss()" style="@Style">
+@*
+    A tab list (WAI-ARIA APG, automatic activation). Only the selected tab is in the tab order. Left and Right move to the
+    previous and next enabled tab, wrapping at the ends, and Home and End to the first and last, and the tab they reach is
+    selected and focused. Enter and Space are the button's click. A small script keeps these keys from scrolling the
+    page; without it they still work.
+*@
+<div @ref="_tabListRef"
+     id="@Id"
+     role="tablist"
+     class="@GetContainerCss()"
+     style="@Style"
+     @onfocusin="AttachKeysAsync"
+     @onkeydown="HandleKeyDownAsync">
     <CascadingValue Value="@Context">
         @ChildContent
     </CascadingValue>
@@ -11,6 +25,14 @@
 @code {
 
     public readonly MaviTabContext Context = new();
+
+    private ElementReference _tabListRef;
+    private TabsScript? _script;
+    private bool _keysAttached;
+    private bool _orderStale;
+    private bool _disposed;
+
+    private TabsScript Script => _script ??= new(JsRuntime, LogScriptFailure);
 
     [Parameter]
     public override string? Id { get; set; } = $"mavi-tab-nav-bar-{Guid.NewGuid():N}";
@@ -41,6 +63,9 @@
 
     protected override void OnParametersSet()
     {
+        // The parent rendered again, which may have inserted, removed or moved tabs.
+        _orderStale = HasRendered;
+
         Context.NavBarId = Id;
         Context.ElementSize = ElementSize;
         Context.ThemeColorScheme = ThemeColorScheme;
@@ -55,6 +80,73 @@
             Logger?.LogDebugLifeCycle(Id, GetType());
         }
     }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        base.OnAfterRender(firstRender);
+
+        if (firstRender)
+        {
+            Context.NotifyTabsRendered();
+        }
+    }
+
+    // Automatic activation: the tab a key reaches is selected, which raises OnTabClick once, and then focused. A key
+    // that reaches no tab, such as in a nav bar whose tabs are all disabled, does nothing. Shortcuts with Alt, Control
+    // or Meta are not the tab list's.
+    private async Task HandleKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.AltKey || e.CtrlKey || e.MetaKey)
+            return;
+
+        await RefreshTabOrderAsync();
+
+        var target = Context.TabFor(e.Key);
+
+        if (target is null)
+            return;
+
+        if (target.Id != Context.SelectedTabId)
+        {
+            Context.OnTabClick(new MouseClickEventArgs(target.Id));
+        }
+
+        await ElementFocus.TryFocusAsync(target.ButtonReference);
+    }
+
+    // The keys move in the order of the tabs on the page. Tabs register as they are created, which is that order until
+    // the parent renders again, so after that the script reads the order from the page once, at the next key. Without
+    // the script the tabs keep the order they registered in.
+    private async Task RefreshTabOrderAsync()
+    {
+        if (!_orderStale)
+            return;
+
+        _orderStale = false;
+        string[]? order = null;
+
+        await Script.TryRunAsync(async module => order = await module.InvokeAsync<string[]>("getTabOrder", _tabListRef));
+
+        if (order is not null && !_disposed)
+        {
+            Context.ApplyOrder(order);
+        }
+    }
+
+    // On the first focus, and again on the next one after a failure: a small script cancels the page scroll of the keys
+    // the tab list handles. The keys work without it, so a failure is logged and never escapes.
+    private async Task AttachKeysAsync()
+    {
+        if (_keysAttached || _disposed)
+            return;
+
+        // The import can finish after disposal, when nothing would detach the keys any more.
+        _keysAttached = await Script.TryRunAsync(module =>
+            _disposed ? ValueTask.CompletedTask : module.InvokeVoidAsync("initializeTabKeys", _tabListRef));
+    }
+
+    private void LogScriptFailure(JSException ex) =>
+        Logger?.LogWarning(ex, "A script of tab list {Id} failed; the tabs still work with the keys, but the keys may scroll the page", Id);
 
     private void HandleTabClicked(object? sender, TabClickEventArgs args)
     {
@@ -73,9 +165,7 @@
 
     private static string GetContainerCss() => $"relative flex w-full items-center overflow-x-auto border-b {Tailwind.Theme.Colors.Border.THEME_DEFAULT_FOUR_BORDER}";
 
-    private bool _disposed;
-
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         if (_disposed)
             return;
@@ -87,6 +177,17 @@
         if (EnableLifeCycleLogging)
         {
             Logger?.LogDebugLifeCycle(Id, GetType());
+        }
+
+        if (_script is not null)
+        {
+            await _script.DisposeAsync(async module =>
+            {
+                if (_keysAttached)
+                {
+                    await module.InvokeVoidAsync("disposeTabKeys", _tabListRef);
+                }
+            });
         }
     }
 

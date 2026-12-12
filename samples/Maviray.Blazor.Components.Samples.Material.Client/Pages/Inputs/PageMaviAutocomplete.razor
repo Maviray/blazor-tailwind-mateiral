@@ -411,7 +411,7 @@
                                   @bind-Value="_formSampleModel.NoResults"
                                   Label="Custom Message"
                                   OnSearch="SearchCities"
-                                  NoResultsText="😔 No cities found matching your search"
+                                  EmptyText="😔 No cities found matching your search"
                                   StartIcon="lni lni-gears-3"
                                   Width="w-full"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
@@ -420,7 +420,7 @@
             </div>
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">
-                    NoResultsText="Custom message"
+                    EmptyText="Custom message"
                 </code>
             </div>
         </div>
@@ -751,11 +751,11 @@
             </tr>
             <tr>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">
-                    <code>NoResultsText</code>
+                    <code>EmptyText</code>
                 </td>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">string</td>
-                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">No results found</td>
-                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">Message when no results found</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">No results</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">Row the open list shows when a search finds nothing (not selectable)</td>
             </tr>
             <tr class="@Tailwind.Theme.Colors.Background.THEME_LIGHT_ONE_BG">
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">

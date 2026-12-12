@@ -18,14 +18,14 @@
 
     @if (!string.IsNullOrEmpty(label))
     {
-        <label for="@Field.Id"
-               id="@($"{Field.Id}-label")"
+        <label for="@(Field.ControlIsLabelable ? Field.Id : null)"
+               id="@Field.LabelId"
                class="@Field.BuildLabelClass()"
                title="@Field.Title">
             @label
             @if (showsRequired)
             {
-                <span class="@Field.BuildRequiredAsteriskClass()">*</span>
+                <span class="@Field.BuildRequiredAsteriskClass()" aria-hidden="true">*</span>
             }
         </label>
     }

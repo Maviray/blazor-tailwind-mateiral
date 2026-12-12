@@ -1,115 +1,196 @@
 ﻿@using System.Globalization
-@using Maviray.Blazor.Components.Core.Models
 @using Maviray.Blazor.Components.Material.Constants
+@using Microsoft.Extensions.DependencyInjection
+@using Microsoft.Extensions.Logging
+@implements IAsyncDisposable
+@inject IJSRuntime JsRuntime
+@inject IServiceProvider Services
+
+@*
+    The calendar: a date picker dialog (WAI-ARIA APG). Its days form a grid with one day in the tab order. The arrows,
+    Home, End and the page keys move that day, Enter and Space choose it, and Escape closes the calendar. Tab and
+    Shift+Tab stay inside it while it is open. The calendar raises IsOpenChanged(false) when it closes itself, so the
+    control that opened it can take focus back.
+*@
 <div class="relative inline-block">
-    <!-- Calendar Popup -->
     @if (_isOpen)
     {
-        <div class="@CssManager.Combine(Tailwind.Theme.Colors.Border.THEME_LIGHT_TWO_BORDER, "absolute z-50 mt-2 bg-white rounded-lg shadow-xl border min-w-80")">
+        var gridStart = GridStart;
+        var focusedIndex = (_focusedDate - gridStart).Days;
+        var today = Today;
+
+        <div @ref="_dialogRef"
+             role="dialog"
+             aria-modal="true"
+             aria-label="Choose date"
+             class="absolute z-50 mt-2 min-w-80 rounded-lg border border-(--theme-light-two) bg-(--color-white) shadow-xl"
+             @onkeydown="HandleDialogKeyDownAsync">
+
+            <!-- Shift+Tab from the first control reaches this edge, which sends focus on to the last control -->
+            <div tabindex="0" class="sr-only" @onfocus="FocusLastControlAsync"></div>
 
             <!-- Calendar Header -->
-            <div class="@CssManager.Combine(Tailwind.Theme.Colors.Border.THEME_LIGHT_ONE_BORDER, "flex items-center justify-between p-4 border-b")">
-                <!-- Previous Month Button -->
+            <div class="flex items-center justify-between border-b border-(--theme-light-one) p-4">
                 <button type="button"
-                        @onclick="PreviousMonth"
-                        class="p-2 rounded-full hover:bg-gray-100 transition-colors cursor-pointer">
-                    <svg width="24" height="24" viewBox="0 0 25 24" fill="none" xmlns="http://www.w3.org/2000/svg" transform="rotate(0 0 0)">
-                        <path d="M15.2335 5.21967C15.5263 5.51256 15.5263 5.98744 15.2335 6.28033L9.51379 12L15.2335 17.7197C15.5263 18.0126 15.5263 18.4874 15.2335 18.7803C14.9406 19.0732 14.4657 19.0732 14.1728 18.7803L7.92279 12.5303C7.6299 12.2374 7.6299 11.7626 7.92279 11.4697L14.1728 5.21967C14.4657 4.92678 14.9406 4.92678 15.2335 5.21967Z" fill="#343C54"/>
-                    </svg>
+                        @ref="_previousMonthRef"
+                        class="@NAV_BUTTON_CLASS"
+                        title="Previous month"
+                        aria-label="Previous month"
+                        @onclick="PreviousMonth">
+                    <MaviIcon Name="IconName.ChevronLeft" Size="IconSize.Small"/>
                 </button>
 
-                <!-- Month/Year Display -->
+                <!-- Names the grid, and announces the month it shows when that changes -->
+                <h2 id="@_headingId" class="sr-only" aria-live="polite">@MonthYearText</h2>
+
                 <div class="flex items-center gap-2">
-                    <!-- Month Selector -->
-                    <select @bind="_displayMonth"
-                            class="@CssManager.Combine(Tailwind.Theme.Colors.Border.THEME_LIGHT_ONE_BORDER, Tailwind.Theme.Colors.Ring.Focus.THEME_PRIMARY_FIVE_RING_FOCUS, "px-3 py-1 rounded border focus:outline-none focus:ring-2 w-[125px]")">
+                    <select aria-label="Month"
+                            class="@MONTH_SELECT_CLASS"
+                            value="@_focusedDate.Month"
+                            @onchange="ChangeMonth">
                         @for (var month = 1; month <= 12; month++)
                         {
-                            <option value="@month">@CurrentCulture.DateTimeFormat.GetMonthName(month)</option>
+                            <option value="@month">@DateFormat.GetMonthName(month)</option>
                         }
                     </select>
 
-                    <!-- Year Selector -->
-                    <select @bind="_displayYear"
-                            class="@CssManager.Combine(Tailwind.Theme.Colors.Border.THEME_LIGHT_ONE_BORDER, Tailwind.Theme.Colors.Ring.Focus.THEME_PRIMARY_FIVE_RING_FOCUS, "px-3 py-1 rounded border focus:outline-none focus:ring-2 w-[90px]")">
-                        @for (var year = MinYear; year <= MaxYear; year++)
+                    <select aria-label="Year"
+                            class="@YEAR_SELECT_CLASS"
+                            value="@_focusedDate.Year"
+                            @onchange="ChangeYear">
+                        @for (var year = FirstYear; year <= LastYear; year++)
                         {
                             <option value="@year">@year</option>
                         }
                     </select>
                 </div>
 
-                <!-- Next Month Button -->
                 <button type="button"
-                        @onclick="NextMonth"
-                        class="p-2 rounded-full hover:bg-gray-100 transition-colors cursor-pointer">
-                    <svg width="24" height="24" viewBox="0 0 24 25" fill="none" xmlns="http://www.w3.org/2000/svg" transform="rotate(0 0 0)">
-                        <path d="M9.08979 19.2803C8.79689 18.9874 8.79689 18.5126 9.08979 18.2197L14.8095 12.5L9.08979 6.78033C8.7969 6.48744 8.7969 6.01256 9.08979 5.71967C9.38268 5.42678 9.85756 5.42678 10.1504 5.71967L16.4004 11.9697C16.6933 12.2626 16.6933 12.7374 16.4004 13.0303L10.1504 19.2803C9.85755 19.5732 9.38268 19.5732 9.08979 19.2803Z" fill="#343C54"/>
-                    </svg>
-
+                        class="@NAV_BUTTON_CLASS"
+                        title="Next month"
+                        aria-label="Next month"
+                        @onclick="NextMonth">
+                    <MaviIcon Name="IconName.ChevronRight" Size="IconSize.Small"/>
                 </button>
             </div>
 
-            <!-- Calendar Grid -->
+            <!-- Day Grid -->
             <div class="p-4">
-                <!-- Day Headers -->
-                <div class="grid grid-cols-7 gap-1 mb-2">
-                    @foreach (var dayName in GetDayNames())
-                    {
-                        <div class="text-center text-xs font-semibold text-gray-600 p-2">
-                            @dayName
-                        </div>
-                    }
-                </div>
+                <div role="grid" aria-labelledby="@_headingId" @onkeydown="HandleGridKeyDownAsync">
+                    <div role="row" class="mb-2 grid grid-cols-7 gap-1">
+                        @for (var column = 0; column < 7; column++)
+                        {
+                            var dayOfWeek = (DayOfWeek)(((int)FirstDayOfWeek + column) % 7);
 
-                <!-- Calendar Days -->
-                <div class="grid grid-cols-7 gap-1">
-                    @foreach (var day in GetCalendarDays())
+                            <div role="columnheader"
+                                 class="@COLUMN_HEADER_CLASS"
+                                 aria-label="@DateFormat.GetDayName(dayOfWeek)">
+                                @DateFormat.GetShortestDayName(dayOfWeek)
+                            </div>
+                        }
+                    </div>
+
+                    @for (var week = 0; week < WEEKS_SHOWN; week++)
                     {
-                        <button type="button"
-                                @onclick="() => SelectDate(day.Date)"
-                                disabled="@(!day.IsInCurrentMonth || !IsDateSelectable(day.Date))"
-                                class="@GetDayButtonClass(day)">
-                            <span>@day.Date.Day</span>
-                        </button>
+                        <div role="row" class="grid grid-cols-7 gap-1">
+                            @for (var column = 0; column < 7; column++)
+                            {
+                                var index = week * 7 + column;
+                                var date = gridStart.AddDays(index);
+                                var inMonth = date.Month == _focusedDate.Month;
+                                var isSelected = inMonth && Value.HasValue && date == Value.Value.Date;
+                                var isToday = inMonth && date == today;
+                                var selectable = inMonth && IsDateSelectable(date);
+
+                                <div role="gridcell" class="flex justify-center" aria-selected="@(isSelected ? "true" : null)">
+                                    <button type="button"
+                                            @ref="_dayRefs[index]"
+                                            class="@DayClass(inMonth, selectable, isSelected, isToday)"
+                                            tabindex="@(index == focusedIndex ? "0" : "-1")"
+                                            aria-label="@date.ToString("dddd, d MMMM yyyy", DateFormat)"
+                                            aria-current="@(isToday ? "date" : null)"
+                                            disabled="@(!selectable)"
+                                            @onclick="() => SelectDateAsync(date)">
+                                        @date.Day
+                                    </button>
+                                </div>
+                            }
+                        </div>
                     }
                 </div>
             </div>
 
             <!-- Action Buttons -->
-            <div class="@CssManager.Combine(Tailwind.Theme.Colors.Border.THEME_LIGHT_ONE_BORDER, "flex items-center justify-between p-4 border-t")">
-                <button type="button"
-                        @onclick="SelectToday"
-                        class="@CssManager.Combine(Tailwind.Theme.Colors.Text.THEME_PRIMARY_EIGHT_TEXT,
-                                   Tailwind.Theme.Colors.Background.Hover.THEME_PRIMARY_ONE_BG_HOVER,
-                                   Tailwind.Theme.Colors.Background.Active.THEME_PRIMARY_THREE_BG_ACTIVE,
-                                   Tailwind.Theme.Typography.LABEL_MEDIUM, "px-4 py-2 hover:bg-blue-50 rounded transition-colors cursor-pointer")">
+            <div class="flex items-center justify-between border-t border-(--theme-light-one) p-4">
+                <button type="button" class="@TodayButtonClass" @onclick="SelectTodayAsync">
                     Today
                 </button>
                 <div class="flex gap-2">
-                    <button type="button"
-                            @onclick="Clear"
-                            class="@CssManager.Combine(Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT,
-                                       Tailwind.Theme.Colors.Background.Hover.THEME_DEFAULT_TWO_BG_HOVER,
-                                       Tailwind.Theme.Colors.Background.Active.THEME_DEFAULT_THREE_BG_ACTIVE,
-                                       Tailwind.Theme.Typography.LABEL_MEDIUM, "px-4 py-2 rounded transition-colors cursor-pointer")">
+                    <button type="button" class="@CLEAR_BUTTON_CLASS" @onclick="ClearAsync">
                         Clear
                     </button>
-                    <button type="button"
-                            @onclick="Close"
-                            class="@CssManager.Combine(Tailwind.Theme.Colors.Background.THEME_PRIMARY_SEVEN_BG,
-                                       Tailwind.Theme.Colors.Background.Hover.THEME_PRIMARY_EIGHT_BG_HOVER,
-                                       Tailwind.Theme.Colors.Background.Active.THEME_PRIMARY_NINE_BG_ACTIVE,
-                                       Tailwind.Theme.Typography.LABEL_MEDIUM, "px-4 py-2 rounded transition-colors text-white cursor-pointer")">
+                    <button type="button" @ref="_okButtonRef" class="@OkButtonClass" @onclick="CloseAsync">
                         OK
                     </button>
                 </div>
             </div>
+
+            <!-- Tab from the last control reaches this edge, which sends focus on to the first control -->
+            <div tabindex="0" class="sr-only" @onfocus="FocusFirstControlAsync"></div>
         </div>
     }
 </div>
 
 @code {
+
+    private const int WEEKS_SHOWN = 6;
+
+    // A month is shown with the end of the month before and the start of the month after, so the calendar moves
+    // only between months whose whole grid lies within the dates a DateTime can hold.
+    private static readonly DateTime FirstNavigableDate = new(1, 2, 1);
+    private static readonly DateTime LastNavigableDate = new(9999, 11, 30);
+
+    private static readonly ThemeRoleClassSet Role = ThemeRoleClasses.For(ThemeColorScheme.Primary);
+
+    // The controls keep the library's :focus-visible outline, and the selects rest on the fields' 3:1 outline.
+    private const string NAV_BUTTON_CLASS = "p-2 rounded-full text-(--theme-default-ten) hover:bg-(--theme-default-two) transition-colors cursor-pointer";
+    private const string SELECT_CLASS = "px-3 py-1 rounded border border-(--theme-default-eight) bg-(--color-white) text-(--theme-default-ten) cursor-pointer";
+    private const string MONTH_SELECT_CLASS = SELECT_CLASS + " w-[125px]";
+    private const string YEAR_SELECT_CLASS = SELECT_CLASS + " w-[90px]";
+    private const string COLUMN_HEADER_CLASS = "p-2 text-center text-xs font-semibold text-(--theme-default-eight)";
+
+    // Day numbers are default-nine; the chosen day takes the role's fill, and today a 2px ring in its text color.
+    private const string DAY_CLASS = "w-[37px] h-[37px] flex items-center justify-center p-2 rounded-full transition-all duration-200 " + Tailwind.Theme.Typography.LABEL_MEDIUM;
+    private const string DAY_TEXT = "text-(--theme-default-nine) hover:bg-(--theme-default-two) cursor-pointer";
+    private const string DAY_CLASS_RESTING = DAY_CLASS + " " + DAY_TEXT;
+    private const string DAY_CLASS_OTHER_MONTH = DAY_CLASS + " text-(--theme-default-four)";
+    private const string DAY_CLASS_OUT_OF_RANGE = DAY_CLASS + " text-(--theme-default-four) cursor-not-allowed";
+    private static readonly string DayClassSelected = $"{DAY_CLASS} {Role.Fill} {Role.FillHover} {Role.OnFill} cursor-pointer";
+    private static readonly string DayClassToday = $"{DAY_CLASS} border-2 {Role.Border} {DAY_TEXT}";
+
+    private const string CLEAR_BUTTON_CLASS = "text-(--theme-default-nine) hover:bg-(--theme-default-two) active:bg-(--theme-default-three) " + Tailwind.Theme.Typography.LABEL_MEDIUM + " px-4 py-2 rounded transition-colors cursor-pointer";
+    private static readonly string TodayButtonClass = $"{Role.Text} {Role.TonalHover} {Tailwind.Theme.Typography.LABEL_MEDIUM} px-4 py-2 rounded transition-colors cursor-pointer";
+    private static readonly string OkButtonClass = $"{Role.Fill} {Role.FillHover} {Role.OnFill} {Tailwind.Theme.Typography.LABEL_MEDIUM} px-4 py-2 rounded transition-colors cursor-pointer";
+
+    private readonly ElementReference[] _dayRefs = new ElementReference[WEEKS_SHOWN * 7];
+    private readonly string _headingId = $"mavi-date-picker-{Guid.NewGuid():N}-heading";
+
+    private ElementReference _dialogRef;
+    private ElementReference _previousMonthRef;
+    private ElementReference _okButtonRef;
+    private bool _isOpen;
+
+    // The day in the tab order. The grid shows its month.
+    private DateTime _focusedDate;
+    private bool _focusDayAfterRender;
+
+    private DatePickerScript? _script;
+    private bool _keysTried;
+    private bool _keysAttached;
+    private TimeProvider? _timeProvider;
+    private ILogger? _logger;
+    private CultureInfo? _dateFormatCulture;
+    private DateTimeFormatInfo? _dateFormat;
 
     [Parameter]
     public DateTime? Value { get; set; }
@@ -129,72 +210,184 @@
     [Parameter]
     public bool IsOpen { get; set; }
 
+    /// <summary>
+    ///     Raised with false when the calendar closes itself: a day was chosen, or Escape or OK was pressed. Move
+    ///     focus back to the control that opened it.
+    /// </summary>
     [Parameter]
     public EventCallback<bool> IsOpenChanged { get; set; }
 
-    private bool _isOpen;
-    private int _displayMonth;
-    private int _displayYear;
-
     private CultureInfo CurrentCulture => Culture ?? CultureInfo.CurrentUICulture;
-    private int MinYear => Min?.Year ?? DateTime.Today.Year - 100;
-    private int MaxYear => Max?.Year ?? DateTime.Today.Year + 100;
+
+    private DayOfWeek FirstDayOfWeek => CurrentCulture.DateTimeFormat.FirstDayOfWeek;
+
+    // The grid is Gregorian, so the names of its days and months, and its heading, are Gregorian too, in the
+    // culture's language. Worked out once per culture.
+    private DateTimeFormatInfo DateFormat
+    {
+        get
+        {
+            var culture = CurrentCulture;
+
+            if (_dateFormat is null || !ReferenceEquals(culture, _dateFormatCulture))
+            {
+                _dateFormatCulture = culture;
+                _dateFormat = GregorianFormat(culture);
+            }
+
+            return _dateFormat;
+        }
+    }
+
+    // The app's TimeProvider when it registers one, so "today" can be fixed in tests.
+    private TimeProvider Time => _timeProvider ??= Services.GetService<TimeProvider>() ?? TimeProvider.System;
+
+    private DateTime Today => Time.GetLocalNow().Date;
+
+    private ILogger? Logger => _logger ??= Services.GetService<ILoggerFactory>()?.CreateLogger<MaviDatePicker>();
+
+    private DatePickerScript Script => _script ??= new(JsRuntime, LogScriptFailure);
+
+    private DateTime FirstDate => Later(Min?.Date ?? new DateTime(FirstYear, 1, 1), FirstNavigableDate);
+
+    private DateTime LastDate => Earlier(Max?.Date ?? new DateTime(LastYear, 12, 31), LastNavigableDate);
+
+    // The year list spans a century either side of today, and reaches the chosen date when that lies further out.
+    private int FirstYear => Math.Max(Min?.Year ?? Math.Min(Today.Year - 100, Value?.Year ?? Today.Year), FirstNavigableDate.Year);
+
+    private int LastYear => Math.Min(Max?.Year ?? Math.Max(Today.Year + 100, Value?.Year ?? Today.Year), LastNavigableDate.Year);
+
+    private string MonthYearText => new DateTime(_focusedDate.Year, _focusedDate.Month, 1).ToString("Y", DateFormat);
+
+    // The first day the grid shows: the start of the week that holds the first of the month.
+    private DateTime GridStart
+    {
+        get
+        {
+            var firstOfMonth = new DateTime(_focusedDate.Year, _focusedDate.Month, 1);
+            var daysBefore = ((int)firstOfMonth.DayOfWeek - (int)FirstDayOfWeek + 7) % 7;
+
+            return firstOfMonth.AddDays(-daysBefore);
+        }
+    }
 
     protected override void OnParametersSet()
     {
+        // Opening puts the chosen day, or today, in the tab order and focuses it.
+        if (IsOpen && !_isOpen)
+        {
+            _focusedDate = Clamp(Value?.Date ?? Today);
+            _focusDayAfterRender = true;
+        }
+
         _isOpen = IsOpen;
-
-        if (Value.HasValue)
-        {
-            _displayMonth = Value.Value.Month;
-            _displayYear = Value.Value.Year;
-        }
-        else
-        {
-            _displayMonth = DateTime.Today.Month;
-            _displayYear = DateTime.Today.Year;
-        }
     }
 
-    private IEnumerable<string> GetDayNames()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        var firstDayOfWeek = CurrentCulture.DateTimeFormat.FirstDayOfWeek;
-        var dayNames = new List<string>();
-
-        for (var i = 0; i < 7; i++)
+        if (_focusDayAfterRender && _isOpen)
         {
-            var day = (DayOfWeek)(((int)firstDayOfWeek + i) % 7);
-            dayNames.Add(CurrentCulture.DateTimeFormat.GetShortestDayName(day));
+            _focusDayAfterRender = false;
+            await ElementFocus.TryFocusAsync(_dayRefs[(_focusedDate - GridStart).Days]);
         }
 
-        return dayNames;
+        await SyncKeyScriptAsync();
     }
 
-    private IEnumerable<CalendarDay> GetCalendarDays()
+    // Once per opening, a small script cancels the page scroll of the grid keys and Escape's default. The keys work
+    // without it, so a failure is logged and the next opening tries again.
+    private async Task SyncKeyScriptAsync()
     {
-        var firstDayOfMonth = new DateTime(_displayYear, _displayMonth, 1);
-        var lastDayOfMonth = firstDayOfMonth.AddMonths(1).AddDays(-1);
-
-        var firstDayOfWeek = CurrentCulture.DateTimeFormat.FirstDayOfWeek;
-        var daysFromPreviousMonth = ((int)firstDayOfMonth.DayOfWeek - (int)firstDayOfWeek + 7) % 7;
-
-        var startDate = firstDayOfMonth.AddDays(-daysFromPreviousMonth);
-        var days = new List<CalendarDay>();
-
-        for (var i = 0; i < 42; i++) // 6 weeks
+        if (_isOpen && !_keysTried)
         {
-            var date = startDate.AddDays(i);
-            days.Add(new()
+            _keysTried = true;
+            _keysAttached = await Script.TryRunAsync(module => module.InvokeVoidAsync("initializeCalendarKeys", _dialogRef));
+        }
+        else if (!_isOpen)
+        {
+            _keysTried = false;
+
+            if (_keysAttached)
             {
-                Date = date,
-                IsInCurrentMonth = date.Month == _displayMonth,
-                IsToday = date.Date == DateTime.Today,
-                IsSelected = Value.HasValue && date.Date == Value.Value.Date
-            });
+                _keysAttached = false;
+                await Script.TryRunAsync(module => module.InvokeVoidAsync("disposeCalendarKeys", _dialogRef));
+            }
+        }
+    }
+
+    private void LogScriptFailure(JSException ex) =>
+        Logger?.LogWarning(ex, "The key script of the date picker failed; the keys still work, but may scroll the page");
+
+    private async Task HandleGridKeyDownAsync(KeyboardEventArgs e)
+    {
+        // Shortcuts such as Alt+Left (the browser's Back) are not the grid's.
+        if (!_isOpen || e.AltKey || e.CtrlKey || e.MetaKey)
+            return;
+
+        // Enter is left to the day button: the browser turns it into a click, so a second selection can't follow.
+        if (e.Key == " ")
+        {
+            await SelectDateAsync(_focusedDate);
+            return;
         }
 
-        return days;
+        if (CalendarKeyboard.Move(_focusedDate, e.Key, e.ShiftKey, FirstDayOfWeek) is not { } date)
+            return;
+
+        _focusedDate = Clamp(date);
+        _focusDayAfterRender = true;
     }
+
+    private async Task HandleDialogKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (_isOpen && e.Key == "Escape")
+        {
+            await CloseAsync();
+        }
+    }
+
+    // The Tab wrap: each edge of the dialog sends focus to the control at the other end.
+    private Task FocusFirstControlAsync() => ElementFocus.TryFocusAsync(_previousMonthRef);
+
+    private Task FocusLastControlAsync() => ElementFocus.TryFocusAsync(_okButtonRef);
+
+    private DateTime Clamp(DateTime date)
+    {
+        var day = date.Date;
+        var last = LastDate;
+        var first = FirstDate;
+
+        if (day > last)
+            day = last;
+
+        return day < first ? first : day;
+    }
+
+    // A culture whose default calendar isn't Gregorian (ar-SA, th-TH, fa-IR) would name the grid's dates in that
+    // calendar, and its range can end before the grid's (Um Al-Qura ends in 2077). Its own Gregorian calendar keeps
+    // the names localized; a culture without one falls back to the invariant format.
+    private static DateTimeFormatInfo GregorianFormat(CultureInfo culture)
+    {
+        if (culture.DateTimeFormat.Calendar is GregorianCalendar)
+            return culture.DateTimeFormat;
+
+        var gregorian = culture.OptionalCalendars
+            .OfType<GregorianCalendar>()
+            .OrderBy(calendar => calendar.CalendarType == GregorianCalendarTypes.Localized ? 0 : 1)
+            .FirstOrDefault();
+
+        if (gregorian is null)
+            return CultureInfo.InvariantCulture.DateTimeFormat;
+
+        var format = (DateTimeFormatInfo)culture.DateTimeFormat.Clone();
+        format.Calendar = gregorian;
+
+        return format;
+    }
+
+    private static DateTime Later(DateTime a, DateTime b) => a > b ? a : b;
+
+    private static DateTime Earlier(DateTime a, DateTime b) => a < b ? a : b;
 
     private bool IsDateSelectable(DateTime date)
     {
@@ -204,107 +397,89 @@
         return !Max.HasValue || date <= Max.Value.Date;
     }
 
-    private string GetDayButtonClass(CalendarDay day)
+    private static string DayClass(bool inMonth, bool selectable, bool isSelected, bool isToday)
     {
-        var classes = new List<string>
-        {
-            "w-[37px] h-[37px] flex items-center justify-center p-2 rounded-full transition-all duration-200",
-            Tailwind.Theme.Typography.LABEL_MEDIUM
-        };
+        if (!inMonth)
+            return DAY_CLASS_OTHER_MONTH;
 
-        var selectable = IsDateSelectable(day.Date);
+        if (isSelected)
+            return DayClassSelected;
 
-        if (selectable)
-        {
-            classes.Add("cursor-pointer");
-        }
+        if (!selectable)
+            return DAY_CLASS_OUT_OF_RANGE;
 
-        if (!day.IsInCurrentMonth)
-        {
-            classes.Add("text-gray-300");
-        }
-        else if (day.IsSelected)
-        {
-            classes.Add(Tailwind.Theme.Colors.Background.THEME_PRIMARY_SEVEN_BG);
-            classes.Add(Tailwind.Theme.Colors.Background.Hover.THEME_PRIMARY_EIGHT_BG_HOVER);
-
-            classes.Add("text-white");
-        }
-        else if (day.IsToday)
-        {
-            classes.Add(Tailwind.Theme.Colors.Text.THEME_PRIMARY_EIGHT_TEXT);
-            classes.Add(Tailwind.Theme.Colors.Border.THEME_PRIMARY_EIGHT_BORDER);
-            classes.Add(Tailwind.Theme.Colors.Background.Hover.THEME_PRIMARY_ONE_BG_HOVER);
-            classes.Add("border-2");
-        }
-        else if (selectable)
-        {
-            classes.Add(Tailwind.Theme.Colors.Text.THEME_DEFAULT_SEVEN_TEXT);
-            classes.Add(Tailwind.Theme.Colors.Background.Hover.THEME_DEFAULT_FOUR_BG_HOVER);
-        }
-        else
-        {
-            classes.Add(Tailwind.Theme.Colors.Text.THEME_DEFAULT_THREE_TEXT);
-            classes.Add("cursor-not-allowed");
-        }
-
-        return string.Join(" ", classes);
+        return isToday ? DayClassToday : DAY_CLASS_RESTING;
     }
 
-    private async Task SelectDate(DateTime date)
+    private async Task SelectDateAsync(DateTime date)
     {
-        if (!IsDateSelectable(date))
+        // Space selects on keydown; a click the browser may still send for that key finds the calendar closed.
+        if (!_isOpen || !IsDateSelectable(date))
             return;
 
-        Value = date;
-
-        if (ValueChanged.HasDelegate)
-        {
-            await ValueChanged.InvokeAsync(Value);
-        }
-
-        await Close();
+        await ValueChanged.InvokeAsync(date);
+        await CloseAsync();
     }
 
-    private async Task SelectToday()
+    private async Task SelectTodayAsync()
     {
-        if (IsDateSelectable(DateTime.Today))
-        {
-            Value = DateTime.Today;
-            _displayMonth = DateTime.Today.Month;
-            _displayYear = DateTime.Today.Year;
-            await ValueChanged.InvokeAsync(Value);
-        }
+        var today = Today;
+
+        if (!IsDateSelectable(today))
+            return;
+
+        _focusedDate = Clamp(today);
+        await ValueChanged.InvokeAsync(today);
     }
 
-    private async Task Clear()
-    {
-        Value = null;
-        await ValueChanged.InvokeAsync(Value);
-    }
+    private async Task ClearAsync() => await ValueChanged.InvokeAsync(null);
 
-    private async Task Close()
+    private async Task CloseAsync()
     {
         _isOpen = false;
+        await IsOpenChanged.InvokeAsync(false);
+    }
 
-        if (IsOpenChanged.HasDelegate)
+    // The month buttons move the day in the tab order with them; focus stays on the button.
+    private void PreviousMonth() => MoveFocusedDate("PageUp");
+
+    private void NextMonth() => MoveFocusedDate("PageDown");
+
+    private void MoveFocusedDate(string key)
+    {
+        if (CalendarKeyboard.Move(_focusedDate, key, false, FirstDayOfWeek) is { } date)
         {
-            await IsOpenChanged.InvokeAsync(_isOpen);
+            _focusedDate = Clamp(date);
         }
     }
 
-    private void PreviousMonth()
+    private void ChangeMonth(ChangeEventArgs e)
     {
-        var newDate = new DateTime(_displayYear, _displayMonth, 1).AddMonths(-1);
-        _displayMonth = newDate.Month;
-        _displayYear = newDate.Year;
+        if (int.TryParse(e.Value?.ToString(), out var month) && month is >= 1 and <= 12)
+        {
+            _focusedDate = Clamp(SameDayIn(_focusedDate.Year, month));
+        }
     }
 
-    private void NextMonth()
+    private void ChangeYear(ChangeEventArgs e)
     {
-        var newDate = new DateTime(_displayYear, _displayMonth, 1).AddMonths(1);
-        _displayMonth = newDate.Month;
-        _displayYear = newDate.Year;
+        if (int.TryParse(e.Value?.ToString(), out var year) && year >= FirstNavigableDate.Year && year <= LastNavigableDate.Year)
+        {
+            _focusedDate = Clamp(SameDayIn(year, _focusedDate.Month));
+        }
+    }
+
+    // The focused day of the month in another month, or that month's last day when it is shorter.
+    private DateTime SameDayIn(int year, int month) =>
+        new(year, month, Math.Min(_focusedDate.Day, DateTime.DaysInMonth(year, month)));
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_script is not null)
+        {
+            await _script.DisposeAsync(module =>
+                _keysAttached ? module.InvokeVoidAsync("disposeCalendarKeys", _dialogRef) : ValueTask.CompletedTask);
+        }
     }
 
 }

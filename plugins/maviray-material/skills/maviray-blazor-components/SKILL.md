@@ -125,7 +125,8 @@ companion **`material-css-styling`** skill.
      `WysiwygEditor` and the tables need it to close on outside clicks. Other
      components lazy-load their own ES modules from
      `_content/Maviray.Blazor.Components.Material/js/` (`MaviDropdown`/
-     `MaviMultiSelect`, `MaviInputDate*`, `WysiwygEditor`); nothing to add.
+     `MaviMultiSelect`, `MaviInputDate*`, `MaviDropDownMenu` and the tables'
+     menus, `WysiwygEditor`); nothing to add.
    - **Fonts are not bundled.** The theme uses Lato (UI text), Montserrat
      (headings), Oswald (display) and Roboto Serif; load them (e.g. Google Fonts)
      or text falls back to system fonts.

@@ -232,6 +232,22 @@ public class FieldShellTests : ComponentTestBase
     }
 
     [Fact]
+    public void RequiredAsterisk_IsHiddenFromTheLabelsAccessibleName()
+    {
+        string? text = null;
+        var cut = Render<MaviInputString>(p => p
+            .Bind(x => x.Value, text, v => text = v)
+            .Add(x => x.Id, FIELD_ID)
+            .Add(x => x.Label, "Fruit")
+            .Add(x => x.Required, true));
+
+        var asterisk = cut.Find($"#{FIELD_ID}-label span");
+        asterisk.TextContent.Should().Be("*");
+        asterisk.GetAttribute("aria-hidden").Should().Be("true");
+        cut.Find($"#{FIELD_ID}").GetAttribute("aria-required").Should().Be("true");
+    }
+
+    [Fact]
     public void MultiSelectArrowArea_OpensTheList()
     {
         List<string>? value = [];

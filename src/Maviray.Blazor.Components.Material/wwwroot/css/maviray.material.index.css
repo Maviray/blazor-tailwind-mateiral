@@ -10,6 +10,11 @@
         margin-left: 20px;
         padding-left: 20px;
     }
+
+    /* The page doesn't scroll behind an open dialog. */
+    body:has(dialog[open]) {
+        overflow: hidden;
+    }
 }
 
 :root {

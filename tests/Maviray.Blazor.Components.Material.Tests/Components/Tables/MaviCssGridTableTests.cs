@@ -5,6 +5,8 @@ namespace Maviray.Blazor.Components.Material.Tests.Components.Tables;
 
 public class MaviCssGridTableTests : ComponentTestBase
 {
+    private const string MENU_MODULE = "./_content/Maviray.Blazor.Components.Material/js/maviMenuJsInterop.js";
+
     public MaviCssGridTableTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
@@ -91,11 +93,81 @@ public class MaviCssGridTableTests : ComponentTestBase
         region.GetAttribute("aria-label").Should().Be("Table");
     }
 
+    [Fact]
+    public void RowMenu_AnchorsToTrigger()
+    {
+        var cut = Render<MaviCssGridTable>(p => p.Add(x => x.FetchData, LoadWithActions));
+
+        RowMenuTriggers(cut)[0].Click();
+        var firstRowMenu = cut.Find("[role=menu]");
+        firstRowMenu.ClassList.Should().Contain(["absolute", "right-0", "top-full"]);
+        firstRowMenu.HasAttribute("style").Should().BeFalse("the menu is placed by its button, not by the mouse");
+        RowMenuTriggers(cut)[0].Click();
+
+        RowMenuTriggers(cut)[9].Click();
+        var lastRowMenu = cut.Find("[role=menu]");
+        lastRowMenu.ClassList.Should().Contain(["absolute", "right-0", "bottom-full"], "the last rows open their menu upwards");
+        lastRowMenu.HasAttribute("style").Should().BeFalse();
+    }
+
+    // The grid's region scrolls, so the menu script places the open menu from its button, where the region can't
+    // clip it, even on a grid of one row.
+    [Fact]
+    public void RowMenu_OnAOneRowGrid_IsPlacedByTheMenuScript()
+    {
+        var module = JSInterop.SetupModule(MENU_MODULE);
+        var cut = Render<MaviCssGridTable>(p => p.Add(x => x.FetchData, () =>
+            Task.FromResult(TableDataCollectionFactory.FromDataSource([new ItemWithActions { Name = "Report" }]))));
+
+        RowMenuTriggers(cut)[0].Click();
+
+        cut.WaitForAssertion(() => module.Invocations["placeMenu"].Should().ContainSingle());
+        module.Invocations["placeMenu"][0].Arguments[1].Should().Be("right", "a row's menu lines up with its button's right edge");
+    }
+
+    [Fact]
+    public void MainMenu_AnchorsToTrigger()
+    {
+        var cut = Render<MaviCssGridTable>(p => p
+            .Add(x => x.FetchData, Load)
+            .Add(x => x.ConstructContextMenu, () => Task.FromResult<IEnumerable<MaviTableContextMenuItem>>(
+                [new MaviTableContextMenuItem { Id = "export", Title = "Export" }])));
+
+        var trigger = cut.Find($"#{cut.Instance.ContextMenuId}-button");
+        trigger.GetAttribute("aria-haspopup").Should().Be("menu");
+        trigger.Click();
+
+        var menu = cut.Find($"#{cut.Instance.ContextMenuId}-menu");
+        menu.ClassList.Should().Contain(["absolute", "right-0", "top-full"]);
+        menu.HasAttribute("style").Should().BeFalse();
+    }
+
+    [Fact]
+    public void MenuCells_DoNotClipTheMenu()
+    {
+        var cut = Render<MaviCssGridTable>(p => p
+            .Add(x => x.FetchData, LoadWithActions)
+            .Add(x => x.ConstructContextMenu, () => Task.FromResult<IEnumerable<MaviTableContextMenuItem>>(
+                [new MaviTableContextMenuItem { Id = "export", Title = "Export" }])));
+
+        var menuCells = cut.FindAll("[role=cell]").Where(cell => cell.QuerySelector("[aria-haspopup=menu]") != null).ToList();
+
+        menuCells.Should().HaveCount(11, "the header's menu and ten rows' menus");
+        menuCells.Should().OnlyContain(cell => !cell.ClassList.Contains("truncate") && !cell.ClassList.Contains("overflow-hidden"));
+    }
+
     private IRenderedComponent<MaviCssGridTable> RenderGrid() =>
         Render<MaviCssGridTable>(p => p.Add(x => x.FetchData, Load));
 
     private static AngleSharp.Dom.IElement Button(IRenderedComponent<MaviCssGridTable> cut, string label) =>
         cut.Find($"nav[aria-label=Pagination] button[aria-label='{label}']");
+
+    private static IReadOnlyList<AngleSharp.Dom.IElement> RowMenuTriggers(IRenderedComponent<MaviCssGridTable> cut) =>
+        cut.FindAll("[role=rowgroup]")[1].QuerySelectorAll("[aria-haspopup=menu]").ToList();
+
+    private static Task<TableDataCollection> LoadWithActions() =>
+        Task.FromResult(TableDataCollectionFactory.FromDataSource(
+            Enumerable.Range(1, 25).Select(i => new ItemWithActions { Name = $"Item {i:00}" }).ToList()));
 
     private static Task<TableDataCollection> Load() =>
         Task.FromResult(TableDataCollectionFactory.FromDataSource(
@@ -106,6 +178,18 @@ public class MaviCssGridTableTests : ComponentTestBase
         public int Id { get; init; }
         public string? Guid { get; init; }
         public IEnumerable<MaviTableRowContextMenuItem> ContextMenu => [];
+
+        [Maviray.Blazor.Components.Core.Attributes.TableColumn(1)]
+        public string Name { get; init; } = string.Empty;
+    }
+
+    private sealed class ItemWithActions : ITableDataItem
+    {
+        public int Id { get; init; }
+        public string? Guid { get; init; }
+
+        public IEnumerable<MaviTableRowContextMenuItem> ContextMenu =>
+            [new() { Key = "edit", Title = "Edit" }, new() { Key = "delete", Title = "Delete" }];
 
         [Maviray.Blazor.Components.Core.Attributes.TableColumn(1)]
         public string Name { get; init; } = string.Empty;

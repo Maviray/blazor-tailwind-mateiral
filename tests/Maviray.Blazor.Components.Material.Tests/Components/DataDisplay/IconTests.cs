@@ -239,7 +239,7 @@ public class IconTests : ComponentTestBase
                 var dropdown = Render<MaviDropdown<string, string>>(p => p
                     .Bind(x => x.Value, chosen, v => chosen = v)
                     .Add(x => x.Items, ["apple", "banana"]));
-                dropdown.Find("input").Click();
+                dropdown.Find("[role=combobox]").Click();
                 return dropdown.Markup;
             case "InputDate":
                 return Render<MaviInputDate<DateTime>>(p => p.Bind(x => x.Value, new DateTime(2026, 3, 9), _ => { })).Markup;

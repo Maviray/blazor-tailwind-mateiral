@@ -372,8 +372,13 @@
 <!-- Section 5: Advanced Features -->
 <div class="mb-12">
     <h2 class="@CssManager.Combine(Tailwind.Theme.Typography.HEADLINE_MEDIUM, "mb-3")">5. Advanced Features</h2>
+    <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-gray-600 mb-2")">
+        Custom placeholder, helper text, required fields, empty lists, and event handling
+    </p>
     <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-gray-600 mb-6")">
-        Custom placeholder, helper text, required fields, and event handling
+        Keyboard: Tab to a dropdown, then Down or Up opens it and moves the active option, Home and End jump to the
+        first and last option, typing letters jumps to a matching option, Enter, Space or Tab picks the active option,
+        and Escape closes the list without a change.
     </p>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -458,6 +463,28 @@
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">
                     InferFromModelAttributes="true"
+                </code>
+            </div>
+        </div>
+
+        <!-- Empty List -->
+        <div class="space-y-3">
+            <div>
+                <h3 class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "mb-2")">Empty List</h3>
+                <MaviDropdown TItem="string" TValue="string"
+                              @bind-Value="_emptyListChoice"
+                              Items="@_noProjects"
+                              Label="Project"
+                              ElementSize="ElementSize.Regular"
+                              EmptyText="No projects yet"
+                              Width="w-full"/>
+                <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
+                    Open it: the list shows a row that can't be selected
+                </span>
+            </div>
+            <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
+                <code class="text-xs">
+                    EmptyText="No projects yet"
                 </code>
             </div>
         </div>
@@ -717,8 +744,8 @@
                     <code>DropdownIcon</code>
                 </td>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">string</td>
-                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">lni lni-chevron-down</td>
-                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">Icon class for dropdown arrow</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">null</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">Icon font classes for the arrow; the bundled chevron when empty</td>
             </tr>
             <tr class="@Tailwind.Theme.Colors.Background.THEME_LIGHT_ONE_BG">
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">
@@ -816,6 +843,14 @@
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">true</td>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">Shows the validation messages below the field, in place of the helper text</td>
             </tr>
+            <tr class="@Tailwind.Theme.Colors.Background.THEME_LIGHT_ONE_BG">
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">
+                    <code>EmptyText</code>
+                </td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">string</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">No options</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">Text the open list shows when there are no items; it can't be selected</td>
+            </tr>
             </tbody>
         </table>
     </div>
@@ -850,6 +885,10 @@
     };
 
     private string _lastThemeChange = "None";
+
+    private string? _emptyListChoice;
+
+    private readonly List<string> _noProjects = [];
 
     private MaviDropdown<string, string>? _manualStateDropdown;
 

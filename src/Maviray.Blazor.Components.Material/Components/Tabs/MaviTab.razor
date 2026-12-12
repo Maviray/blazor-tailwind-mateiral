@@ -2,7 +2,13 @@
 @using Maviray.Blazor.Components.Material.Constants
 @implements IDisposable
 
-<button id="@Id"
+<button @ref="_button"
+        id="@DomId"
+        type="button"
+        role="tab"
+        aria-selected="@(Selected ? "true" : "false")"
+        aria-controls="@Context?.PanelId(Id)"
+        tabindex="@(_inTabOrder ? 0 : -1)"
         class="@GetButtonCss()"
         title="@Title"
         style="@Style"
@@ -35,8 +41,19 @@
     [CascadingParameter]
     internal MaviTabContext? Context { get; set; }
 
+    private ElementReference _button;
+
     private bool Selected =>
         EqualityComparer<string?>.Default.Equals(Id, Context?.SelectedTabId);
+
+    // A tab outside any nav bar has no neighbors to arrow to, so it stays in the tab order.
+    private bool InTabOrder => Context is null || Context.IsInTabOrder(this);
+
+    private bool _inTabOrder;
+
+    private string? DomId => Context?.TabDomId(Id) ?? Id;
+
+    internal ElementReference ButtonReference => _button;
 
     protected override void OnInitialized()
     {
@@ -44,11 +61,17 @@
 
         // Subscribe once: OnParametersSet runs on every parent re-render.
         if (Context is not null)
+        {
+            Context.Register(this);
             Context.OnTabClicked += HandleTabClicked;
+            Context.TabsRendered += HandleTabsRendered;
+        }
     }
 
     protected override void OnParametersSet()
     {
+        _inTabOrder = InTabOrder;
+
         if (EnableLifeCycleLogging)
         {
             Logger?.LogDebugLifeCycle(Id, GetType());
@@ -69,12 +92,29 @@
 
     private void HandleTabClicked(object? sender, TabClickEventArgs? args)
     {
+        _inTabOrder = InTabOrder;
         InvokeAsync(StateHasChanged);
 
         if (EnableLifeCycleLogging)
         {
             Logger?.LogDebugLifeCycle(Id, GetType());
         }
+    }
+
+    // The tabs rendered one after the other, so each knew only the tabs before it. Now they all know each other, and a
+    // tab whose place in the tab order differs renders again.
+    private void HandleTabsRendered() => RefreshTabOrder();
+
+    // What the render shows is kept in a field, set here and when the selection changes, never while rendering.
+    private void RefreshTabOrder()
+    {
+        var inTabOrder = InTabOrder;
+
+        if (inTabOrder == _inTabOrder)
+            return;
+
+        _inTabOrder = inTabOrder;
+        InvokeAsync(StateHasChanged);
     }
 
     private string GetButtonCss()
@@ -251,7 +291,11 @@
         _disposed = true;
 
         if (Context is not null)
+        {
             Context.OnTabClicked -= HandleTabClicked;
+            Context.TabsRendered -= HandleTabsRendered;
+            Context.Unregister(this);
+        }
 
         if (EnableLifeCycleLogging)
         {

@@ -82,17 +82,8 @@
         return Enumerable.Empty<IMenuItem>();
     }
 
-    private Task ItemClicked(IMenuItem item)
-    {
-        if (string.IsNullOrWhiteSpace(item.NavigateTo))
-        {
-            return Task.CompletedTask;
-        }
-
-        NavigationManager?.NavigateTo(item.NavigateTo, item.RequireFullPageReload);
-
-        return Task.CompletedTask;
-    }
+    // Items with NavigateTo are links: the menu navigates for them (and honours RequireFullPageReload).
+    private Task ItemClicked(IMenuItem item) => Task.CompletedTask;
 
     private string GetSideNavContainerCss()
     {

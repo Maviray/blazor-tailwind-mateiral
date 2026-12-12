@@ -74,7 +74,7 @@ public class ReadableLabelTests : ComponentTestBase
             .Add(m => m.ElementSize, size)
             .Add(m => m.PullMenuItems, () => Task.FromResult<IEnumerable<Core.Interfaces.IMenuItem>>([item])));
 
-        var pill = cut.FindAll("div").Single(d => d.TextContent == "3" && d.ChildElementCount == 0);
+        var pill = cut.FindAll("nav span").Single(d => d.TextContent == "3" && d.ChildElementCount == 0);
 
         pill.ClassList.Should().Contain(["text-xs", "font-semibold"]);
         pill.ClassList.Should().NotContain("tracking-wide");

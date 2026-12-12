@@ -157,8 +157,16 @@ via `MarkActive(guid)`.
 
 ### MaviDropDownMenu  (`MenuBase` : `MaviComponentBase`)
 
-A button that opens a dropdown list of `MenuItem`s (closes on outside click via
-JS interop).
+A menu button (WAI-ARIA APG) that opens a menu of `MenuItem`s. An item with
+`NavigateTo` is a link to it; a `Disabled` item can be focused but does nothing.
+Enter, Space, Down or a click opens the menu on its first item, Up on its last;
+Down/Up cycle through the items, Home/End go to the ends, and typed letters jump
+to the next match. Choosing an item closes the menu and refocuses the button;
+Escape does too, and Tab or an outside click closes it. A small script places
+the open menu from its button, where a scrolling container can't clip it. The
+button is `{Id}-button` and the menu `{Id}-menu`. It is drawn by `MaviMenuPopup`, which
+apps can use directly with a list of `MenuPopupItem` (`Text`, `Href`,
+`Disabled`, `Title`) and `OnItemSelected` (the chosen index).
 
 | Parameter | Type | Default | Purpose |
 |-----------|------|---------|---------|
@@ -166,13 +174,13 @@ JS interop).
 | `Title` | `string?` | — | Trigger button text (base `Title`). |
 | `Width` | `string` | `"w-48"` | Trigger width. |
 | `DropDownWidth` | `string` | `"w-64"` | Menu width. |
-| `DisplayIcons` | `bool` | `false` | Show the expand/collapse chevron. |
-| `IconCollapsed` / `IconExpanded` | `string` | `lni lni-minus` / `lni lni-chevron-down` | Chevron icons. |
-| `ShowIconAsTitle` | `bool` | `false` | Render an icon-only trigger button. |
-| `IconCss` | `string?` | — | Extra classes for the icon-button trigger. |
+| `DisplayIcons` | `bool` | `false` | Show a chevron: down while closed, up while open. |
+| `IconCollapsed` / `IconExpanded` | `string?` | `null` | An app's own icon font classes in place of the bundled chevrons. |
+| `ShowIconAsTitle` | `bool` | `false` | Render a round icon-only button, named by `Title`. |
+| `IconCss` | `string?` | — | Icon font classes of the icon in the round button. |
 | `TrimToLength` | `int` | 30 | Truncate item titles (with "…"). |
 | `DropDownHorizontalAlightment` | `ElementHorizontalAlignment` | `Left` | Menu alignment. |
-| `ItemClicked` | `EventCallback<MenuItem>` | — | Fires with the clicked item. |
+| `ItemClicked` | `EventCallback<MenuItem>` | — | Fires with the chosen item (never a disabled one). |
 
 ```razor
 <MaviDropDownMenu Title="Actions" MenuItems="_actions" ItemClicked="OnAction" />

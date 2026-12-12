@@ -116,7 +116,7 @@ public class InferredParameterTests : ComponentTestBase
             .Add(x => x.ValueExpression, () => _model.Colour));
 
         cut.Render(p => p.Add(x => x.Value, _model.Colour));
-        cut.Find("input").Click();
+        cut.Find("[role=combobox]").Click();
 
         cut.FindAll("[role=option]").Select(o => o.TextContent.Trim()).Should().Contain(["Light", "Dark"]);
         cut.Instance.Items.Should().BeNull();

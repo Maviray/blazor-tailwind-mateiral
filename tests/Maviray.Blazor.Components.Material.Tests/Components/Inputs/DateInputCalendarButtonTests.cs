@@ -10,11 +10,11 @@ namespace Maviray.Blazor.Components.Material.Tests.Components.Inputs;
 /// </summary>
 public class DateInputCalendarButtonTests : ComponentTestBase
 {
-    private const string CALENDAR_BUTTON = "button[aria-label='Open calendar']";
+    private const string CALENDAR_BUTTON = "button[aria-label='Choose date']";
 
     public DateInputCalendarButtonTests()
     {
-        // The inputs import the date picker's JavaScript module after the first render.
+        // The inputs import the date picker's JavaScript module when the calendar opens.
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 

@@ -75,7 +75,7 @@ public class RoleColorTests : ComponentTestBase
     }
 
     private static AngleSharp.Dom.IElement MenuPill(IRenderedComponent<MaviMenuVertical> cut) =>
-        cut.FindAll("div").Single(d => d.TextContent == "3" && d.ChildElementCount == 0);
+        cut.FindAll("nav span").Single(d => d.TextContent == "3" && d.ChildElementCount == 0);
 
     [Theory]
     [MemberData(nameof(Schemes))]
@@ -172,8 +172,8 @@ public class RoleColorTests : ComponentTestBase
 
         var cut = RenderTabs(scheme);
 
-        cut.Find("#tab-a").ClassList.Should().Contain([set.Text, set.Border]);
-        cut.Find("#tab-b").ClassList.Should().NotContain(set.Text);
+        cut.FindAll("[role=tab]")[0].ClassList.Should().Contain([set.Text, set.Border]);
+        cut.FindAll("[role=tab]")[1].ClassList.Should().NotContain(set.Text);
     }
 
     [Theory]

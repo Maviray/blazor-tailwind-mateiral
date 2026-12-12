@@ -8,7 +8,8 @@
 <div class="@Width" @ref="_containerRef">
     <MaviFieldShell Field="this" EndContent="@(ShowsCalendarButton ? CalendarButton : null)">
         <ChildContent>
-            <input value="@GetDisplayValue()"
+            <input @ref="InputRef"
+                   value="@GetDisplayValue()"
                    placeholder=" "
                    @onchange="HandleChange"
                    type="text"
@@ -46,7 +47,8 @@
             @if (UseCalendarPicker)
             {
                 <MaviDatePicker @bind-Value="PickerValue"
-                                @bind-IsOpen="_isCalendarOpen"
+                                IsOpen="_isCalendarOpen"
+                                IsOpenChanged="OnCalendarOpenChanged"
                                 Min="@EffectiveMin"
                                 Max="@EffectiveMax"
                                 Culture="@CurrentCulture"/>
@@ -76,18 +78,18 @@
         : Disabled || Readonly ? null
         : $"Format: {FormatHint()}";
 
-    // The calendar button takes the end icon's place unless the app sets its own end icon.
-    private bool ShowsCalendarButton => UseCalendarPicker && string.IsNullOrEmpty(EndIcon);
-
+    // The calendar button opens the date picker dialog. It is in the tab order, and focus comes back to it when the
+    // calendar closes itself.
     private RenderFragment CalendarButton =>
         @<button type="button"
+                 @ref="CalendarButtonRef"
                  class="@GetCalendarButtonClass()"
                  @onclick="ToggleCalendar"
                  @onclick:stopPropagation="true"
                  disabled="@(!CanOpenCalendar)"
-                 title="Open calendar"
-                 aria-label="Open calendar"
-                 tabindex="-1">
+                 title="Choose date"
+                 aria-label="Choose date"
+                 aria-expanded="@(_isCalendarOpen ? "true" : "false")">
             <MaviIcon Name="IconName.CalendarDays" Size="IconSize.Small"/>
         </button>;
 
@@ -139,16 +141,6 @@
         {
             DiscardRejectedInput();
         }
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender && UseCalendarPicker)
-        {
-            _dotNetRef = DotNetObjectReference.Create(this);
-        }
-
-        await base.OnAfterRenderAsync(firstRender);
     }
 
     protected override bool TryParseValueFromString(

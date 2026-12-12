@@ -67,15 +67,30 @@ public abstract class MaviDialogBase : MaviComponentBase
         }
     }
 
+    /// <summary>
+    ///     Escape on the open dialog, which the browser sends as the dialog's cancel event, acts like the close button.
+    ///     While the dialog is busy, Escape is ignored and the dialog stays open.
+    /// </summary>
+    protected async Task HandleCancel()
+    {
+        if (Busy || !Visible)
+            return;
+
+        await HandleButtonClick(new MouseClickEventArgs(null) { Type = "cancel" }, Core.Enums.DialogButtonClick.Close);
+    }
+
     public async Task Display(MaviDialogBaseParameters parameters)
     {
         MaviDialogBaseParameters.Update(parameters);
         await Display();
     }
 
+    /// <summary>
+    ///     Displays the dialog with the given title, which is its heading and names it.
+    /// </summary>
     public async Task Display(string title)
     {
-        Title = title;
+        MaviDialogBaseParameters.Title = title;
         await Display();
     }
 
@@ -91,13 +106,13 @@ public abstract class MaviDialogBase : MaviComponentBase
     }
 
     /// <summary>
-    ///     Displays the dialog with the given title and registers a callback invoked when the user reacts to it.
-    ///     Replaces any callback registered by a previous <c>Display</c> call (latest wins).
+    ///     Displays the dialog with the given title, which is its heading and names it, and registers a callback invoked
+    ///     when the user reacts to it. Replaces any callback registered by a previous <c>Display</c> call (latest wins).
     /// </summary>
     public async Task Display(string title, Func<DialogButtonClick, Task> onButtonClick)
     {
         _onButtonClick = onButtonClick;
-        Title = title;
+        MaviDialogBaseParameters.Title = title;
         await Display();
     }
 

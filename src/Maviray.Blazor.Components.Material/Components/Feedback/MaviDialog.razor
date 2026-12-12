@@ -1,21 +1,41 @@
 ﻿@using Maviray.Blazor.Components.Material.Components.Inputs
 @using Maviray.Blazor.Components.Material.Components.Spinner
 @using Maviray.Blazor.Components.Material.Constants
+@using Microsoft.Extensions.Logging
 @inherits MaviDialogBase
+@implements IAsyncDisposable
+@inject IJSRuntime JsRuntime
 
-<div class="@WrapperDropClass" role="presentation">
-    <div class="@OverlayClass"></div>
+@*
+    A modal dialog: a native <dialog> that a small script opens with showModal(). The browser keeps focus inside it,
+    makes the page behind it inert, sends Escape as the cancel event and, when it closes, returns focus to the element
+    that opened it. Escape acts like the close button, and is ignored while the dialog is busy. The ::backdrop takes the
+    BackdropOpacity tint. The dialog fills the viewport, transparent, and the box inside it sits where
+    ComponentRelativePosition says. Without its script the dialog opens with the open attribute: on screen and usable,
+    but not modal.
+
+    The script also cancels the default of the cancel event, so the browser leaves closing to HandleCancel. Razor can't
+    write @oncancel:preventDefault: its compiler offers oncancel's stopPropagation in its place and emits the directive
+    as a plain attribute. Only a modal dialog gets a cancel event from Escape, and only the script makes it modal.
+*@
+<dialog @ref="_dialogRef"
+        id="@Id"
+        class="@DialogClass"
+        aria-labelledby="@(HasTitle ? TitleId : null)"
+        open="@(Visible && _openWithoutScript)"
+        @oncancel="HandleCancel"
+        @onclose="HandleCloseAsync">
     <div class="@WrapperDialog" @onclick:stopPropagation="true">
-        <div id="@Id" class="@GetContainerCssClasses()" style="@Style">
+        <div class="@GetContainerCssClasses()" style="@Style">
             <div class="@GetDivideCssClasses()">
                 <div class="px-6 py-4 flex gap-2 items-center justify-between">
-                    <div>
-                        @MaviDialogBaseParameters.Title
-                    </div>
+                    @if (HasTitle)
+                    {
+                        <h2 id="@TitleId">@MaviDialogBaseParameters.Title</h2>
+                    }
                     @if (MaviDialogBaseParameters.DisplayCloseButton)
                     {
-                        <div>
-
+                        <div class="ml-auto">
                             <MaviButtonIcon Name="IconName.XMark"
                                             ElementVariant="ElementVariant.Text"
                                             ThemeColorScheme="MaviDialogBaseParameters.ThemeColorScheme"
@@ -60,37 +80,58 @@
             </div>
         </div>
     </div>
-</div>
+</dialog>
 
 @code
 {
+    // The dialog fills the viewport and is see-through, so its ::backdrop shows around the box. The UA's modal size
+    // limits, padding, background and text color give way to it; the page's text color carries on into the dialog.
+    private const string DIALOG_CLASS = "size-full max-h-none max-w-none overflow-y-auto bg-transparent text-inherit";
+
+    private ElementReference _dialogRef;
+    private DialogScript? _script;
+
+    // showModal opened the dialog, and the component hasn't closed it since.
+    private bool _shownModal;
+
+    // The script failed, so the dialog renders with the open attribute until it is hidden.
+    private bool _openWithoutScript;
+
+    private bool _syncing;
+    private bool _disposed;
+
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
-    private string WrapperDropClass
-    {
-        get
-        {
-            if (Visible)
-            {
-                return string.IsNullOrWhiteSpace(MaviDialogBaseParameters.ContainerOverrideCss) 
-                    ? $"absolute inset-0 {MaviDialogBaseParameters.ZIndex.ToTailwindZIndexClass()} {Class}" 
-                    : $"{MaviDialogBaseParameters.ContainerOverrideCss} {MaviDialogBaseParameters.ZIndex.ToTailwindZIndexClass()} {Class}";
-            }
-           
-            return "hidden";
-        }
-    }
+    private DialogScript Script => _script ??= new(JsRuntime, LogScriptFailure);
 
-    private string WrapperDialog => $"relative grid w-full h-full {MaviDialogBaseParameters.ZIndex.BringForward()} {GetElementPositionCss()} p-4";
+    private string TitleId => $"{Id}-title";
+
+    private bool HasTitle => !string.IsNullOrWhiteSpace(MaviDialogBaseParameters.Title);
+
+    // ContainerOverrideCss replaces the dialog's place on the page, as it replaced the old wrapper's "absolute inset-0".
+    // The z-index orders the dialog only without its script: an open modal dialog is in the top layer, above the page.
+    private string DialogClass => CssManager.Combine(
+        string.IsNullOrWhiteSpace(MaviDialogBaseParameters.ContainerOverrideCss) ? "fixed inset-0" : MaviDialogBaseParameters.ContainerOverrideCss,
+        DIALOG_CLASS,
+        MaviDialogBaseParameters.ZIndex.ToTailwindZIndexClass(),
+        BackdropClass,
+        Class);
+
+    // The tints the overlay had, now on the ::backdrop. None, and any other value, has no tint, as the overlay had none;
+    // transparent also replaces the browser's own faint ::backdrop.
+    private string BackdropClass => MaviDialogBaseParameters.BackdropOpacity switch
+    {
+        BackdropOpacity.Darken => "backdrop:bg-(--color-black)/30",
+        BackdropOpacity.Lighten => "backdrop:bg-(--color-white)/70",
+        _ => "backdrop:bg-transparent"
+    };
+
+    // At least as tall as the dialog, so the box sits where ComponentRelativePosition says; a taller box scrolls the dialog.
+    private string WrapperDialog => CssManager.Combine("grid min-h-full w-full p-4", GetElementPositionCss());
 
     private string GetContainerCssClasses()
     {
-        if (!Visible)
-        {
-            return "hidden";
-        }
-
         var borderColorClass = ThemeRoleClasses.For(MaviDialogBaseParameters.ThemeColorScheme).TonalBorder;
 
         var hideOverflow = MaviDialogBaseParameters.HideOverflow ? "overflow-hidden" : string.Empty;
@@ -119,10 +160,123 @@
         };
     }
 
-    private string OverlayClass => MaviDialogBaseParameters.BackdropOpacity switch
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        BackdropOpacity.Darken => "absolute inset-0 bg-black/30",
-        BackdropOpacity.Lighten => "absolute inset-0 bg-white/70",
-        _ => string.Empty
-    };
+        await base.OnAfterRenderAsync(firstRender);
+        await SyncOpenStateAsync();
+    }
+
+    // The component's state decides whether the dialog is open, and after every render the script makes the page follow
+    // it: showModal when the dialog became visible, close when it was hidden after showModal ran. A dialog shown and
+    // hidden again before it rendered calls neither. One sync runs at a time and reads the state again after each await,
+    // so a render meanwhile, such as a Hide while showModal is on its way, is caught up with. On Blazor Server the
+    // component can be disposed during any await, and nothing reaches the module after that.
+    private async Task SyncOpenStateAsync()
+    {
+        if (_syncing)
+            return;
+
+        _syncing = true;
+
+        try
+        {
+            while (!_disposed)
+            {
+                if (!Visible)
+                {
+                    // Hidden: the next display tries the script again.
+                    _openWithoutScript = false;
+                }
+
+                if (Visible && !_shownModal && !_openWithoutScript)
+                {
+                    var shown = await Script.TryRunAsync(module =>
+                        _disposed ? ValueTask.CompletedTask : module.InvokeVoidAsync("showModal", _dialogRef));
+
+                    if (shown)
+                    {
+                        _shownModal = true;
+                    }
+                    else if (!_disposed)
+                    {
+                        // On screen and usable, though not modal.
+                        _openWithoutScript = true;
+                        StateHasChanged();
+                    }
+                }
+                else if (!Visible && _shownModal)
+                {
+                    _shownModal = false;
+                    await Script.TryRunAsync(module =>
+                        _disposed ? ValueTask.CompletedTask : module.InvokeVoidAsync("close", _dialogRef));
+                }
+                else
+                {
+                    return;
+                }
+            }
+        }
+        finally
+        {
+            _syncing = false;
+        }
+    }
+
+    // The dialog closed. Its own close, after it was hidden, needs nothing. A dialog the browser closed by itself, as
+    // Chrome does on a second Escape after a cancelled one, or that a form with method="dialog" closed, is handled
+    // like the close button; while the dialog is busy it opens again after the next render instead.
+    private async Task HandleCloseAsync()
+    {
+        if (_disposed || !Visible || !(_shownModal || _openWithoutScript))
+            return;
+
+        if (_shownModal)
+        {
+            // The close event of a close the dialog made itself can arrive after showModal opened it again, as it
+            // can on WebAssembly. The dialog is then still open.
+            var stillOpen = false;
+
+            await Script.TryRunAsync(async module =>
+            {
+                if (!_disposed)
+                {
+                    stillOpen = await module.InvokeAsync<bool>("isOpen", _dialogRef);
+                }
+            });
+
+            if (stillOpen || _disposed || !Visible)
+                return;
+        }
+
+        _shownModal = false;
+        _openWithoutScript = false;
+
+        if (!Busy)
+        {
+            await HandleButtonClick(new MouseClickEventArgs(null) { Type = "close" }, Core.Enums.DialogButtonClick.Close);
+        }
+    }
+
+    private void LogScriptFailure(JSException ex) =>
+        Logger?.LogWarning(ex, "The script of dialog {Id} failed; the dialog opens with the open attribute instead, on screen but not modal, so Tab can leave it and Escape doesn't close it", Id);
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+
+        if (_script is not null)
+        {
+            await _script.DisposeAsync(async module =>
+            {
+                if (_shownModal)
+                {
+                    _shownModal = false;
+                    await module.InvokeVoidAsync("close", _dialogRef);
+                }
+            });
+        }
+    }
 }

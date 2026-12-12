@@ -26,6 +26,22 @@ public class StylesheetTests
     }
 
     [Fact]
+    public void OpenDialog_LocksBodyScroll()
+    {
+        var css = LibraryStylesheet.Minified();
+
+        css.Should().Contain("body:has(dialog[open])");
+        css.Should().Contain("body:has(dialog[open]){overflow:hidden}");
+    }
+
+    [Theory]
+    [InlineData("backdrop:bg-(--color-black)/30")]
+    [InlineData("backdrop:bg-(--color-white)/70")]
+    [InlineData("backdrop:bg-transparent")]
+    public void DialogBackdropClasses_AreGenerated(string className) =>
+        LibraryStylesheet.Minified().Should().Contain(LibraryStylesheet.ClassSelector(className) + "::backdrop");
+
+    [Fact]
     public void FontUi_IsInter() => LibraryStylesheet.Theme().Should().Contain("--font-ui: \"Inter\"");
 
     [Fact]

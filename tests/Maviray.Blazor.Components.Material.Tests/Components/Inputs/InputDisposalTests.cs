@@ -86,7 +86,7 @@ public class InputDisposalTests : ComponentTestBase
             .Add(x => x.ValueExpression, () => _model.Date));
 
         // Open the calendar so there is a click listener to detach at disposal.
-        cut.Find("input").Click();
+        cut.Find("button[aria-label='Choose date']").Click();
         cut.WaitForAssertion(() => module.Invocations["initializeDatePicker"].Should().HaveCount(1));
 
         await DisposeComponentsAsync();

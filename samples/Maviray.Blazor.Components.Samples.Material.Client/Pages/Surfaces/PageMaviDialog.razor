@@ -14,14 +14,30 @@
     <p class="@Tailwind.Theme.Typography.BODY_LARGE text-gray-600">
         Modal dialog component with customizable appearance, positioning, and button actions.
     </p>
+    <p class="@Tailwind.Theme.Typography.BODY_MEDIUM text-gray-600">
+        It is a native &lt;dialog&gt; opened as a modal dialog: Tab stays inside it, the page behind it can't be used or
+        scrolled, Escape acts like the close button (except while the dialog is busy), and focus returns to the control
+        that opened it.
+    </p>
 </div>
 
 <!-- Interactive Demo -->
-<section class="relative  space-y-4">
+<section class="space-y-4">
     <MaviDialog @ref="_dialog" DialogButtonClick="ReactToDialogButtonClick" MaviDialogBaseParameters="_dialogParameters">
-        <div class="space-y-2">
+        <div class="space-y-4">
             <p class="@Tailwind.Theme.Typography.BODY_MEDIUM">This is sample dialog content.</p>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-600">You can configure various parameters using the form below.</p>
+            <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-600">
+                While the dialog is busy it shows a spinner and ignores Escape. The page behind the dialog can't be
+                used while it is open, so the busy state is tried from here.
+            </p>
+            <MaviButton ThemeColorScheme="ThemeColorScheme.Success"
+                        ElementSize="ElementSize.Regular"
+                        Title="Work for 3 seconds"
+                        ButtonRole="ButtonRole.Button"
+                        ElementVariant="ElementVariant.Filled"
+                        OnClick="SimulateWork">
+            </MaviButton>
         </div>
     </MaviDialog>
     <h2 class="@Tailwind.Theme.Typography.HEADLINE_MEDIUM">Interactive Demo</h2>
@@ -125,24 +141,6 @@
         </div>
     </EditForm>
 </section>
-<section class="space-y-4">
-    <MaviButton ThemeColorScheme="ThemeColorScheme.Success"
-                ElementSize="ElementSize.Regular"
-                Title="Display Dialog Spinner"
-                ButtonRole="ButtonRole.Button"
-                ElementVariant="ElementVariant.Filled"
-                TextTransform="TextTransform.Capitalize" 
-                OnClick="DisplayDialogSpinner">
-    </MaviButton>
-    <MaviButton ThemeColorScheme="ThemeColorScheme.Secondary"
-                ElementSize="ElementSize.Regular"
-                Title="Hide Dialog Spinner"
-                ButtonRole="ButtonRole.Button"
-                ElementVariant="ElementVariant.Filled"
-                TextTransform="TextTransform.Capitalize"
-                OnClick="HideDialogSpinner">
-    </MaviButton>
-</section>
 <!-- Component Parameters Documentation -->
 <section class="space-y-4">
     <h2 class="@Tailwind.Theme.Typography.HEADLINE_MEDIUM">Component Parameters</h2>
@@ -218,19 +216,19 @@
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4 font-mono text-sm")">ZIndex</td>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">ZIndex</td>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">Forty</td>
-                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">Z-index layer for stacking context</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">Z-index of the dialog when its script can't load. An open modal dialog sits in the browser's top layer, above the whole page.</td>
             </tr>
             <tr>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4 font-mono text-sm")">BackdropOpacity</td>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">BackdropOpacity</td>
-                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">Darken</td>
-                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">Opacity level of the backdrop overlay</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">Lighten</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">Tint of the backdrop (the dialog's ::backdrop) that covers the page: Lighten (white at 70%), Darken (black at 30%) or None</td>
             </tr>
             <tr>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4 font-mono text-sm")">ComponentRelativePosition</td>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">ComponentRelativePosition</td>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">Center</td>
-                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">Position of the dialog on screen (Center, Top, Bottom, Left, Right, etc.)</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">Position of the dialog in the viewport (Center, Top, Bottom, Left, Right, etc.)</td>
             </tr>
             <tr>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4 font-mono text-sm")">CloseOnBackdropClick</td>
@@ -335,7 +333,12 @@
             <tr>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4 font-mono text-sm")">Hide()</td>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">None</td>
-                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">Hides the dialog</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">Hides the dialog; focus returns to the control that opened it</td>
+            </tr>
+            <tr>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4 font-mono text-sm")">SetBusy() / SetIdle()</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">None</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">Shows or hides the busy spinner over the dialog's content. While busy, Escape is ignored and the dialog stays open</td>
             </tr>
             </tbody>
         </table>
@@ -461,18 +464,12 @@ await Layout.ConfirmAsync("Delete item?", async clicked =&gt;
         await Task.Delay(3000);
     }
 
-    private async Task DisplayDialogSpinner(MouseClickEventArgs args)
+    private async Task SimulateWork(MouseClickEventArgs args)
     {
         if (_dialog != null)
         {
             await _dialog.SetBusy();
-        }
-    }
-
-    private async Task HideDialogSpinner(MouseClickEventArgs args)
-    {
-        if (_dialog != null)
-        {
+            await Task.Delay(3000);
             await _dialog.SetIdle();
         }
     }

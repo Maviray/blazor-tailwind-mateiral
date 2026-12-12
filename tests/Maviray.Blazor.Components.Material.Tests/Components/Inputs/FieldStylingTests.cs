@@ -102,9 +102,28 @@ public class FieldStylingTests : ComponentTestBase
             .Add(x => x.Items, ["apple"])
             .Add(x => x.Label, "Fruit"));
 
-        cut.Find("input").Click();
+        cut.Find("[role=combobox]").Click();
 
         cut.Find("label").ClassList.Should().Contain("top-[4px]");
+    }
+
+    [Fact]
+    public void DropdownLabel_DoesNotUseThePlaceholderRule()
+    {
+        // The trigger is a div, which never matches :placeholder-shown, so that rule would float the label for good.
+        string? value = null;
+        var cut = Render<MaviDropdown<string, string>>(p => p
+            .Bind(x => x.Value, value, v => value = v)
+            .Add(x => x.Items, ["apple"])
+            .Add(x => x.Label, "Fruit"));
+
+        cut.Find("label").GetAttribute("class").Should().NotContain("placeholder-shown");
+        cut.Find("label").ClassList.Should().NotContain("top-[4px]", "an empty, closed dropdown shows its label in the field");
+
+        value = "apple";
+        cut.Render(p => p.Add(x => x.Value, value));
+
+        cut.Find("label").ClassList.Should().Contain("top-[4px]", "a value floats the label");
     }
 
     [Fact]
@@ -117,6 +136,28 @@ public class FieldStylingTests : ComponentTestBase
             .Add(x => x.Label, "Fruit"));
 
         cut.Find("label").GetAttribute("class").Should().NotContain("placeholder-shown");
+    }
+
+    [Fact]
+    public void DisabledMultiSelect_FocusAndClick_ShowNoActiveState()
+    {
+        // MultiSelect keeps its own focus handler, so this proves the base never draws the active look while disabled.
+        List<string>? value = [];
+        var cut = Render<MaviMultiSelect<string, string>>(p => p
+            .Bind(x => x.Value, value, v => value = v)
+            .Add(x => x.Items, ["apple"])
+            .Add(x => x.Label, "Fruit")
+            .Add(x => x.Disabled, true));
+
+        cut.Find("[role=combobox]").Focus();
+        cut.Find("[role=combobox]").Click();
+
+        cut.Find("fieldset").ClassList.Should().Contain("border-(--theme-default-three)")
+            .And.NotContain(["!border-2", "border-(--mavi-field-border-focus)"]);
+        cut.Find("label").ClassList.Should().Contain("text-(--theme-default-six)")
+            .And.NotContain("text-(--mavi-field-text-focus)");
+        cut.Find("[role=combobox]").GetAttribute("aria-expanded").Should().Be("false");
+        cut.FindAll("[role=listbox]").Should().BeEmpty();
     }
 
     [Theory]

@@ -38,7 +38,7 @@ Both show a loading backdrop+spinner while data is (re)fetched.
 | Property | Default | Purpose |
 |----------|---------|---------|
 | `EnableFilters` | `false` | Show a per-column filter row (debounced ~300ms, contains-match). |
-| `TableRowContextMenuDisplayStyle` | `DropDown` | `DropDown` (meatballs → menu) or `Icons` (inline action icons). |
+| `TableRowContextMenuDisplayStyle` | `DropDown` | `DropDown` (meatballs → menu button) or `Icons` (inline action icons). |
 | `DisplaySelectColumn` | `false` | Reserve a selection column. |
 | `PaginationHorizontalAlignment` | `Right` | `Left/Center/Right`. |
 | `Striped` | `false` | Zebra rows. |
@@ -46,7 +46,7 @@ Both show a loading backdrop+spinner while data is (re)fetched.
 | `MaxCellCharsToDisplay` | 0 | Truncate cell text with "…" (0 = no limit). |
 | `SortOrder` | `Ascending` | Initial sort direction. |
 | `BackdropOpacity` / `ZIndex` | `Lighten` / `Forty` | Loading overlay. |
-| `ContentMenuTitle` | `"Actions"` | Toolbar menu button title. |
+| `ContentMenuTitle` | `"Actions"` | Name (`aria-label`) and title of the menu buttons. |
 | `NoDataAvailableTitle` | `"No data available to display"` | Empty state. |
 | `RowsPerPageText`, `SelectNumberOfRowsToDisplayText`, `GoToPreviousPageText`, `GoToNextPageText`, `FilterPlaceholderText` | (English defaults) | Pagination/filter localization strings. |
 
@@ -136,6 +136,13 @@ that column's `MaviTableCell?` (`Value` is the display text), and
 `MaviTableColumn.Key` values; with `FromDataSource` that's the property name.
 
 ## Context-menu models
+
+The toolbar menu and the `DropDown` row menus are menu buttons (WAI-ARIA APG,
+drawn by `MaviMenuPopup`): Enter, Space or Down opens the menu on its first item,
+Up on its last, the arrows cycle, Escape closes it and refocuses the button. A
+small script places each open menu from its button, so the table's scrolling
+region can't clip it: below the button, or above it when there's more room
+there. A `Disabled` item can be focused but does nothing.
 
 - **Toolbar** (`MaviTableContextMenuItem`): `Id`, `Title`, `Disabled?`. Returned
   from `ConstructContextMenu`; clicks raise `OnMainContextMenuClick`.

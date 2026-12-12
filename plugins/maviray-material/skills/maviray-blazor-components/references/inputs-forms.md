@@ -217,7 +217,7 @@ templated dropdown.
 | `OnValueSelected` | `EventCallback<TItem>` | — | Fires when an option is chosen. |
 | `OnReSet` | `EventCallback` | — | Fires when the input is cleared. |
 | `MinSearchLength` | `int` | 1 | Chars before searching. |
-| `NoResultsText` | `string` | `"No results found"` | Empty-results message. |
+| `EmptyText` | `string` | `"No results"` | Row the open list shows when a search finds nothing; not selectable. |
 | `DebounceDelay` | `int` | 300 | Debounce (ms). |
 | `MaxLength` | `int` | 3000 | Input max length. |
 | `ClearOnSelect` | `bool` | `false` | Clear the box after selecting. |
@@ -248,8 +248,13 @@ Floating-label date field that by default opens a custom calendar picker.
 | `FormatCulture` | `CultureInfo?` | `CultureInfo.CurrentCulture` | Parse/format culture of the typed and displayed date. |
 | `UseCalendarPicker` | `bool` | `true` | Use the custom calendar; `false` = plain text input with parsing. |
 
-Parses many common date formats; shows a calendar icon that toggles the picker. On a
-`Disabled` or `Readonly` field the icon is disabled and the calendar does not open.
+Parses many common date formats; shows a calendar button ("Choose date", in the tab order,
+with `aria-expanded`) that toggles the picker. A click in the field is for typing and closes
+an open calendar; only a field whose own `EndIcon` replaces the calendar button opens it on a
+click. On a `Disabled` or `Readonly` field the button is disabled and the calendar does not
+open (a field that turns locked closes it). When the calendar closes itself, focus goes back
+to the calendar button (or the field). The script loads on first open; if it fails, a warning
+is logged and the calendar keeps working.
 
 ### MaviDatePicker  (standalone calendar; `MaviComponentBase`)
 
@@ -260,9 +265,16 @@ The calendar popup used by the date inputs; usable on its own.
 | `Value` / `@bind-Value` | `DateTime?` | Selected date. |
 | `Min` / `Max` | `DateTime?` | Selectable range (year list spans ±100y otherwise). |
 | `Culture` | `CultureInfo?` | Month/day names, first day of week. Defaults to `CultureInfo.CurrentUICulture` (the UI language). |
-| `IsOpen` / `@bind-IsOpen` | `bool` | Open state. |
+| `IsOpen` / `@bind-IsOpen` | `bool` | Open state. `IsOpenChanged(false)` fires when it closes itself (day chosen, Escape, OK): move focus back to the opener then. |
 
-Renders month/year selectors, Today/Clear/OK actions.
+A date picker dialog (WAI-ARIA APG): `role="dialog"`, `aria-modal="true"`, a polite live
+heading with the month shown, "Previous month"/"Next month" buttons, labelled month/year
+selects, and a `role="grid"` of day buttons named by full date (`aria-selected` on the chosen
+day's cell, `aria-current="date"` on today). Opening focuses the chosen day (or today); one
+day is in the tab order. Arrows move a day/week, Home/End the week's ends, PageUp/PageDown a
+month (Shift: a year), Enter/Space choose and close, Escape closes; Tab wraps inside the
+dialog. Moves stop at `Min`/`Max`. Today comes from `TimeProvider` in DI when registered.
+Also renders Today/Clear/OK actions.
 
 ---
 

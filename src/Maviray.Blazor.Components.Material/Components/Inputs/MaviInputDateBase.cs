@@ -6,6 +6,7 @@ using Maviray.Blazor.Components.Core.Enums;
 using Maviray.Blazor.Components.Core.Extensions;
 using Maviray.Blazor.Components.Material.Components.Interop;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 
 namespace Maviray.Blazor.Components.Material.Components.Inputs;
@@ -26,9 +27,16 @@ public abstract class MaviInputDateBase<TValue,
     protected ElementReference _containerRef;
     protected DotNetObjectReference<TComponent>? _dotNetRef;
     protected bool _isCalendarOpen;
-    protected IJSObjectReference? _jsModule;
     protected string? _rawInputValue;
+
+    // The calendar button and the input, set by the derived markup: focus goes back to one of them when the
+    // calendar closes itself.
+    private protected ElementReference CalendarButtonRef;
+    private protected ElementReference InputRef;
+
     private readonly OutsideClickListener _outsideClick = new();
+    private DatePickerScript? _script;
+    private bool _returnFocusAfterRender;
 
     #region Protected Properties
 
@@ -41,11 +49,27 @@ public abstract class MaviInputDateBase<TValue,
     protected bool CanOpenCalendar => UseCalendarPicker && !Disabled && !Readonly;
 
     /// <summary>
+    ///     The calendar button takes the end icon's place unless the app sets its own end icon.
+    /// </summary>
+    private protected bool ShowsCalendarButton => UseCalendarPicker && string.IsNullOrEmpty(EndIcon);
+
+    /// <summary>
     ///     Classes for the calendar button, styled as disabled when the calendar cannot open.
     /// </summary>
     protected string GetCalendarButtonClass() => BuildEndIconClass(!CanOpenCalendar);
 
     #endregion
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+
+        // A field that turns disabled or read-only closes its calendar, so no grid is left to take keys.
+        if (!CanOpenCalendar)
+        {
+            _isCalendarOpen = false;
+        }
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -56,25 +80,33 @@ public abstract class MaviInputDateBase<TValue,
 
         await base.OnAfterRenderAsync(firstRender);
 
-        if (firstRender && UseCalendarPicker)
+        if (_returnFocusAfterRender)
         {
-            if (JsRuntime == null)
-            {
-                throw new InvalidOperationException("IJSRuntime is not available. Ensure it is properly injected.");
-            }
-
-            _jsModule = await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/Maviray.Blazor.Components.Material/js/maviDatePickerJsInterop.js");
+            _returnFocusAfterRender = false;
+            await ElementFocus.TryFocusAsync(ShowsCalendarButton ? CalendarButtonRef : InputRef);
         }
 
-        if (_jsModule != null)
-        {
-            var module = _jsModule;
+        // The script loads when the calendar first opens. Without it the calendar still works, but a click outside
+        // the field no longer closes it; the failure is logged and the next render tries again.
+        await _outsideClick.SyncAsync(() => _isCalendarOpen, AttachOutsideClickAsync, DetachOutsideClickAsync, LogScriptFailure);
+    }
 
-            await _outsideClick.SyncAsync(
-                () => _isCalendarOpen,
-                () => module.InvokeVoidAsync("initializeDatePicker", _containerRef, _dotNetRef),
-                () => module.InvokeVoidAsync("disposeDatePicker", _containerRef));
-        }
+    private DatePickerScript Script => _script ??= new(JsRuntime!, LogScriptFailure);
+
+    private void LogScriptFailure(JSException ex) =>
+        Logger?.LogWarning(ex, "The script of date input {Id} failed; a click outside the field no longer closes its calendar", Id);
+
+    private async ValueTask AttachOutsideClickAsync()
+    {
+        var module = await Script.GetModuleAsync();
+        _dotNetRef ??= DotNetObjectReference.Create((TComponent)this);
+        await module.InvokeVoidAsync("initializeDatePicker", _containerRef, _dotNetRef);
+    }
+
+    private async ValueTask DetachOutsideClickAsync()
+    {
+        var module = await Script.GetModuleAsync();
+        await module.InvokeVoidAsync("disposeDatePicker", _containerRef);
     }
 
     #region Attribute Inference
@@ -161,6 +193,9 @@ public abstract class MaviInputDateBase<TValue,
 
     #region Lifecycle Methods
 
+    /// <summary>
+    ///     Closes the calendar after a click outside the field. Focus stays where the user clicked.
+    /// </summary>
     [JSInvokable]
     public void CloseCalendar()
     {
@@ -170,21 +205,10 @@ public abstract class MaviInputDateBase<TValue,
 
     protected override async ValueTask DisposeAsyncCore()
     {
-        if (_jsModule != null)
+        if (_script is not null)
         {
-            try
-            {
-                if (_outsideClick.IsAttached)
-                {
-                    await _jsModule.InvokeVoidAsync("disposeDatePicker", _containerRef);
-                }
-
-                await _jsModule.DisposeAsync();
-            }
-            catch (JSDisconnectedException)
-            {
-                // The circuit is gone, so the browser has already discarded the listeners.
-            }
+            await _script.DisposeAsync(module =>
+                _outsideClick.IsAttached ? module.InvokeVoidAsync("disposeDatePicker", _containerRef) : ValueTask.CompletedTask);
         }
 
         _dotNetRef?.Dispose();
@@ -196,6 +220,10 @@ public abstract class MaviInputDateBase<TValue,
 
     #region Input Handling
 
+    /// <summary>
+    ///     A click in the field is for typing: it closes an open calendar and leaves focus in the field. Only a field
+    ///     whose own end icon took the calendar button's place opens the calendar this way.
+    /// </summary>
     protected void HandleInputClick()
     {
         if (EnableLifeCycleLogging)
@@ -203,9 +231,13 @@ public abstract class MaviInputDateBase<TValue,
             Logger?.LogDebugLifeCycle(Id, GetType());
         }
 
-        if (CanOpenCalendar)
+        if (_isCalendarOpen)
         {
-            _isCalendarOpen = !_isCalendarOpen;
+            _isCalendarOpen = false;
+        }
+        else if (CanOpenCalendar && !ShowsCalendarButton)
+        {
+            _isCalendarOpen = true;
         }
     }
 
@@ -214,6 +246,20 @@ public abstract class MaviInputDateBase<TValue,
         if (CanOpenCalendar)
         {
             _isCalendarOpen = !_isCalendarOpen;
+        }
+    }
+
+    /// <summary>
+    ///     The calendar reports that it opened or closed. When it closed itself (a day was chosen, or Escape or OK
+    ///     was pressed), focus goes back to the calendar button, or to the field when there is no button.
+    /// </summary>
+    private protected void OnCalendarOpenChanged(bool isOpen)
+    {
+        _isCalendarOpen = isOpen;
+
+        if (!isOpen)
+        {
+            _returnFocusAfterRender = true;
         }
     }
 

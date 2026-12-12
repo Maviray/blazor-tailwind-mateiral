@@ -1,6 +1,9 @@
-using Maviray.Blazor.Components.Core.Models.Tables;
+﻿using Maviray.Blazor.Components.Core.Models.Tables;
 using Maviray.Blazor.Components.Material.Components.Editors.Wysiwyg;
+using Maviray.Blazor.Components.Material.Components.Interop;
+using Maviray.Blazor.Components.Material.Components.Menus;
 using Maviray.Blazor.Components.Material.Components.Tables;
+using Microsoft.JSInterop;
 
 namespace Maviray.Blazor.Components.Material.Tests.Components;
 
@@ -22,6 +25,27 @@ public class OutsideClickListenerTests : ComponentTestBase
     }
 
     [Fact]
+    public async Task FailedAttach_IsReported_NotThrown_AndLeavesTheListenerDetached()
+    {
+        var listener = new OutsideClickListener();
+        JSException? reported = null;
+
+        await listener.SyncAsync(
+            () => true,
+            () => throw new JSException("the script failed"),
+            () => ValueTask.CompletedTask,
+            ex => reported = ex);
+
+        reported.Should().NotBeNull();
+        listener.IsAttached.Should().BeFalse();
+
+        var attached = false;
+        await listener.SyncAsync(() => true, () => { attached = true; return ValueTask.CompletedTask; }, () => ValueTask.CompletedTask);
+        attached.Should().BeTrue("the next sync tries again");
+        listener.IsAttached.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Dropdown_ListensOnlyWhileOpen()
     {
         var module = JSInterop.SetupModule(DROPDOWN_MODULE);
@@ -32,7 +56,7 @@ public class OutsideClickListenerTests : ComponentTestBase
 
         module.Invocations["initializeDropdown"].Should().BeEmpty();
 
-        cut.Find("input").Click();
+        cut.Find("[role=combobox]").Click();
         cut.WaitForAssertion(() => module.Invocations["initializeDropdown"].Should().HaveCount(1));
 
         await cut.InvokeAsync(cut.Instance.CloseFromJs);
@@ -66,7 +90,7 @@ public class OutsideClickListenerTests : ComponentTestBase
 
         module.Invocations["initializeDatePicker"].Should().BeEmpty();
 
-        cut.Find("input").Click();
+        cut.Find("button[aria-label='Choose date']").Click();
         cut.WaitForAssertion(() => module.Invocations["initializeDatePicker"].Should().HaveCount(1));
 
         await cut.InvokeAsync(cut.Instance.CloseCalendar);
@@ -85,7 +109,9 @@ public class OutsideClickListenerTests : ComponentTestBase
         cut.Find($"[data-context-menu-id='{cut.Instance.ContextMenuId}'] button").Click();
         cut.WaitForAssertion(() => JSInterop.Invocations[REGISTER_GLOBAL].Should().HaveCount(1));
 
-        await cut.InvokeAsync(() => cut.Instance.HandleOutsideClick(string.Empty));
+        // The open menu listens for the click, and closes on one outside it.
+        var menu = cut.FindComponent<MaviMenuPopup>();
+        await cut.InvokeAsync(() => menu.Instance.HandleOutsideClick(string.Empty));
         cut.WaitForAssertion(() => JSInterop.Invocations[UNREGISTER_GLOBAL].Should().HaveCount(1));
     }
 

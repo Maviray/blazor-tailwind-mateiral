@@ -20,8 +20,14 @@
 <!-- Section 1: Size Variants -->
 <div class="mb-12">
     <h2 class="@CssManager.Combine(Tailwind.Theme.Typography.HEADLINE_MEDIUM, "mb-3")">1. Size Variants</h2>
-    <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-gray-600 mb-6")">
+    <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-gray-600 mb-2")">
         Three size options: Small, Regular (default), and Large - optimized for date input
+    </p>
+    <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-gray-600 mb-6")">
+        Keyboard: type a date, or Tab to the calendar button and press Enter. The calendar opens on the chosen day;
+        the arrows move a day or a week, Home and End go to the start and end of the week, Page Up and Page Down move a
+        month (with Shift, a year), Enter or Space picks the day, and Escape closes the calendar without a change.
+        Focus then goes back to the calendar button.
     </p>
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -380,7 +386,8 @@
 <div class="mb-12">
     <h2 class="@CssManager.Combine(Tailwind.Theme.Typography.HEADLINE_MEDIUM, "mb-3")">6. Icons and Actions</h2>
     <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-gray-600 mb-6")">
-        Add icons and clickable actions to your date inputs
+        Add icons and clickable actions to your date inputs. An end icon takes the calendar button's place, so a click
+        in the field opens the calendar instead.
     </p>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
