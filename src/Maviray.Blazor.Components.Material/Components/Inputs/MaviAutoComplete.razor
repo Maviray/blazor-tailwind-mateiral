@@ -78,12 +78,14 @@
                             var index = i;
                             var option = _options[index];
 
+                            @* A hover can arrive after Reset dropped the options: Blazor Server keeps a removed option's
+                               handlers until the browser acknowledges the render. *@
                             <div id="@OptionId(index)"
                                  class="@(index == Navigator.ActiveIndex ? _activeOptionClass : _optionClass)"
                                  role="option"
                                  aria-selected="@(index == Navigator.ActiveIndex ? "true" : "false")"
                                  @onclick="() => SelectOption(option)"
-                                 @onmouseenter="() => Navigator.Reset(_options.Count, index)">
+                                 @onmouseenter="() => Navigator.Reset(_options?.Count ?? 0, index)">
                                 @if (ItemTemplate != null)
                                 {
                                     @ItemTemplate(option)

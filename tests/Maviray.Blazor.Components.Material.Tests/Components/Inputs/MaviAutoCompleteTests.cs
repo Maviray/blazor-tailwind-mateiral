@@ -1,4 +1,6 @@
-﻿using Maviray.Blazor.Components.Material.Tests.TestUtilities;
+﻿using System.Reflection;
+using Maviray.Blazor.Components.Material.Tests.TestUtilities;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
@@ -568,6 +570,27 @@ public class MaviAutoCompleteTests : ComponentTestBase
     {
         _time.Advance(TimeSpan.FromMilliseconds(DEBOUNCE));
         await typing;
+    }
+
+    // Reset (a second Escape, the clear button or an app's cascade) drops the options. Blazor Server keeps the removed
+    // options' handlers alive until the browser acknowledges the render, so a hover in that window still reaches the
+    // component, and an exception there would end the circuit. bUnit drops removed handlers at once, so the test puts
+    // the component in the state such a hover meets: the options dropped, an option's handler still live.
+    [Fact]
+    public async Task HoverAfterTheOptionsWereDropped_IsIgnored()
+    {
+        var cut = RenderFruit();
+        await Type(cut, "a");
+        var option = cut.FindAll("[role=option]")[1];
+
+        typeof(MaviAutoComplete<string>)
+            .GetField("_options", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(cut.Instance, null);
+        var hover = () => option.TriggerEvent("onmouseenter", new MouseEventArgs());
+
+        hover.Should().NotThrow();
+        cut.FindAll("[role=option]").Should().BeEmpty();
+        Input(cut).HasAttribute("aria-activedescendant").Should().BeFalse("no option is active");
     }
 
     private IRenderedComponent<MaviAutoComplete<string>> RenderFruit(
