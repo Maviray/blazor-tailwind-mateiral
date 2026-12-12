@@ -3,6 +3,8 @@ using Maviray.Blazor.Components.Material.Components.Editors.Wysiwyg;
 using Maviray.Blazor.Components.Material.Components.Interop;
 using Maviray.Blazor.Components.Material.Components.Menus;
 using Maviray.Blazor.Components.Material.Components.Tables;
+using Maviray.Blazor.Components.Material.Tests.TestUtilities;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 
 namespace Maviray.Blazor.Components.Material.Tests.Components;
@@ -43,6 +45,35 @@ public class OutsideClickListenerTests : ComponentTestBase
         await listener.SyncAsync(() => true, () => { attached = true; return ValueTask.CompletedTask; }, () => ValueTask.CompletedTask);
         attached.Should().BeTrue("the next sync tries again");
         listener.IsAttached.Should().BeTrue();
+    }
+
+    public static TheoryData<Exception> GoneFailures => new()
+    {
+        new JSDisconnectedException("the circuit is gone"),
+        new ObjectDisposedException("the module")
+    };
+
+    // A sync runs from OnAfterRenderAsync, where an escaping exception ends a Blazor Server circuit. A circuit that
+    // is gone, or a module or .NET reference disposed while a call was on its way, leaves nothing to manage: it is
+    // neither thrown nor reported as a script failure.
+    [Theory]
+    [MemberData(nameof(GoneFailures))]
+    public async Task GoneCircuitOrModule_IsNeitherThrownNorReported(Exception failure)
+    {
+        var listener = new OutsideClickListener();
+        var reported = new List<JSException>();
+        var listening = true;
+
+        var attach = async () => await listener.SyncAsync(() => listening, () => throw failure, () => ValueTask.CompletedTask, reported.Add);
+        await attach.Should().NotThrowAsync();
+        listener.IsAttached.Should().BeFalse();
+
+        await listener.SyncAsync(() => listening, () => ValueTask.CompletedTask, () => ValueTask.CompletedTask);
+        listening = false;
+        var detach = async () => await listener.SyncAsync(() => listening, () => ValueTask.CompletedTask, () => throw failure, reported.Add);
+        await detach.Should().NotThrowAsync();
+
+        reported.Should().BeEmpty();
     }
 
     [Fact]
@@ -97,6 +128,61 @@ public class OutsideClickListenerTests : ComponentTestBase
         cut.WaitForAssertion(() => module.Invocations["disposeDatePicker"].Should().HaveCount(1));
     }
 
+    // On Blazor Server a list can open, close and its component go while the listener's attach is still on its way.
+    // When the attach completes, the listener finds the list closed and detaches: nothing may reach the disposed
+    // module, because the ObjectDisposedException would end the circuit.
+    [Fact]
+    public async Task Dropdown_ClosedAndDisposedWhileAttaching_NothingReachesTheDisposedModule()
+    {
+        var module = new DisposableJsModule();
+        var completeAttach = module.Hold("initializeDropdown");
+        Services.AddSingleton<IJSRuntime>(new ModuleJsRuntime(module));
+        string? value = null;
+        var cut = Render<MaviDropdown<string, string>>(p => p
+            .Bind(x => x.Value, value, v => value = v)
+            .Add(x => x.Items, ["apple"]));
+
+        cut.Find("[role=combobox]").Click();
+        cut.Find("[role=combobox]").KeyDown(Key.Escape);
+        cut.Find("[role=combobox]").GetAttribute("aria-expanded").Should().Be("false");
+
+        await AssertNothingReachesTheDisposedModuleAsync(module, completeAttach);
+    }
+
+    [Fact]
+    public async Task MultiSelect_ClosedAndDisposedWhileAttaching_NothingReachesTheDisposedModule()
+    {
+        var module = new DisposableJsModule();
+        var completeAttach = module.Hold("initializeDropdown");
+        Services.AddSingleton<IJSRuntime>(new ModuleJsRuntime(module));
+        List<string>? value = [];
+        var cut = Render<MaviMultiSelect<string, string>>(p => p
+            .Bind(x => x.Value, value, v => value = v)
+            .Add(x => x.Items, ["apple"]));
+
+        cut.Find("[role=combobox]").Click();
+        cut.Find("[role=combobox]").KeyDown(Key.Escape);
+        cut.Find("[role=combobox]").GetAttribute("aria-expanded").Should().Be("false");
+
+        await AssertNothingReachesTheDisposedModuleAsync(module, completeAttach);
+    }
+
+    [Fact]
+    public async Task DateInput_ClosedAndDisposedWhileAttaching_NothingReachesTheDisposedModule()
+    {
+        var module = new DisposableJsModule();
+        var completeAttach = module.Hold("initializeDatePicker");
+        Services.AddSingleton<IJSRuntime>(new ModuleJsRuntime(module));
+        var value = new DateTime(2026, 3, 9);
+        var cut = Render<MaviInputDate<DateTime>>(p => p.Bind(x => x.Value, value, v => value = v));
+
+        cut.Find("button[aria-label='Choose date']").Click();
+        module.Calls.Should().Contain("initializeDatePicker");
+        await cut.InvokeAsync(cut.Instance.CloseCalendar);
+
+        await AssertNothingReachesTheDisposedModuleAsync(module, completeAttach);
+    }
+
     [Fact]
     public async Task Table_ListensOnlyWhileAContextMenuIsOpen()
     {
@@ -127,5 +213,19 @@ public class OutsideClickListenerTests : ComponentTestBase
 
         await cut.Find("[data-mavi-popover-toggle='style']").ClickAsync(new());
         cut.WaitForAssertion(() => JSInterop.Invocations[UNREGISTER_GLOBAL].Should().HaveCount(1));
+    }
+
+    // Disposes the component, then completes the held attach on the renderer's dispatcher and lets the listener's
+    // continuation run.
+    private async Task AssertNothingReachesTheDisposedModuleAsync(DisposableJsModule module, Action completeAttach)
+    {
+        await DisposeComponentsAsync();
+        module.IsDisposed.Should().BeTrue();
+
+        await Renderer.Dispatcher.InvokeAsync(completeAttach);
+        await Renderer.Dispatcher.InvokeAsync(() => { });
+
+        Renderer.UnhandledException.IsCompleted.Should().BeFalse("an exception after disposal would end a Blazor Server circuit");
+        module.CallsAfterDispose.Should().BeEmpty();
     }
 }

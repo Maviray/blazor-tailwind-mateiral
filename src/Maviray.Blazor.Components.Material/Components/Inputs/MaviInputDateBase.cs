@@ -37,6 +37,7 @@ public abstract class MaviInputDateBase<TValue,
     private readonly OutsideClickListener _outsideClick = new();
     private DatePickerScript? _script;
     private bool _returnFocusAfterRender;
+    private bool _disposed;
 
     #region Protected Properties
 
@@ -88,7 +89,7 @@ public abstract class MaviInputDateBase<TValue,
 
         // The script loads when the calendar first opens. Without it the calendar still works, but a click outside
         // the field no longer closes it; the failure is logged and the next render tries again.
-        await _outsideClick.SyncAsync(() => _isCalendarOpen, AttachOutsideClickAsync, DetachOutsideClickAsync, LogScriptFailure);
+        await _outsideClick.SyncAsync(() => _isCalendarOpen && !_disposed, AttachOutsideClickAsync, DetachOutsideClickAsync, LogScriptFailure);
     }
 
     private DatePickerScript Script => _script ??= new(JsRuntime!, LogScriptFailure);
@@ -96,9 +97,15 @@ public abstract class MaviInputDateBase<TValue,
     private void LogScriptFailure(JSException ex) =>
         Logger?.LogWarning(ex, "The script of date input {Id} failed; a click outside the field no longer closes its calendar", Id);
 
+    // On Blazor Server the component can be disposed during any await here. After that nothing is attached or
+    // detached: the module and the .NET reference are disposed, and disposal detached what was attached.
     private async ValueTask AttachOutsideClickAsync()
     {
         var module = await Script.GetModuleAsync();
+
+        if (_disposed)
+            return;
+
         _dotNetRef ??= DotNetObjectReference.Create((TComponent)this);
         await module.InvokeVoidAsync("initializeDatePicker", _containerRef, _dotNetRef);
     }
@@ -106,6 +113,10 @@ public abstract class MaviInputDateBase<TValue,
     private async ValueTask DetachOutsideClickAsync()
     {
         var module = await Script.GetModuleAsync();
+
+        if (_disposed)
+            return;
+
         await module.InvokeVoidAsync("disposeDatePicker", _containerRef);
     }
 
@@ -205,6 +216,8 @@ public abstract class MaviInputDateBase<TValue,
 
     protected override async ValueTask DisposeAsyncCore()
     {
+        _disposed = true;
+
         if (_script is not null)
         {
             await _script.DisposeAsync(module =>

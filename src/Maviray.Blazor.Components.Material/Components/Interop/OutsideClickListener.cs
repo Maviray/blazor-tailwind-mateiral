@@ -50,6 +50,12 @@ internal sealed class OutsideClickListener
         {
             // The circuit is gone, so there is no browser listener left to manage.
         }
+        catch (ObjectDisposedException)
+        {
+            // The module, or the .NET reference the listener calls, was disposed with its component while this call
+            // was on its way, so there is nothing left to manage. Thrown from OnAfterRenderAsync, it would end the
+            // circuit.
+        }
         catch (JSException ex)
         {
             // The script failed to load. The popup still works without outside-click closing, so the failure is

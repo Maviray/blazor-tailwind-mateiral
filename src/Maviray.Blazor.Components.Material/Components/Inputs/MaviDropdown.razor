@@ -105,6 +105,7 @@
     private ElementReference _triggerRef;
     private bool _isOpen;
     private bool _comboboxKeysAttached;
+    private bool _disposed;
     private DotNetObjectReference<MaviDropdown<TItem, TValue>>? _dotNetRef;
     private ComboboxScript? _script;
     private ListboxNavigator? _navigator;
@@ -326,7 +327,8 @@
     {
         await base.OnAfterRenderAsync(firstRender);
 
-        await _outsideClick.SyncAsync(() => _isOpen, AttachOutsideClickAsync, DetachOutsideClickAsync, LogScriptFailure);
+        // Read again after each of its awaits, so a dropdown disposed meanwhile stops listening.
+        await _outsideClick.SyncAsync(() => _isOpen && !_disposed, AttachOutsideClickAsync, DetachOutsideClickAsync, LogScriptFailure);
     }
 
     private void LogScriptFailure(JSException ex) =>
@@ -334,9 +336,15 @@
 
     private ComboboxScript Script => _script ??= new(JsRuntime, LogScriptFailure);
 
+    // On Blazor Server the component can be disposed during any await here. After that nothing is attached or
+    // detached: the module and the .NET reference are disposed, and disposal detached what was attached.
     private async ValueTask AttachOutsideClickAsync()
     {
         var module = await Script.GetModuleAsync();
+
+        if (_disposed)
+            return;
+
         _dotNetRef ??= DotNetObjectReference.Create(this);
         await module.InvokeVoidAsync("initializeDropdown", _dotNetRef, _containerRef);
     }
@@ -344,6 +352,10 @@
     private async ValueTask DetachOutsideClickAsync()
     {
         var module = await Script.GetModuleAsync();
+
+        if (_disposed)
+            return;
+
         await module.InvokeVoidAsync("disposeDropdown", _containerRef);
     }
 
@@ -539,7 +551,9 @@
         _comboboxKeysAttached = true;
 
         // The script only improves the keys, so the field works without it. The next focus tries again.
-        _comboboxKeysAttached = await Script.TryRunAsync(module => module.InvokeVoidAsync("initializeCombobox", _triggerRef));
+        // The import can finish after disposal, when nothing would detach the keys any more.
+        _comboboxKeysAttached = await Script.TryRunAsync(module =>
+            _disposed ? ValueTask.CompletedTask : module.InvokeVoidAsync("initializeCombobox", _triggerRef));
     }
 
     private void BuildOptions()
@@ -738,6 +752,8 @@
 
     protected override async ValueTask DisposeAsyncCore()
     {
+        _disposed = true;
+
         if (_script is not null)
         {
             await _script.DisposeAsync(async module =>
