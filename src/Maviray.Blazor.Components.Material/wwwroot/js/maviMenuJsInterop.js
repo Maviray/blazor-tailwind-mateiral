@@ -80,12 +80,20 @@ export function placeMenu(container, alignment) {
 
     place();
 
-    // Scroll events don't bubble, so a listener that captures them hears every scrolling container, the table's too.
-    window.addEventListener('scroll', place, { capture: true, passive: true });
+    // Scroll events don't bubble, so a listener that captures them hears every scrolling container, the table's too. It
+    // also hears the menu's own scrolling once the menu is cut to its room, which doesn't move the button; placing the
+    // menu then would only fight the wheel, the scrollbar and the scroll that brings a focused item into view.
+    const placeOnScroll = (event) => {
+        if (event.target === menu || menu.contains(event.target)) return;
+
+        place();
+    };
+
+    window.addEventListener('scroll', placeOnScroll, { capture: true, passive: true });
     window.addEventListener('resize', place, { passive: true });
 
     container._maviMenuPlacementCleanup = () => {
-        window.removeEventListener('scroll', place, { capture: true });
+        window.removeEventListener('scroll', placeOnScroll, { capture: true });
         window.removeEventListener('resize', place);
     };
 }
@@ -99,6 +107,10 @@ export function releaseMenu(container) {
 }
 
 function positionMenu(trigger, menu, alignment) {
+    // Measuring the menu at its full height scrolls it back to the top, so the scroll it had, from the user or from
+    // bringing a focused item into view, is put back once it is cut to its room again.
+    const scrollTop = menu.scrollTop;
+
     // At 0, 0, and without the height an earlier placement cut it to, the menu shows its size, and where its frame
     // starts: the viewport, or a transformed ancestor that takes the viewport's place for fixed elements. The
     // coordinates below are measured from that frame.
@@ -134,4 +146,5 @@ function positionMenu(trigger, menu, alignment) {
     menu.style.left = `${left - frame.left}px`;
     menu.style.maxHeight = `${room}px`;
     menu.style.overflowY = 'auto';
+    menu.scrollTop = scrollTop;
 }
