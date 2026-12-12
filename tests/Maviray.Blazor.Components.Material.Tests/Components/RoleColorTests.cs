@@ -268,18 +268,40 @@ public class RoleColorTests : ComponentTestBase
         RoleShadeGuard.ShouldUseRoleTokensOnly(dialog.Markup);
     }
 
+    // Black and white come from the theme's --color-black and --color-white, as in bg-(--color-black)/10, never from
+    // Tailwind's stock palette. The toast's progress track, the card's title band, the accordion's chevron hover and
+    // the alert's dismiss hover each used one.
     [Theory]
     [MemberData(nameof(Schemes))]
-    public void ToastAndPanel_UseNoStockWhiteOrBlack(ThemeColorScheme scheme)
+    public void SurfacesAndFeedback_UseNoStockWhiteOrBlack(ThemeColorScheme scheme)
     {
-        var markups = Enum.GetValues<ElementVariant>().Select(v => RenderToast(scheme, v).Markup).ToList();
+        var markups = new List<string>();
+
+        foreach (var variant in Enum.GetValues<ElementVariant>())
+        {
+            markups.Add(RenderToast(scheme, variant).Markup);
+            markups.Add(RenderAlert(scheme, variant).Markup);
+            markups.Add(Render<MaviCard>(p => p
+                .Add(x => x.ThemeColorScheme, scheme)
+                .Add(x => x.ElementVariant, variant)
+                .Add(x => x.Title, "Card")).Markup);
+        }
+
         markups.Add(Render<MaviPanel>(p => p
             .Add(x => x.ThemeColorScheme, scheme)
             .Add(x => x.Title, "Panel")).Markup);
+        markups.Add(Render<MaviAccordion>(p => p
+            .Add(x => x.ColorScheme, scheme)
+            .Add(x => x.ChildContent, builder =>
+            {
+                builder.OpenComponent<MaviAccordionItem>(0);
+                builder.AddAttribute(1, nameof(MaviAccordionItem.Title), "Item");
+                builder.CloseComponent();
+            })).Markup);
 
         foreach (var markup in markups)
         {
-            markup.Should().NotMatchRegex(@"\b(bg-white|text-black|hover:bg-white)\b");
+            markup.Should().NotMatchRegex(@"\b(bg|text|border)-(white|black)\b");
         }
     }
 

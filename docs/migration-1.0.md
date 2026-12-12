@@ -113,6 +113,7 @@
 - The `Tailwind.Theme.Button` recipe values (`BUTTON_FILLED_*`, `BUTTON_OUTLINED_*`, `BUTTON_TEXT_*`) now use the role tokens instead of shade classes. The constant names are unchanged.
 - Buttons accept the new tertiary, accent and highlight roles.
 - Toast, Alert, Chip and Card take their colors from the role tokens: filled variants use the fill with its on color, outlined variants use the text token for text and border, and subtle variants use the tonal pair. They accept the new tertiary, accent and highlight roles. Dialog borders and dividers, Panel borders and Accordion use the role's tonal color.
+- The filled Card's title band, the Accordion chevron's hover and pressed tint, the toast's progress track and the Alert's dismiss-button hover use the theme's black (`bg-(--color-black)/NN`) instead of Tailwind's stock `bg-black/NN`. They look the same unless the app redefines `--color-black`.
 - Tabs: the selected tab's text and its 2px indicator use the role's text token, and the tab bar scrolls sideways (`overflow-x-auto`) when its tabs do not fit.
 - Menu count pills use the role's tonal pair, or the fill pair in `DarkMode`.
 - `MaviMenuVertical` text colors: selected items are default-nine (light) or default-one (`DarkMode`) and semibold, other items default-eight or default-two. The raw info and accent shades of the dark menu are gone, as is the primary text color of a selected item, so every item reaches 4.5:1 on its resting, hover and pressed backgrounds. Items no longer change color while pressed.

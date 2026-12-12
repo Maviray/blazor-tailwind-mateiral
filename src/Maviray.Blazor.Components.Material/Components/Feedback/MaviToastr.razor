@@ -45,7 +45,7 @@
             @if (ShouldShowProgress(toast))
             {
                 var ms = Math.Max(1, (int)toast.Duration!.Value.TotalMilliseconds);
-                <div class="mt-3 h-1 w-full bg-black/10">
+                <div class="mt-3 h-1 w-full bg-(--color-black)/10">
                     <div class="@($"h-1 w-full {progress} mavi-toast-progress {(IsPaused(toast.Id) ? "[animation-play-state:paused]" : "")}")"
                          style="animation-duration: @(ms)ms;">
                     </div>
