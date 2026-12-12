@@ -9,7 +9,7 @@ public class MaviDialogBaseParameters
     public ZIndex ZIndex { get; set; } = ZIndex.Forty;
     public BackdropOpacity BackdropOpacity { get; set; } = BackdropOpacity.Lighten;
     public ComponentRelativePosition ComponentRelativePosition { get; set; } = ComponentRelativePosition.Center;
-    public ElementSize SpinnerSize { get; set; }
+    public ElementSize ProgressSize { get; set; }
 
     public bool CloseOnBackdropClick { get; set; }
     public bool CloseOnUserAction { get; set; } = true;
@@ -49,7 +49,7 @@ public class MaviDialogBaseParameters
 
         Width = parameters.Width;
         BackgroundColor = parameters.BackgroundColor;
-        SpinnerSize = parameters.SpinnerSize;
+        ProgressSize = parameters.ProgressSize;
         DialogBoxCss = parameters.DialogBoxCss;
     }
 

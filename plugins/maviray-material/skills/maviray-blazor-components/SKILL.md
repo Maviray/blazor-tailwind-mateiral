@@ -184,8 +184,8 @@ companion **`material-css-styling`** skill.
 | `MaviBadge`, `MaviIcon` | `…Components.DataDisplay`, `…Components.DataDisplay.Icons` |
 | `MaviChip` | `…Components.Display` |
 | `MaviAlert`, `MaviBackdrop`, `MaviDialog`, `MaviSkeleton`, `MaviProgressCircular`, `MaviProgressLinear` | `…Components.Feedback` |
-| `MaviToastr` | `…Components.DataDisplay.MaviToastr` |
-| `MaviToastNotification` | `…Components.DataDisplay` |
+| `MaviToastr` | `…Components.Feedback` |
+| `MaviToastNotification` | `…Components.Feedback` |
 | `MaviErrorHandler` | `…Components.ErrorHandlers` |
 | `MaviAccordion`, `MaviCard`, `MaviPanel` | `…Components.Surfaces` |
 | Tabs | `…Components.Tabs` |

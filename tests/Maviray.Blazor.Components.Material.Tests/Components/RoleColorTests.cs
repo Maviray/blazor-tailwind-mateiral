@@ -12,7 +12,7 @@ using Maviray.Blazor.Components.Material.Constants;
 using Maviray.Blazor.Components.Material.Extensions;
 using Maviray.Blazor.Components.Material.Tests.TestUtilities;
 using Microsoft.Extensions.DependencyInjection;
-using Toastr = Maviray.Blazor.Components.Material.Components.DataDisplay.MaviToastr.MaviToastr;
+using Toastr = Maviray.Blazor.Components.Material.Components.Feedback.MaviToastr;
 
 namespace Maviray.Blazor.Components.Material.Tests.Components;
 

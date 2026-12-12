@@ -1,4 +1,5 @@
 ﻿@namespace Maviray.Blazor.Components.Material.Components.Inputs
+@using System.Globalization
 @using Maviray.Blazor.Components.Core.Models
 @using Maviray.Blazor.Components.Material.Constants
 @inherits MaviComponentBase
@@ -26,7 +27,7 @@
                min="@Min"
                max="@Max"
                step="@Step"
-               value="@Value"
+               value="@_current.ToString(CultureInfo.InvariantCulture)"
                title="@Title"
                @oninput="HandleInput"
                @onchange="HandleChange"
@@ -34,8 +35,8 @@
                class="@GetSliderClasses()"
                aria-valuemin="@Min"
                aria-valuemax="@Max"
-               aria-valuenow="@Value"
-               aria-valuetext="@(ValueText?.Invoke(Value))"/>
+               aria-valuenow="@_current.ToString(CultureInfo.InvariantCulture)"
+               aria-valuetext="@(ValueText?.Invoke(_current))"/>
     </div>
 </div>
 
@@ -77,26 +78,36 @@
     [Parameter]
     public bool Disabled { get; set; }
 
-    private async Task HandleInput(ChangeEventArgs e)
+    // The value the slider shows. It moves as the thumb is dragged, so a slider without Value, or with only
+    // ValueChanged, keeps its position across its parent's renders, and it follows Value only when the parent passes a
+    // new one. Value itself is the parent's; the slider never writes it.
+    private double _current;
+    private double? _lastValue;
+
+    protected override void OnParametersSet()
     {
-        if (double.TryParse(e.Value?.ToString(), out var newValue))
+        if (Value != _lastValue)
         {
-            Value = newValue;
-            await ValueChanged.InvokeAsync(Value);
+            _lastValue = Value;
+            _current = Value;
         }
     }
 
-    private async Task HandleChange(ChangeEventArgs e)
-    {
-        if (double.TryParse(e.Value?.ToString(), out var newValue))
-        {
-            Value = newValue;
+    private async Task HandleInput(ChangeEventArgs e) => await SetCurrentAsync(e);
 
-            await ValueChanged.InvokeAsync(Value);
+    private async Task HandleChange(ChangeEventArgs e) => await SetCurrentAsync(e);
+
+    private async Task SetCurrentAsync(ChangeEventArgs e)
+    {
+        // The browser always writes a range value with a period, whatever the culture.
+        if (double.TryParse(e.Value?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var newValue))
+        {
+            _current = newValue;
+            await ValueChanged.InvokeAsync(newValue);
         }
     }
 
-    private double GetPercentage() => Max > Min ? (Value - Min) / (Max - Min) * 100 : 0;
+    private double GetPercentage() => Max > Min ? (_current - Min) / (Max - Min) * 100 : 0;
 
     private string GetContainerClass() => $"{GetContainerSizeClass()} relative w-full flex items-center";
 
@@ -189,8 +200,10 @@
                 ElementSize.Large => "h-1.5",
                 _ => "h-1"
             },
-            // Inactive track: neutral for every role
-            "bg-(--theme-default-seven)"
+            // Inactive track: default-five on the neutral Default and Dark roles, default-seven on the rest
+            ThemeColorScheme is ThemeColorScheme.Default or ThemeColorScheme.Dark
+                ? "bg-(--theme-default-five)"
+                : "bg-(--theme-default-seven)"
         };
 
         return string.Join(" ", classes);

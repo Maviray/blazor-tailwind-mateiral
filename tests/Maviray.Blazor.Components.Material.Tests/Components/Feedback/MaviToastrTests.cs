@@ -1,8 +1,8 @@
-﻿using Maviray.Blazor.Components.Material.Components.DataDisplay;
+﻿using Maviray.Blazor.Components.Material.Components.Feedback;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
-using Toastr = Maviray.Blazor.Components.Material.Components.DataDisplay.MaviToastr.MaviToastr;
+using Toastr = Maviray.Blazor.Components.Material.Components.Feedback.MaviToastr;
 
 namespace Maviray.Blazor.Components.Material.Tests.Components.Feedback;
 

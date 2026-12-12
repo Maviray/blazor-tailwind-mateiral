@@ -316,13 +316,13 @@ Also renders Today/Clear/OK actions.
 ## MaviSlider  (`MaviComponentBase`)
 
 Range slider (a native `<input type="range">` with a drawn track and thumb),
-themed by color: the inactive track is default-seven, the active track and
+themed by color: the inactive track is default-seven (default-five for Default and Dark), the active track and
 thumb the role's fill. Unmatched attributes (`name`, `aria-describedby`, …) are
 passed to the range input.
 
 | Parameter | Type | Default | Purpose |
 |-----------|------|---------|---------|
-| `Value` / `@bind-Value` | `double` | 0 | Current value. |
+| `Value` / `@bind-Value` | `double` | 0 | Current value. The slider never writes it; it shows the dragged value until the parent passes a new one. |
 | `Min` / `Max` | `double` | 0 / 100 | Range. |
 | `Step` | `double` | 1 | Increment. |
 | `ElementSize` | `ElementSize` | `Regular` | Track/thumb size. |

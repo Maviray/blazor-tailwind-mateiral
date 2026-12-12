@@ -5,7 +5,6 @@ using Maviray.Blazor.Components.Core.Services;
 using Maviray.Blazor.Components.Material.Components;
 using Maviray.Blazor.Components.Material.Components.DataDisplay;
 using Maviray.Blazor.Components.Material.Components.DataDisplay.Icons;
-using Maviray.Blazor.Components.Material.Components.DataDisplay.MaviToastr;
 using Maviray.Blazor.Components.Material.Components.Feedback;
 using Maviray.Blazor.Components.Material.Components.Menus;
 using Maviray.Blazor.Components.Material.Components.Tables;

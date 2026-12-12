@@ -1,9 +1,8 @@
 # Feedback & Overlays
 
-Alerts, toasts, dialogs, backdrops, skeletons, progress indicators. Namespaces:
+Alerts, toasts, dialogs, backdrops, skeletons, progress indicators. Namespace:
 `…Components.Feedback` (`MaviAlert`, `MaviBackdrop`, `MaviDialog`, `MaviSkeleton`,
-`MaviProgressCircular`, `MaviProgressLinear`), `…Components.DataDisplay.MaviToastr`
-(`MaviToastr`), `…Components.DataDisplay` (`MaviToastNotification`).
+`MaviProgressCircular`, `MaviProgressLinear`, `MaviToastr`, `MaviToastNotification`).
 
 Several of these are **imperatively driven** — hold an `@ref` and call methods.
 
@@ -39,11 +38,10 @@ until shown via a method (or after `Display`).
 
 ---
 
-## MaviToastr  (`…Components.DataDisplay.MaviToastr`, `MaviComponentBase`)
+## MaviToastr  (`…Components.Feedback`, `MaviComponentBase`)
 
-Needs both `@using Maviray.Blazor.Components.Material.Components.DataDisplay.MaviToastr`
-(the component) and `@using Maviray.Blazor.Components.Material.Components.DataDisplay`
-(the `MaviToastNotification` record).
+Needs `@using Maviray.Blazor.Components.Material.Components.Feedback`
+(the component and the `MaviToastNotification` record).
 
 Renders a fixed-position stack of toast notifications from a list the parent
 owns. It handles auto-dismiss timing and raises `OnClose`; **the parent removes
@@ -119,7 +117,7 @@ dialog opens without being modal and logs a warning.
 | `ZIndex` | `Forty` | Stacking, only when the script can't load (an open modal dialog is above the whole page). |
 | `BackdropOpacity` | `Lighten` | Tint of the `::backdrop` and the busy overlay (`None`, `Lighten` white/70, `Darken` black/30). |
 | `ComponentRelativePosition` | `Center` | Placement of the box in the viewport. |
-| `SpinnerSize` | `Regular` | Size of the busy `MaviProgressCircular` (20, 32 or 48px). |
+| `ProgressSize` | `Regular` | Size of the busy `MaviProgressCircular` (20, 32 or 48px). |
 | `CloseOnBackdropClick` | `false` | Currently has no effect. |
 | `CloseOnUserAction` | `true` | Auto-close after Confirm/Cancel. |
 | `DisplayConfirmButton` / `DisplayCancelButton` / `DisplayCloseButton` | `true` | Which buttons render. |

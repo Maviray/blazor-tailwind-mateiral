@@ -158,43 +158,6 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
         $"--mavi-field-border-focus:var(--theme-{role}-text);--mavi-field-text:var(--theme-default-nine);" +
         $"--mavi-field-text-focus:var(--theme-{role}-text);";
 
-    /// <summary>
-    ///     Sets the role colors of the option lists. The field itself takes its colors from <see cref="FieldThemeStyle" />.
-    /// </summary>
-    protected virtual void SetThemeColors()
-    {
-        var colorName = ThemeColorScheme switch
-        {
-            ThemeColorScheme.Default => "default",
-            ThemeColorScheme.Primary => "primary",
-            ThemeColorScheme.Secondary => "secondary",
-            ThemeColorScheme.Success => "success",
-            ThemeColorScheme.Alert => "alert",
-            ThemeColorScheme.Warning => "warning",
-            ThemeColorScheme.Info => "info",
-            ThemeColorScheme.Dark => "dark",
-            ThemeColorScheme.Light => "light",
-            _ => "primary"
-        };
-
-        ThemeTextLightColor = $"text-(--theme-{colorName}-eight)";
-        ThemeTextDarkColor = $"text-(--theme-{colorName}-nine)";
-        ThemeBorderLightColor = $"border-(--theme-{colorName}-eight)";
-        ThemeBorderDarkColor = $"border-(--theme-{colorName}-nine)";
-        ThemeBorderHoverColor = $"hover:border-(--theme-{colorName}-nine)";
-
-        // Light scheme: the shared eight/nine formula makes the border read as a solid
-        // mid-gray, too close to the Dark variant. Shift only the border ramp lighter
-        // (resting < hover < focus), leaving label/icon text on the eight/nine text
-        // shades above so it stays legible.
-        if (ThemeColorScheme == ThemeColorScheme.Light)
-        {
-            ThemeBorderLightColor = Tailwind.Theme.Colors.Border.THEME_LIGHT_THREE_BORDER;
-            ThemeBorderDarkColor = Tailwind.Theme.Colors.Border.THEME_LIGHT_SEVEN_BORDER;
-            ThemeBorderHoverColor = Tailwind.Theme.Colors.Border.Hover.THEME_LIGHT_FIVE_BORDER_HOVER;
-        }
-    }
-
     #endregion
 
     #region Private Helpers
@@ -224,12 +187,6 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
     private bool _inferredRequired;
 
     protected readonly string BorderAlertColor = Tailwind.Theme.Colors.Border.THEME_ALERT_EIGHT_BORDER;
-
-    protected string ThemeTextLightColor = Tailwind.Theme.Colors.Text.THEME_PRIMARY_EIGHT_TEXT;
-    protected string ThemeTextDarkColor = Tailwind.Theme.Colors.Text.THEME_PRIMARY_NINE_TEXT;
-    protected string ThemeBorderLightColor = Tailwind.Theme.Colors.Border.THEME_PRIMARY_EIGHT_BORDER;
-    protected string ThemeBorderDarkColor = Tailwind.Theme.Colors.Border.THEME_PRIMARY_NINE_BORDER;
-    protected string ThemeBorderHoverColor = Tailwind.Theme.Colors.Border.Hover.THEME_PRIMARY_NINE_BORDER_HOVER;
 
     #endregion
 
@@ -305,8 +262,6 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
         }
 
         base.OnParametersSet();
-
-        SetThemeColors();
 
         // Only infer once and only if enabled
         if (InferFromModelAttributes && !AttributesInferred)

@@ -159,7 +159,7 @@ class string** for themeable properties. Namespace:
 | `Theme.Colors.{Background,Border,Text,Outline,Ring,Divide}` | `THEME_{ROLE}_{SHADE}_{BG\|BORDER\|TEXT\|OUTLINE\|RING\|DIVIDE}` — e.g. `THEME_PRIMARY_SIX_BG` → `bg-(--theme-primary-six)` |
 | …`.{Hover,Focus,Active}` (nested) | append state, e.g. `THEME_PRIMARY_SIX_BG_HOVER` → `hover:bg-(--theme-primary-six)` |
 | `Theme.Typography.*` | Material type scale (below) |
-| `Theme.Button` `.NavLink` `.Badge` `.Dialog` `.ZIndex` | pre-composed recipes / z-index steps |
+| `Theme.Button` `.Badge` `.Dialog` `.ZIndex` | pre-composed recipes / z-index steps |
 
 The color constants cover the raw shades only; there are no constants for the
 role tokens, so write those as `(--theme-…)` class strings. The `Button` and
