@@ -1,4 +1,4 @@
-namespace Maviray.Blazor.Components.Material.Tests.Components.Inputs;
+﻿namespace Maviray.Blazor.Components.Material.Tests.Components.Inputs;
 
 /// <summary>
 ///     Inputs validate once, when the user commits a value (the change event), never on keystrokes.
@@ -90,8 +90,8 @@ public class InputValidationTimingTests : ComponentTestBase
             .Add(x => x.ValueExpression, () => _model.Name)
             .Add(x => x.Immediate, immediate));
 
-    private IRenderedComponent<MaviInputInteger> RenderInteger(Action<int> onChanged, bool immediate) =>
-        Render<MaviInputInteger>(p => p
+    private IRenderedComponent<MaviInputNumber<int>> RenderInteger(Action<int> onChanged, bool immediate) =>
+        Render<MaviInputNumber<int>>(p => p
             .AddCascadingValue(_editContext)
             .Add(x => x.Value, _model.Count)
             .Add(x => x.ValueChanged, EventCallback.Factory.Create(this, onChanged))

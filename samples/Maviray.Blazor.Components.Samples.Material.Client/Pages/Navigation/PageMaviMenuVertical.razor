@@ -9,24 +9,24 @@
 <div class="max-w-7xl mx-auto p-4 flex flex-col gap-4">
     <div class="flex gap-2">
         <div class="basis-1/3">
-            <MaviMenuVertical PullMenuItems="GetMenuItems" ElementSize="ElementSize.Small" ItemClicked="ItemClicked"/>
+            <MaviMenuVertical AriaLabel="Small menu" PullMenuItems="GetMenuItems" ElementSize="ElementSize.Small" ItemClicked="ItemClicked"/>
         </div>
         <div class="basis-1/3">
-            <MaviMenuVertical PullMenuItems="GetMenuItems" ElementSize="ElementSize.Regular" ItemClicked="ItemClicked"/>
+            <MaviMenuVertical AriaLabel="Regular menu" PullMenuItems="GetMenuItems" ElementSize="ElementSize.Regular" ItemClicked="ItemClicked"/>
         </div>
         <div class="basis-1/3">
-            <MaviMenuVertical PullMenuItems="GetMenuItems" ElementSize="ElementSize.Large" ItemClicked="ItemClicked"/>
+            <MaviMenuVertical AriaLabel="Large menu" PullMenuItems="GetMenuItems" ElementSize="ElementSize.Large" ItemClicked="ItemClicked"/>
         </div>
     </div>
     <div class="flex gap-2">
         <div class="basis-1/3">
-            <MaviMenuVertical PullMenuItems="GetMenuItems" ElementSize="ElementSize.Small" ItemClicked="ItemClicked" DarkMode="true"/>
+            <MaviMenuVertical AriaLabel="Small dark menu" PullMenuItems="GetMenuItems" ElementSize="ElementSize.Small" ItemClicked="ItemClicked" DarkMode="true"/>
         </div>
         <div class="basis-1/3">
-            <MaviMenuVertical PullMenuItems="GetMenuItems" ElementSize="ElementSize.Regular" ItemClicked="ItemClicked" DarkMode="true"/>
+            <MaviMenuVertical AriaLabel="Regular dark menu" PullMenuItems="GetMenuItems" ElementSize="ElementSize.Regular" ItemClicked="ItemClicked" DarkMode="true"/>
         </div>
         <div class="basis-1/3">
-            <MaviMenuVertical PullMenuItems="GetMenuItems" ElementSize="ElementSize.Large" ItemClicked="ItemClicked" DarkMode="true"/>
+            <MaviMenuVertical AriaLabel="Large dark menu" PullMenuItems="GetMenuItems" ElementSize="ElementSize.Large" ItemClicked="ItemClicked" DarkMode="true"/>
         </div>
     </div>
     <div>
@@ -44,6 +44,7 @@
         {
             Title = "Home",
             Icon = "lni lni-home-2",
+            NavigateTo = "PageMaviMenuVertical",
             BadgeColor = ThemeColorScheme.Primary,
             BadgeText = "3"
         },
@@ -91,7 +92,7 @@
                 {
                     Title = "Sub Item 1",
                     Icon = "lni lni-hand-taking-user",
-                    BadgeColor = ThemeColorScheme.Alert,
+                    BadgeColor = ThemeColorScheme.Tertiary,
                     BadgeText = "A"
                 },
 
@@ -99,7 +100,7 @@
                 {
                     Title = "Sub Item 2",
                     Icon = "lni lni-sports",
-                    BadgeColor = ThemeColorScheme.Alert,
+                    BadgeColor = ThemeColorScheme.Accent,
                     BadgeText = "A"
                 },
 
@@ -107,7 +108,7 @@
                 {
                     Title = "Sub Item 3",
                     Icon = "lni lni-thumbs-up-3",
-                    BadgeColor = ThemeColorScheme.Alert,
+                    BadgeColor = ThemeColorScheme.Highlight,
                     BadgeText = "A"
                 }
             ]

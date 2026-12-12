@@ -1,0 +1,65 @@
+﻿@page "/PageMaviProgress"
+@using Maviray.Blazor.Components.Material.Components.Feedback
+@inherits SamplePageBase
+
+<PageTitle>Progress</PageTitle>
+
+<div class="flex flex-col gap-8 p-6 max-w-7xl mx-auto">
+
+    <section class="space-y-4">
+        <h2 class="@Tailwind.Theme.Typography.HEADLINE_SMALL">MaviProgressCircular</h2>
+        <p class="@Tailwind.Theme.Typography.BODY_MEDIUM">
+            A circular progress indicator. Leave <code>Value</code> unset while the wait has no known length, or set it from 0 to 100.
+            Both indicators have <code>role="progressbar"</code> and an accessible name from <code>Label</code>.
+            The indeterminate animation keeps moving under reduced motion, only slower.
+        </p>
+
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead>
+            <tr>
+                <th class="px-4 py-2 text-left">Parameter</th>
+                <th class="px-4 py-2 text-left">Type</th>
+                <th class="px-4 py-2 text-left">Default</th>
+                <th class="px-4 py-2 text-left">Description</th>
+            </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+            <tr><td class="px-4 py-2 font-mono">ElementSize</td><td class="px-4 py-2">ElementSize</td><td class="px-4 py-2">Regular</td><td class="px-4 py-2">Small (size-5), Regular (size-8) or Large (size-12)</td></tr>
+            <tr><td class="px-4 py-2 font-mono">ThemeColorScheme</td><td class="px-4 py-2">ThemeColorScheme</td><td class="px-4 py-2">Primary</td><td class="px-4 py-2">The color role of the arc</td></tr>
+            <tr><td class="px-4 py-2 font-mono">Label</td><td class="px-4 py-2">string</td><td class="px-4 py-2">Loading</td><td class="px-4 py-2">The accessible name</td></tr>
+            <tr><td class="px-4 py-2 font-mono">Value</td><td class="px-4 py-2">double?</td><td class="px-4 py-2">null</td><td class="px-4 py-2">Progress from 0 to 100; null is indeterminate</td></tr>
+            </tbody>
+        </table>
+
+        <div class="flex items-center gap-6">
+            <MaviProgressCircular ElementSize="ElementSize.Small"/>
+            <MaviProgressCircular/>
+            <MaviProgressCircular ElementSize="ElementSize.Large" ThemeColorScheme="ThemeColorScheme.Success"/>
+            <MaviProgressCircular Value="25" ThemeColorScheme="ThemeColorScheme.Info"/>
+            <MaviProgressCircular Value="75" ElementSize="ElementSize.Large" ThemeColorScheme="ThemeColorScheme.Alert" Label="Uploading"/>
+        </div>
+
+        <pre class="bg-gray-900 text-green-400 rounded-lg p-4 overflow-x-auto"><code>&lt;MaviProgressCircular /&gt;
+&lt;MaviProgressCircular ElementSize="ElementSize.Large" ThemeColorScheme="ThemeColorScheme.Success" /&gt;
+&lt;MaviProgressCircular Value="75" Label="Uploading" /&gt;</code></pre>
+    </section>
+
+    <section class="space-y-4">
+        <h2 class="@Tailwind.Theme.Typography.HEADLINE_SMALL">MaviProgressLinear</h2>
+        <p class="@Tailwind.Theme.Typography.BODY_MEDIUM">
+            A horizontal progress bar with the same parameters. ElementSize sets its height: Small h-1, Regular h-1.5, Large h-2.
+        </p>
+
+        <div class="flex flex-col gap-4 max-w-md">
+            <MaviProgressLinear ElementSize="ElementSize.Small"/>
+            <MaviProgressLinear ThemeColorScheme="ThemeColorScheme.Secondary"/>
+            <MaviProgressLinear ElementSize="ElementSize.Large" ThemeColorScheme="ThemeColorScheme.Warning"/>
+            <MaviProgressLinear Value="40"/>
+            <MaviProgressLinear Value="80" ElementSize="ElementSize.Large" ThemeColorScheme="ThemeColorScheme.Success" Label="Uploading"/>
+        </div>
+
+        <pre class="bg-gray-900 text-green-400 rounded-lg p-4 overflow-x-auto"><code>&lt;MaviProgressLinear /&gt;
+&lt;MaviProgressLinear Value="80" Label="Uploading" /&gt;</code></pre>
+    </section>
+
+</div>

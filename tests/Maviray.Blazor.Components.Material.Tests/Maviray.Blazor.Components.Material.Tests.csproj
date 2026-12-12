@@ -17,6 +17,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit.v3" />
 	  <PackageReference Include="xunit.runner.visualstudio">
@@ -27,6 +28,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Maviray.Blazor.Components.Material\Maviray.Blazor.Components.Material.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\src\Maviray.Blazor.Components.Material\wwwroot\css\maviray.material.theme.css" Link="Assets\maviray.material.theme.css" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\Maviray.Blazor.Components.Material\wwwroot\css\maviray.material.min.css" Link="Assets\maviray.material.min.css" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

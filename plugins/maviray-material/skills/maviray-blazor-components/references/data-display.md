@@ -1,36 +1,44 @@
-# Data Display: Badge, Chip, Icons
+# Data Display: Badge, Chip, Icon
 
 ---
 
 ## MaviBadge  (`…Components.DataDisplay`, `MaviComponentBase`)
 
-A small icon with an optional superscript text marker (e.g. a notification dot /
-count over an icon).
+A small icon with an optional count pill (e.g. a notification count over an
+icon). It renders a `<button type="button">` when it has an `OnClick` handler,
+and a `<span>` otherwise. Its accessible name is the `Title`, visually hidden,
+followed by the count, which is visible text.
 
 | Parameter | Type | Default | Purpose |
 |-----------|------|---------|---------|
-| `Icon` | `string?` | — | Main icon CSS class. |
-| `Text` | `string?` | — | Small marker text rendered top-right. |
-| `ElementSize` | `ElementSize` | `Regular` | Icon/marker size. |
-| `OnClick` | `EventCallback<MouseClickEventArgs>` | — | Click handler (whole badge). |
-| `Class`, `Style`, `Title`, `Id` | | | As base. |
+| `Icon` | `string?` | — | Main icon CSS class (your own icon font). |
+| `Text` | `string?` | — | Count pill text, top-right: 12px semibold on a pill at least 20px high. |
+| `ThemeColorScheme` | `ThemeColorScheme` | `Default` | The pill's fill and on colors. |
+| `ElementSize` | `ElementSize` | `Regular` | Icon size. |
+| `OnClick` | `EventCallback<MouseClickEventArgs>` | — | Click handler; makes the badge a button. |
+| `Title` | `string?` | — | Accessible name (visually hidden). Set it whenever the icon alone carries meaning. |
+| `Class`, `Style`, `Id` | | | As base. |
 
 ```razor
-<MaviBadge Icon="lni lni-bell-1" Text="3" OnClick="OpenNotifications" />
+<MaviBadge Icon="lni lni-bell-1" Text="3" Title="Notifications"
+           ThemeColorScheme="ThemeColorScheme.Alert" OnClick="OpenNotifications" />
 ```
 
 ---
 
 ## MaviChip  (`…Components.Display`, `MaviComponentBase`)
 
-A compact rounded tag/label with optional start/end icons.
+A compact rounded tag/label with optional start/end icons. Text is 13, 14 or
+16px semibold (Small, Regular, Large) with normal letter spacing. `Filled` uses
+the role's fill with its on color; `Outlined` the role's text token for text
+and border.
 
 | Parameter | Type | Default | Purpose |
 |-----------|------|---------|---------|
 | `Text` | `string` | `""` | Chip label. |
 | `StartIcon` / `EndIcon` | `string?` | — | Icon CSS classes. |
 | `ElementSize` | `ElementSize` | `Regular` | Small/Regular/Large. |
-| `ElementVariant` | `ElementVariant` | `Filled` | `Filled` or `Outlined` (Text renders like unset). |
+| `ElementVariant` | `ElementVariant` | `Filled` | `Filled` or `Outlined` (Text renders without colors). |
 | `ThemeColorScheme` | `ThemeColorScheme` | `Default` | Color. |
 | `CssClass` | `string?` | — | **Extra classes** — note this component uses `CssClass`, not `Class`. |
 
@@ -44,41 +52,38 @@ A compact rounded tag/label with optional start/end icons.
 
 ---
 
-## Icons: MaviIconMini · MaviIconSolid · MaviIconOnline  (`…Components.DataDisplay.Icons`)
+## MaviIcon  (`…Components.DataDisplay.Icons`, `MaviComponentBase`)
 
-Three inline-SVG icon components, differing only in the icon set / stroke style
-they render. Each takes an icon-type enum, a color, and a size, and exposes a
-click callback. Paths come from bundled `*Paths` classes — no external icon font
-needed for these.
+One inline-SVG icon component for the bundled Heroicons set, in three variants.
+Paths are compiled into the library — no external icon font needed. The library
+draws its own icons (alerts, the dialog's close button, field chevrons and
+calendars, menus, tables, toasts) with it.
 
-| Component | Type enum (parameter) | Enum members | Render style |
-|-----------|----------------------|--------------|--------------|
-| `MaviIconMini` | `IconMiniType IconMiniType` | ~285 | filled, 20×20 viewBox |
-| `MaviIconSolid` | `IconSolidType IconSolidType` | ~285 | filled, 24×24 viewBox |
-| `MaviIconOnline` | `IconOnlineType IconOnlineType` | ~285 | outline/stroke, 24×24 |
+| Parameter | Type | Default | Purpose |
+|-----------|------|---------|---------|
+| `Name` | `IconName` | — (always set it) | The icon (287 Heroicons names: `ChevronDown`, `XMark`, `Bell`, `Bars3`, …). |
+| `Variant` | `IconVariant` | `Outline` | `Outline` (1.5 stroke, 24×24), `Solid` (filled, 24×24) or `Mini` (filled, 20×20). `Save` exists only as a Mini glyph and draws it in every variant. |
+| `Size` | `IconSize` | `Small` | `ExtraSmall` (16px), `Small` (24px), `Medium` (32px), `Standard` (40px), `Large` (48px), `ExtraLarge` (56px), `Giant` (64px). |
+| `Title` | `string?` | — | Without it the icon is decorative: `aria-hidden="true"`, `focusable="false"`. With it the SVG has `role="img"` and a `<title>`. |
+| `Class`, `Style`, `Id` | | | As base. |
 
-Common parameters (all three):
-
-| Parameter | Type | Purpose |
-|-----------|------|---------|
-| `IconColor` | `ElementColor` | Named CSS color (`ElementColor.DodgerBlue`, `…Red`, `…Transparent`, …). Applied as SVG `fill` (or `stroke` for `MaviIconOnline`). |
-| `IconSize` | `IconSize` | `ExtraSmall`(w-4)…`Standard`(w-10, default)…`Giant`(w-16). |
-| `OnClick` | `EventCallback<string>` | Fires with the icon's `Id`. |
-| `Class`, `Style`, `Title`, `Id` | | As base (icons include `cursor-pointer`). |
+- **Color:** it draws in `currentColor` (stroke for Outline, fill for Solid and
+  Mini), so color it with a text class in `Class`:
+  `Class="text-(--theme-primary-text)"`. There is no color parameter.
+- **Clicks:** it has no click handler; put a clickable icon in
+  `MaviButtonIcon` (`Name="IconName.…"`).
+- **Tests:** it renders `data-icon="{Name}"`.
 
 ```razor
-<MaviIconMini IconMiniType="IconMiniType.ChevronDownMini"
-              IconColor="ElementColor.DimGrey"
-              IconSize="IconSize.Small" />
+<MaviIcon Name="IconName.ChevronDown" Variant="IconVariant.Mini"
+          Size="IconSize.ExtraSmall" Class="text-(--theme-default-text)" />
 
-<MaviIconOnline IconOnlineType="IconOnlineType.Bell"
-                IconColor="ElementColor.SlateBlue"
-                OnClick="@(id => ...)" />
+<MaviIcon Name="IconName.Bell" Title="Notifications" />
 ```
 
-> To browse the full icon lists, use IntelliSense on the `IconMiniType`,
-> `IconSolidType` and `IconOnlineType` enums (`Maviray.Blazor.Components.Core.Enums`).
-> Every enum value renders its icon. For icon **fonts** (LineIcons `lni …`,
-> `material-symbols:…`) used by other components' `StartIcon`/`EndIcon` string
-> parameters, pass the icon's CSS class string directly, and load that icon
-> font's stylesheet in the host page.
+> To browse the full icon list, use IntelliSense on `IconName`
+> (`Maviray.Blazor.Components.Core.Enums`); every value renders in every
+> variant. For icon **fonts** (LineIcons `lni …`, `material-symbols:…`) used by
+> other components' `StartIcon`/`EndIcon`/`Icon` string parameters, pass the
+> icon's CSS class string directly, and load that icon font's stylesheet in the
+> host page.

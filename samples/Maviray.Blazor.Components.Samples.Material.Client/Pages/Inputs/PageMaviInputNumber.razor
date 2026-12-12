@@ -1,0 +1,342 @@
+﻿@page "/PageMaviInputNumber"
+@using System.Globalization
+@inherits SamplePageBase
+
+<PageTitle>MaviInputNumber</PageTitle>
+
+<div class="p-6 max-w-7xl mx-auto">
+<!-- Page Header -->
+<div class="mb-8">
+    <h1 class="@CssManager.Combine(Tailwind.Theme.Typography.DISPLAY_MEDIUM, "mb-2")">MaviInputNumber Component</h1>
+    <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_LARGE, "text-gray-600")">
+        One number field for <code>short</code>, <code>int</code>, <code>long</code>, <code>float</code>, <code>double</code>
+        and <code>decimal</code>, and their nullable forms. The type comes from <code>@@bind-Value</code>, so the markup
+        is the same for every type. One section per type below shows the options that matter most for it.
+    </p>
+</div>
+
+<!-- Rules shared by every type -->
+<div class="mb-12 bg-gray-50 p-6 rounded-lg">
+    <h2 class="@CssManager.Combine(Tailwind.Theme.Typography.HEADLINE_SMALL, "mb-3")">Rules for every type</h2>
+    <ul class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "list-disc pl-6 space-y-1 text-gray-700")">
+        <li>Integer types (short, int, long) use a native number input with <code>Step</code> 1. A numeric <code>FormatMask</code> (N, D, G, F) shows the formatted text until the field is focused.</li>
+        <li>Fractional types (float, double, decimal) use a text input with the decimal keyboard, and honor <code>DecimalPlaces</code> and <code>AllowScientificNotation</code>.</li>
+        <li><code>Min</code>, <code>Max</code> and <code>Step</code> are <code>decimal?</code> for every type. Write fractions with the m suffix: <code>Min="0.5m"</code>. A model property's <code>[Range]</code> fills them in.</li>
+        <li>A value outside <code>Min</code>/<code>Max</code> fails validation when committed, for every type.</li>
+        <li>A non-nullable number shows <code>0</code> when its value is 0. A nullable number shows an empty field for <code>null</code>.</li>
+        <li>The value is committed when the field is left or Enter is pressed. <code>Immediate</code> also follows the typing.</li>
+    </ul>
+</div>
+
+<EditForm Model="@_model" OnValidSubmit="OnValidFormSubmit" OnInvalidSubmit="OnInvalidFormSubmit" novalidate>
+<DataAnnotationsValidator/>
+
+<!-- Section 1: short -->
+<div class="mb-12">
+    <h2 class="@CssManager.Combine(Tailwind.Theme.Typography.HEADLINE_MEDIUM, "mb-3")">1. short</h2>
+    <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-gray-600 mb-6")">
+        Small whole numbers (-32,768 to 32,767), such as ages and years.
+    </p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-3">
+            <h3 class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "mb-2")">Range from the model</h3>
+            <MaviInputNumber @bind-Value="_model.Age" Width="w-full"/>
+            <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">Bound: @_model.Age. Label, required marker and 0-150 come from the model's attributes.</p>
+            <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
+                <code class="text-xs">[Range(0, 150)] public short Age { get; set; }<br/>&lt;MaviInputNumber @@bind-Value="_model.Age" /&gt;</code>
+            </div>
+        </div>
+
+        <div class="space-y-3">
+            <h3 class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "mb-2")">Padded with a mask</h3>
+            <MaviInputNumber @bind-Value="_model.Year" FormatMask="D4" Min="1900" Max="2100" Width="w-full"/>
+            <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">Bound: @_model.Year</p>
+            <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
+                <code class="text-xs">&lt;MaviInputNumber @@bind-Value="_model.Year" FormatMask="D4" Min="1900" Max="2100" /&gt;</code>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Section 2: int -->
+<div class="mb-12">
+    <h2 class="@CssManager.Combine(Tailwind.Theme.Typography.HEADLINE_MEDIUM, "mb-3")">2. int</h2>
+    <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-gray-600 mb-6")">
+        The everyday whole number. Zero shows as 0.
+    </p>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="space-y-3">
+            <h3 class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "mb-2")">Step and range</h3>
+            <MaviInputNumber @bind-Value="_model.Quantity" Step="5" StartIcon="lni lni-calculator-1" Width="w-full"/>
+            <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">Bound: @_model.Quantity. Try 1000.</p>
+            <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
+                <code class="text-xs">&lt;MaviInputNumber @@bind-Value="_model.Quantity" Step="5" /&gt;</code>
+            </div>
+        </div>
+
+        <div class="space-y-3">
+            <h3 class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "mb-2")">Thousands separators</h3>
+            <MaviInputNumber @bind-Value="_model.StockCount" FormatMask="@InputFormatMasks.NUMBER" Width="w-full"/>
+            <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">Bound: @_model.StockCount. Focus to edit the plain number.</p>
+            <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
+                <code class="text-xs">FormatMask="@@InputFormatMasks.NUMBER"</code>
+            </div>
+        </div>
+
+        <div class="space-y-3">
+            <h3 class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "mb-2")">Zero</h3>
+            <MaviInputNumber @bind-Value="_model.Retries" HelperText="A non-nullable 0 shows 0, not an empty field." Width="w-full"/>
+            <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">Bound: @_model.Retries</p>
+            <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
+                <code class="text-xs">&lt;MaviInputNumber @@bind-Value="_model.Retries" /&gt;</code>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Section 3: int? -->
+<div class="mb-12">
+    <h2 class="@CssManager.Combine(Tailwind.Theme.Typography.HEADLINE_MEDIUM, "mb-3")">3. int? (and every other nullable)</h2>
+    <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-gray-600 mb-6")">
+        Bind a nullable property and the field can be left empty: clearing it binds <code>null</code>.
+    </p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-3">
+            <h3 class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "mb-2")">Optional value</h3>
+            <MaviInputNumber @bind-Value="_model.Rating" Min="1" Max="5" Width="w-full"/>
+            <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">Bound: @(_model.Rating?.ToString(CultureInfo.CurrentCulture) ?? "null")</p>
+            <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
+                <code class="text-xs">public int? Rating { get; set; }<br/>&lt;MaviInputNumber @@bind-Value="_model.Rating" Min="1" Max="5" /&gt;</code>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Section 4: long -->
+<div class="mb-12">
+    <h2 class="@CssManager.Combine(Tailwind.Theme.Typography.HEADLINE_MEDIUM, "mb-3")">4. long</h2>
+    <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-gray-600 mb-6")">
+        Large whole numbers, such as byte counts and identifiers.
+    </p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-3">
+            <h3 class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "mb-2")">Byte count</h3>
+            <MaviInputNumber @bind-Value="_model.FileSize" FormatMask="@InputFormatMasks.BYTES" Width="w-full"/>
+            <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">Bound: @_model.FileSize</p>
+            <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
+                <code class="text-xs">FormatMask="@@InputFormatMasks.BYTES"</code>
+            </div>
+        </div>
+
+        <div class="space-y-3">
+            <h3 class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "mb-2")">Zero-padded identifier</h3>
+            <MaviInputNumber @bind-Value="_model.OrderNumber" FormatMask="@InputFormatMasks.DECIMAL_PADDED8" Min="1" Width="w-full"/>
+            <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">Bound: @_model.OrderNumber</p>
+            <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
+                <code class="text-xs">FormatMask="@@InputFormatMasks.DECIMAL_PADDED8" Min="1"</code>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Section 5: float -->
+<div class="mb-12">
+    <h2 class="@CssManager.Combine(Tailwind.Theme.Typography.HEADLINE_MEDIUM, "mb-3")">5. float</h2>
+    <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-gray-600 mb-6")">
+        Single precision (about 7 significant digits), for graphics and sensor values.
+    </p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-3">
+            <h3 class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "mb-2")">Rounded to two decimals</h3>
+            <MaviInputNumber @bind-Value="_model.Opacity" DecimalPlaces="2" Width="w-full"/>
+            <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">Bound: @_model.Opacity.ToString(CultureInfo.CurrentCulture). The 0-1 range comes from <code>[Range(0.0, 1.0)]</code>.</p>
+            <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
+                <code class="text-xs">&lt;MaviInputNumber @@bind-Value="_model.Opacity" DecimalPlaces="2" /&gt;</code>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Section 6: double -->
+<div class="mb-12">
+    <h2 class="@CssManager.Combine(Tailwind.Theme.Typography.HEADLINE_MEDIUM, "mb-3")">6. double</h2>
+    <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-gray-600 mb-6")">
+        Double precision (about 15 significant digits), for measurements and science.
+    </p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-3">
+            <h3 class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "mb-2")">Fractional bounds</h3>
+            <MaviInputNumber @bind-Value="_model.Temperature" Min="-40.5m" Max="60.5m" DecimalPlaces="1" StartIcon="lni lni-world" Width="w-full"/>
+            <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">Bound: @_model.Temperature.ToString(CultureInfo.CurrentCulture)</p>
+            <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
+                <code class="text-xs">&lt;MaviInputNumber @@bind-Value="_model.Temperature" Min="-40.5m" Max="60.5m" DecimalPlaces="1" /&gt;</code>
+            </div>
+        </div>
+
+        <div class="space-y-3">
+            <h3 class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "mb-2")">Scientific notation</h3>
+            <MaviInputNumber @bind-Value="_model.Distance" AllowScientificNotation="true" FormatMask="E3" Width="w-full"/>
+            <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">Bound: @_model.Distance.ToString(CultureInfo.CurrentCulture). Type 2.5e4.</p>
+            <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
+                <code class="text-xs">AllowScientificNotation="true" FormatMask="E3"</code>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Section 7: double? -->
+<div class="mb-12">
+    <h2 class="@CssManager.Combine(Tailwind.Theme.Typography.HEADLINE_MEDIUM, "mb-3")">7. double?</h2>
+    <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-gray-600 mb-6")">
+        An optional measurement: empty means "not entered", which a plain double can't tell apart from 0.
+    </p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-3">
+            <h3 class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "mb-2")">Optional with a range</h3>
+            <MaviInputNumber @bind-Value="_model.Weight" Min="0.1m" Max="500" DecimalPlaces="1" Width="w-full"/>
+            <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">Bound: @(_model.Weight?.ToString(CultureInfo.CurrentCulture) ?? "null")</p>
+            <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
+                <code class="text-xs">&lt;MaviInputNumber @@bind-Value="_model.Weight" Min="0.1m" Max="500" DecimalPlaces="1" /&gt;</code>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Section 8: decimal -->
+<div class="mb-12">
+    <h2 class="@CssManager.Combine(Tailwind.Theme.Typography.HEADLINE_MEDIUM, "mb-3")">8. decimal</h2>
+    <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-gray-600 mb-6")">
+        Exact decimal fractions (28-29 significant digits) for money: 0.1 + 0.2 is exactly 0.3.
+    </p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-3">
+            <h3 class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "mb-2")">Price</h3>
+            <MaviInputNumber @bind-Value="_model.Price" FormatMask="@InputFormatMasks.UNIT_PRICE" DecimalPlaces="2" Width="w-full"/>
+            <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">Bound: @_model.Price.ToString(CultureInfo.CurrentCulture). The range comes from <code>[Range(typeof(decimal), "0", "99999.99")]</code>.</p>
+            <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
+                <code class="text-xs">FormatMask="@@InputFormatMasks.UNIT_PRICE" DecimalPlaces="2"</code>
+            </div>
+        </div>
+
+        <div class="space-y-3">
+            <h3 class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "mb-2")">Optional percentage</h3>
+            <MaviInputNumber @ref="_discountInput" @bind-Value="_model.Discount" Min="0" Max="100" DecimalPlaces="1" EndIcon="lni lni-xmark" ButtonLabel="Clear discount" OnEndIconClick="ClearDiscount" Width="w-full"/>
+            <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">Bound: @(_model.Discount?.ToString(CultureInfo.CurrentCulture) ?? "null"). Type 150: the text stays with its error until you change it or clear the field.</p>
+            <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
+                <code class="text-xs">Min="0" Max="100" EndIcon="lni lni-xmark" OnEndIconClick="ClearDiscount"<br/>// ClearDiscount: _model.Discount = null; _discountInput.ClearError();</code>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Section 9: Sizes and states -->
+<div class="mb-12">
+    <h2 class="@CssManager.Combine(Tailwind.Theme.Typography.HEADLINE_MEDIUM, "mb-3")">9. Sizes and states</h2>
+    <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-gray-600 mb-6")">
+        Every type shares the field's sizes, states, icons and colors.
+    </p>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+        <MaviInputNumber @bind-Value="_model.SmallSize" ElementSize="ElementSize.Small" Width="w-full"/>
+        <MaviInputNumber @bind-Value="_model.RegularSize" ElementSize="ElementSize.Regular" Width="w-full"/>
+        <MaviInputNumber @bind-Value="_model.LargeSize" ElementSize="ElementSize.Large" Width="w-full"/>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <MaviInputNumber @bind-Value="_model.DisabledValue" Disabled="true" Width="w-full"/>
+        <MaviInputNumber @bind-Value="_model.ReadonlyValue" Readonly="true" Width="w-full"/>
+        <MaviInputNumber @bind-Value="_model.Quantity" ThemeColorScheme="ThemeColorScheme.Success" Label="Quantity (success colors)" Width="w-full"/>
+    </div>
+</div>
+
+<!-- Section 10: Parameter reference -->
+<div class="mb-12">
+    <h2 class="@CssManager.Combine(Tailwind.Theme.Typography.HEADLINE_MEDIUM, "mb-3")">10. Number parameters</h2>
+    <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-gray-600 mb-6")">
+        The parameters below are specific to numbers. The shared field parameters (Label, HelperText, StartIcon, EndIcon,
+        ElementSize, ThemeColorScheme, Disabled, Readonly, Immediate and so on) work as on the other inputs.
+    </p>
+
+    <div class="overflow-x-auto bg-white shadow-md rounded-lg">
+        <table class="min-w-full">
+            <thead class="@CssManager.Combine(Tailwind.Theme.Colors.Background.THEME_LIGHT_FOUR_BG)">
+            <tr>
+                <th class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "px-6 py-3 text-left")">Parameter</th>
+                <th class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "px-6 py-3 text-left")">Type</th>
+                <th class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "px-6 py-3 text-left")">Default</th>
+                <th class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "px-6 py-3 text-left")">Description</th>
+            </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+            @foreach (var (name, type, defaultValue, description) in _parameters)
+            {
+                <tr>
+                    <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")"><code>@name</code></td>
+                    <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">@type</td>
+                    <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">@defaultValue</td>
+                    <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">@description</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Submit Button -->
+<div class="flex justify-start">
+    <MaviButton ThemeColorScheme="ThemeColorScheme.Primary"
+                ElementSize="ElementSize.Regular"
+                Title="Submit Form"
+                ButtonRole="ButtonRole.Submit"
+                ElementVariant="ElementVariant.Outlined"
+                TextTransform="TextTransform.Capitalize"
+                StartIcon="lni lni-checkmark">
+    </MaviButton>
+</div>
+</EditForm>
+</div>
+
+@code {
+    private readonly SampleNumberModel _model = new();
+    private MaviInputNumber<decimal?>? _discountInput;
+
+    private readonly (string Name, string Type, string Default, string Description)[] _parameters =
+    [
+        ("@bind-Value", "TValue", "—", "short, int, long, float, double or decimal, or one of them as a nullable. Any other type throws on first render."),
+        ("Min", "decimal?", "[Range] minimum", "Smallest allowed value; a smaller value fails validation when committed. Write fractions as 0.5m."),
+        ("Max", "decimal?", "[Range] maximum", "Largest allowed value; a larger value fails validation when committed."),
+        ("Step", "decimal?", "1 (integers)", "Step of the number input's arrows. Fractional types use a text input and ignore it."),
+        ("FormatMask", "string?", "null", ".NET format string shown while the field isn't focused, such as N0, D5, C2 or E3."),
+        ("ShowFormattedWhileFocused", "bool", "false", "Keep the formatted value while focused instead of the plain number."),
+        ("FormatCulture", "CultureInfo?", "CurrentCulture", "Culture for parsing and formatting. Native number inputs always use the invariant culture."),
+        ("DecimalPlaces", "int?", "null", "Fractional types: round the committed value (midpoints away from zero) and show this many decimals."),
+        ("AllowScientificNotation", "bool", "false", "Fractional types: accept input such as 1.5e3.")
+    ];
+
+    private void OnValidFormSubmit(EditContext context)
+    {
+        Logger?.LogInformation("Form validation successful.");
+    }
+
+    private void OnInvalidFormSubmit(EditContext context)
+    {
+        Logger?.LogInformation("Form validation failed.");
+    }
+
+    private void ClearDiscount(MouseClickEventArgs args)
+    {
+        Logger?.LogInformation("Clearing the discount from input {ButtonId}", args.ButtonId);
+        _model.Discount = null;
+
+        // Setting the value the field already had is no change it can see, so also drop rejected text.
+        _discountInput?.ClearError();
+    }
+
+}

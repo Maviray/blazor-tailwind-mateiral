@@ -1,30 +1,21 @@
 ﻿using Maviray.Blazor.Components.Core.Components;
-using Maviray.Blazor.Components.Core.Constants;
 using Maviray.Blazor.Components.Core.Enums;
-using Maviray.Blazor.Components.Core.EventArgs;
 using Maviray.Blazor.Components.Core.Extensions;
 using Maviray.Blazor.Components.Core.Models.Tables;
-using Maviray.Blazor.Components.Material.Components.Interop;
+using Maviray.Blazor.Components.Material.Components.Menus;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.JSInterop;
 
 namespace Maviray.Blazor.Components.Material.Components.Tables;
 
 public abstract class MaviInMemoryTableBase : MaviComponentBase, IAsyncDisposable
 {
-    private const string HANDLE_OUTSIDE_CLICK_METHOD_TITLE = "HandleOutsideClick";
-
-    private DotNetObjectReference<MaviInMemoryTableBase>? _dotNetRef;
-    private readonly OutsideClickListener _outsideClick = new();
-
     private Timer? _filterDebounceTimer;
 
     private bool _needsRender = true;
     private List<MaviTableColumn>? _visibleColumnsCache;
 
     protected TableDataCollection? Collection;
-    protected bool ContextMenuVisible;
     protected IEnumerable<MaviTableContextMenuItem>? MainMenuItems;
 
     [Parameter]
@@ -47,9 +38,6 @@ public abstract class MaviInMemoryTableBase : MaviComponentBase, IAsyncDisposabl
 
     [Parameter]
     public RenderFragment? NoDataContent { get; set; }
-
-    [Inject]
-    protected IJSRuntime? JsRuntime { get; set; }
 
     public TableRowContextMenuDisplayStyle TableRowContextMenuDisplayStyle => Parameters?.TableRowContextMenuDisplayStyle ?? TableRowContextMenuDisplayStyle.DropDown;
     public string ContextMenuId => $"context-menu-{Id}";
@@ -81,33 +69,6 @@ public abstract class MaviInMemoryTableBase : MaviComponentBase, IAsyncDisposabl
         if (EnableLifeCycleLogging)
         {
             Logger?.LogDebugLifeCycle(Id, GetType());
-        }
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        await _outsideClick.SyncAsync(() => IsAnyContextMenuOpen, SubscribeElementsAsync, UnsubscribeElementsAsync);
-
-        await base.OnAfterRenderAsync(firstRender);
-    }
-
-    private bool IsAnyContextMenuOpen =>
-        ContextMenuVisible || (Collection?.GetCurrentPageRows().Any(row => row.ContextMenuVisible) ?? false);
-
-    private async ValueTask SubscribeElementsAsync() => await SubscribeElements();
-
-    private async ValueTask UnsubscribeElementsAsync()
-    {
-        try
-        {
-            if (JsRuntime != null)
-            {
-                await JsRuntime.InvokeVoidAsync(JsInteropConstants.UN_REGISTER_OUT_OF_FOCUS_CALLBACK_LISTENER, Id);
-            }
-        }
-        catch (JSException ex)
-        {
-            Logger?.Error(ex, ex.Message);
         }
     }
 
@@ -188,20 +149,18 @@ public abstract class MaviInMemoryTableBase : MaviComponentBase, IAsyncDisposabl
         _needsRender = true;
     }
 
-    protected virtual async Task PrevPage()
+    protected virtual void GoToPage(int page)
     {
-        if (Collection is not null && Collection.CurrentPage > 1)
+        if (Collection is null)
         {
-            Collection.CurrentPage--;
-            _needsRender = true;
+            return;
         }
-    }
 
-    protected virtual async Task NextPage()
-    {
-        if (Collection is not null && Collection.CurrentPage < Collection.TotalPages)
+        var target = Math.Clamp(page, 1, Math.Max(Collection.TotalPages, 1));
+
+        if (target != Collection.CurrentPage)
         {
-            Collection.CurrentPage++;
+            Collection.CurrentPage = target;
             _needsRender = true;
         }
     }
@@ -223,22 +182,8 @@ public abstract class MaviInMemoryTableBase : MaviComponentBase, IAsyncDisposabl
         _needsRender = true;
     }
 
-    protected virtual void ToggleMainContextMenuDropDown(MouseClickEventArgs mouseEventArgs)
-    {
-        ContextMenuVisible = !ContextMenuVisible;
-        _needsRender = true;
-    }
-
-    protected virtual void ToggleRowContextMenuDropDown(MaviTableRow row, MouseClickEventArgs mouseEventArgs)
-    {
-        row.ContextMenuVisible = !row.ContextMenuVisible;
-        _needsRender = true;
-    }
-
     protected virtual async Task ContextMenuClick(MaviTableContextMenuItem? item)
     {
-        ContextMenuVisible = false;
-
         if (OnMainContextMenuClick.HasDelegate)
         {
             await OnMainContextMenuClick.InvokeAsync(item);
@@ -265,8 +210,6 @@ public abstract class MaviInMemoryTableBase : MaviComponentBase, IAsyncDisposabl
 
     protected virtual async Task RowContextMenuItemClick(MouseEventArgs args, MaviTableRow row, MaviTableRowContextMenuItem? action)
     {
-        row.ContextMenuVisible = false;
-
         if (OnRowContextMenuClick.HasDelegate)
         {
             await OnRowContextMenuClick.InvokeAsync(action);
@@ -322,60 +265,31 @@ public abstract class MaviInMemoryTableBase : MaviComponentBase, IAsyncDisposabl
         return false;
     }
 
-    #region handle outside click
+    #region context menus
 
-    protected async Task SubscribeElements()
-    {
-        try
-        {
-            _dotNetRef ??= DotNetObjectReference.Create(this);
+    // The main menu's items as its menu shows them.
+    private protected static IReadOnlyList<MenuPopupItem> ToMenuItems(IEnumerable<MaviTableContextMenuItem> items) =>
+        items.Select(item => new MenuPopupItem(item.Title ?? string.Empty) { Disabled = item.Disabled == true }).ToList();
 
-            if (JsRuntime != null)
-            {
-                await JsRuntime.InvokeVoidAsync(
-                    JsInteropConstants.REGISTER_OUT_OF_FOCUS_CALLBACK_LISTENER,
-                    Id,
-                    _dotNetRef,
-                    HANDLE_OUTSIDE_CLICK_METHOD_TITLE);
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger?.Error(ex, ex.Message);
-        }
-    }
+    // A row's actions as its menu shows them.
+    private protected static IReadOnlyList<MenuPopupItem> ToMenuItems(MaviTableRow row) =>
+        row.ContextActions.Select(action => new MenuPopupItem(action.Title) { Disabled = action.Disabled }).ToList();
 
-    [JSInvokable]
-    public void HandleOutsideClick(string clickedMenuId)
-    {
-        try
-        {
-            // Close main menu if the click was NOT inside it
-            if (clickedMenuId != ContextMenuId)
-            {
-                ContextMenuVisible = false;
-            }
+    // The main menu reports the item at that place in its list.
+    private protected Task MainMenuItemChosen(int index) => ContextMenuClick(MainMenuItems?.ElementAtOrDefault(index));
 
-            // Close all row menus that were NOT clicked
-            if (Collection != null)
-            {
-                foreach (var row in Collection.GetCurrentPageRows())
-                {
-                    if (clickedMenuId != row.ContextMenuId)
-                    {
-                        row.ContextMenuVisible = false;
-                    }
-                }
-            }
+    // A row's menu reports the action at that place in its list. A keyboard choice has no mouse, so the arguments are empty.
+    private protected Task RowMenuItemChosen(MaviTableRow row, int index) =>
+        RowContextMenuItemClick(new MouseEventArgs(), row, index < row.ContextActions.Count ? row.ContextActions[index] : null);
 
-            _needsRender = true;
-            StateHasChanged();
-        }
-        catch (Exception ex)
-        {
-            Logger?.Error(ex, ex.Message);
-        }
-    }
+    // A row's menu opens above its button on the last rows of the page, where it would run past the table's bottom
+    // edge: rows in the lower half of the page that have fewer rows below them than the menu has items.
+    private protected static bool OpensRowMenuUpward(int rowIndex, int pageRowCount, int itemCount) =>
+        rowIndex > pageRowCount / 2 && rowIndex >= pageRowCount - itemCount;
+
+    #endregion
+
+    #region dispose
 
     private bool _disposed;
 
@@ -387,15 +301,6 @@ public abstract class MaviInMemoryTableBase : MaviComponentBase, IAsyncDisposabl
             {
                 return;
             }
-
-            if (_outsideClick.IsAttached && JsRuntime != null)
-            {
-                await JsRuntime.InvokeVoidAsync(
-                    JsInteropConstants.UN_REGISTER_OUT_OF_FOCUS_CALLBACK_LISTENER,
-                    Id);
-            }
-
-            _dotNetRef?.Dispose();
 
             if (_filterDebounceTimer != null)
             {

@@ -39,27 +39,24 @@
         <div class="space-y-3">
             <h4 class="@Tailwind.Theme.Typography.TITLE_MEDIUM text-gray-700">Small</h4>
             <MaviSlider @bind-Value="smallSize"
-                        Size="ElementSize.Small"
-                        Color="ThemeColorScheme.Primary"
-                        SliderValueChanged="HandleSliderValueChange"/>
+                        ElementSize="ElementSize.Small"
+                        ThemeColorScheme="ThemeColorScheme.Primary"/>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-500">Value: @smallSize</p>
         </div>
 
         <div class="space-y-3">
             <h4 class="@Tailwind.Theme.Typography.TITLE_MEDIUM text-gray-700">Regular (Default)</h4>
             <MaviSlider @bind-Value="regularSize"
-                        Size="ElementSize.Regular"
-                        Color="ThemeColorScheme.Primary"
-                        SliderValueChanged="HandleSliderValueChange"/>
+                        ElementSize="ElementSize.Regular"
+                        ThemeColorScheme="ThemeColorScheme.Primary"/>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-500">Value: @regularSize</p>
         </div>
 
         <div class="space-y-3">
             <h4 class="@Tailwind.Theme.Typography.TITLE_MEDIUM text-gray-700">Large</h4>
             <MaviSlider @bind-Value="largeSize"
-                        Size="ElementSize.Large"
-                        Color="ThemeColorScheme.Primary"
-                        SliderValueChanged="HandleSliderValueChange"/>
+                        ElementSize="ElementSize.Large"
+                        ThemeColorScheme="ThemeColorScheme.Primary"/>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-500">Value: @largeSize</p>
         </div>
     </div>
@@ -72,72 +69,63 @@
         <div class="space-y-3">
             <h4 class="@Tailwind.Theme.Typography.TITLE_SMALL text-gray-700">Default</h4>
             <MaviSlider @bind-Value="defaultColor"
-                        Color="ThemeColorScheme.Default"
-                        SliderValueChanged="HandleSliderValueChange"/>
+                        ThemeColorScheme="ThemeColorScheme.Default"/>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-500">Value: @defaultColor</p>
         </div>
 
         <div class="space-y-3">
             <h4 class="@Tailwind.Theme.Typography.TITLE_SMALL text-gray-700">Primary</h4>
             <MaviSlider @bind-Value="primaryColor"
-                        Color="ThemeColorScheme.Primary"
-                        SliderValueChanged="HandleSliderValueChange"/>
+                        ThemeColorScheme="ThemeColorScheme.Primary"/>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-500">Value: @primaryColor</p>
         </div>
 
         <div class="space-y-3">
             <h4 class="@Tailwind.Theme.Typography.TITLE_SMALL text-gray-700">Secondary</h4>
             <MaviSlider @bind-Value="secondaryColor"
-                        Color="ThemeColorScheme.Secondary"
-                        SliderValueChanged="HandleSliderValueChange"/>
+                        ThemeColorScheme="ThemeColorScheme.Secondary"/>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-500">Value: @secondaryColor</p>
         </div>
 
         <div class="space-y-3">
             <h4 class="@Tailwind.Theme.Typography.TITLE_SMALL text-gray-700">Success</h4>
             <MaviSlider @bind-Value="successColor"
-                        Color="ThemeColorScheme.Success"
-                        SliderValueChanged="HandleSliderValueChange"/>
+                        ThemeColorScheme="ThemeColorScheme.Success"/>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-500">Value: @successColor</p>
         </div>
 
         <div class="space-y-3">
             <h4 class="@Tailwind.Theme.Typography.TITLE_SMALL text-gray-700">Alert</h4>
             <MaviSlider @bind-Value="alertColor"
-                        Color="ThemeColorScheme.Alert"
-                        SliderValueChanged="HandleSliderValueChange"/>
+                        ThemeColorScheme="ThemeColorScheme.Alert"/>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-500">Value: @alertColor</p>
         </div>
 
         <div class="space-y-3">
             <h4 class="@Tailwind.Theme.Typography.TITLE_SMALL text-gray-700">Warning</h4>
             <MaviSlider @bind-Value="warningColor"
-                        Color="ThemeColorScheme.Warning"
-                        SliderValueChanged="HandleSliderValueChange"/>
+                        ThemeColorScheme="ThemeColorScheme.Warning"/>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-500">Value: @warningColor</p>
         </div>
 
         <div class="space-y-3">
             <h4 class="@Tailwind.Theme.Typography.TITLE_SMALL text-gray-700">Info</h4>
             <MaviSlider @bind-Value="infoColor"
-                        Color="ThemeColorScheme.Info"
-                        SliderValueChanged="HandleSliderValueChange"/>
+                        ThemeColorScheme="ThemeColorScheme.Info"/>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-500">Value: @infoColor</p>
         </div>
 
         <div class="space-y-3">
             <h4 class="@Tailwind.Theme.Typography.TITLE_SMALL text-gray-700">Dark</h4>
             <MaviSlider @bind-Value="darkColor"
-                        Color="ThemeColorScheme.Dark"
-                        SliderValueChanged="HandleSliderValueChange"/>
+                        ThemeColorScheme="ThemeColorScheme.Dark"/>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-500">Value: @darkColor</p>
         </div>
 
         <div class="space-y-3">
             <h4 class="@Tailwind.Theme.Typography.TITLE_SMALL text-gray-700">Light</h4>
             <MaviSlider @bind-Value="lightColor"
-                        Color="ThemeColorScheme.Light"
-                        SliderValueChanged="HandleSliderValueChange"/>
+                        ThemeColorScheme="ThemeColorScheme.Light"/>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-500">Value: @lightColor</p>
         </div>
     </div>
@@ -153,7 +141,7 @@
                         Min="0"
                         Max="10"
                         Step="0.5"
-                        Color="ThemeColorScheme.Info"/>
+                        ThemeColorScheme="ThemeColorScheme.Info"/>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-500">Value: @customRange1</p>
             <div class="bg-gray-50 rounded p-4">
                 <code class="@Tailwind.Theme.Typography.BODY_SMALL">
@@ -168,7 +156,7 @@
                         Min="-50"
                         Max="50"
                         Step="5"
-                        Color="ThemeColorScheme.Secondary"/>
+                        ThemeColorScheme="ThemeColorScheme.Secondary"/>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-500">Value: @customRange2</p>
             <div class="bg-gray-50 rounded p-4">
                 <code class="@Tailwind.Theme.Typography.BODY_SMALL">
@@ -183,7 +171,7 @@
                         Min="100"
                         Max="1000"
                         Step="25"
-                        Color="ThemeColorScheme.Success"/>
+                        ThemeColorScheme="ThemeColorScheme.Success"/>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-500">Value: @customRange3</p>
             <div class="bg-gray-50 rounded p-4">
                 <code class="@Tailwind.Theme.Typography.BODY_SMALL">
@@ -202,7 +190,7 @@
             <h4 class="@Tailwind.Theme.Typography.TITLE_MEDIUM text-gray-700">Disabled Slider</h4>
             <MaviSlider @bind-Value="disabledValue"
                         Disabled="true"
-                        Color="ThemeColorScheme.Primary"/>
+                        ThemeColorScheme="ThemeColorScheme.Primary"/>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-500">Value: @disabledValue (cannot be changed)</p>
         </div>
 
@@ -210,7 +198,7 @@
             <h4 class="@Tailwind.Theme.Typography.TITLE_MEDIUM text-gray-700">Toggle Disabled State</h4>
             <MaviSlider @bind-Value="toggleDisabledValue"
                         Disabled="@isDisabled"
-                        Color="ThemeColorScheme.Warning"/>
+                        ThemeColorScheme="ThemeColorScheme.Warning"/>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-500 mb-2">Value: @toggleDisabledValue</p>
             <MaviButton OnClick="@(() => isDisabled = !isDisabled)"
                         ThemeColorScheme="ThemeColorScheme.Primary"
@@ -228,19 +216,19 @@
         <div class="space-y-3">
             <h4 class="@Tailwind.Theme.Typography.TITLE_MEDIUM text-gray-700">ValueChanged Event</h4>
             <MaviSlider @bind-Value="eventValue1"
-                        SliderValueChanged="HandleSliderValueChange"
-                        Color="ThemeColorScheme.Info"/>
+                        Label="Event value"
+                        ThemeColorScheme="ThemeColorScheme.Info"/>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-500">Current Value: @eventValue1</p>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-600">Last Changed: @lastValueChanged</p>
         </div>
 
         <div class="space-y-3">
-            <h4 class="@Tailwind.Theme.Typography.TITLE_MEDIUM text-gray-700">SliderValueChanged Event (with ElementId)</h4>
+            <h4 class="@Tailwind.Theme.Typography.TITLE_MEDIUM text-gray-700">ValueText (spoken value)</h4>
             <MaviSlider @bind-Value="eventValue2"
-                        SliderValueChanged="HandleSliderValueChange"
-                        Color="ThemeColorScheme.Success"/>
+                        Label="Volume"
+                        ValueText="@(v => $"{v:F0} percent")"
+                        ThemeColorScheme="ThemeColorScheme.Success"/>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-500">Current Value: @eventValue2</p>
-            <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-600">Last Event: @lastEventInfo</p>
         </div>
     </div>
 </section>
@@ -258,7 +246,7 @@
                                 Min="0"
                                 Max="100"
                                 Step="1"
-                                Color="ThemeColorScheme.Primary"/>
+                                ThemeColorScheme="ThemeColorScheme.Primary"/>
                 </div>
                 <span class="@Tailwind.Theme.Typography.BODY_MEDIUM">🔊</span>
             </div>
@@ -271,7 +259,7 @@
                         Min="16"
                         Max="30"
                         Step="0.5"
-                        Color="@GetTemperatureColor()"/>
+                        ThemeColorScheme="@GetTemperatureColor()"/>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-500">Temperature: @temperature°C</p>
         </div>
 
@@ -281,7 +269,7 @@
                         Min="0"
                         Max="100"
                         Step="5"
-                        Color="ThemeColorScheme.Warning"/>
+                        ThemeColorScheme="ThemeColorScheme.Warning"/>
             <div class="h-20 rounded-lg transition-all duration-300"
                  style="background-color: rgba(255, 193, 7, @(brightness / 100.0))">
             </div>
@@ -294,7 +282,7 @@
                         Min="0"
                         Max="1000"
                         Step="10"
-                        Color="ThemeColorScheme.Success"/>
+                        ThemeColorScheme="ThemeColorScheme.Success"/>
             <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-500">Price: $@price.ToString("N2")</p>
         </div>
     </div>
@@ -349,13 +337,13 @@
                 <td class="@Tailwind.Theme.Typography.BODY_SMALL px-6 py-4 text-gray-700">Increment/decrement step size for the slider</td>
             </tr>
             <tr class="hover:bg-gray-50">
-                <td class="@Tailwind.Theme.Typography.BODY_MEDIUM px-6 py-4 font-mono text-purple-600">Size</td>
+                <td class="@Tailwind.Theme.Typography.BODY_MEDIUM px-6 py-4 font-mono text-purple-600">ElementSize</td>
                 <td class="@Tailwind.Theme.Typography.BODY_SMALL px-6 py-4 text-gray-600">ElementSize</td>
                 <td class="@Tailwind.Theme.Typography.BODY_SMALL px-6 py-4 text-gray-500">Regular</td>
                 <td class="@Tailwind.Theme.Typography.BODY_SMALL px-6 py-4 text-gray-700">Size variant: Small, Regular, or Large</td>
             </tr>
             <tr class="hover:bg-gray-50">
-                <td class="@Tailwind.Theme.Typography.BODY_MEDIUM px-6 py-4 font-mono text-purple-600">Color</td>
+                <td class="@Tailwind.Theme.Typography.BODY_MEDIUM px-6 py-4 font-mono text-purple-600">ThemeColorScheme</td>
                 <td class="@Tailwind.Theme.Typography.BODY_SMALL px-6 py-4 text-gray-600">ThemeColorScheme</td>
                 <td class="@Tailwind.Theme.Typography.BODY_SMALL px-6 py-4 text-gray-500">Primary</td>
                 <td class="@Tailwind.Theme.Typography.BODY_SMALL px-6 py-4 text-gray-700">Color scheme: Default, Primary, Secondary, Success, Alert, Warning, Info, Dark, Light</td>
@@ -373,10 +361,10 @@
                 <td class="@Tailwind.Theme.Typography.BODY_SMALL px-6 py-4 text-gray-700">Event callback fired when the slider value changes (returns the new value)</td>
             </tr>
             <tr class="hover:bg-gray-50">
-                <td class="@Tailwind.Theme.Typography.BODY_MEDIUM px-6 py-4 font-mono text-purple-600">SliderValueChanged</td>
-                <td class="@Tailwind.Theme.Typography.BODY_SMALL px-6 py-4 text-gray-600">EventCallback&lt;ValueChangedCallbackParameters&lt;double&gt;&gt;</td>
+                <td class="@Tailwind.Theme.Typography.BODY_MEDIUM px-6 py-4 font-mono text-purple-600">Label</td>
+                <td class="@Tailwind.Theme.Typography.BODY_SMALL px-6 py-4 text-gray-600">string?</td>
                 <td class="@Tailwind.Theme.Typography.BODY_SMALL px-6 py-4 text-gray-500">-</td>
-                <td class="@Tailwind.Theme.Typography.BODY_SMALL px-6 py-4 text-gray-700">Enhanced event callback with ElementId and Value properties</td>
+                <td class="@Tailwind.Theme.Typography.BODY_SMALL px-6 py-4 text-gray-700">Accessible name, rendered as a label for the range input</td>
             </tr>
             <tr class="hover:bg-gray-50">
                 <td class="@Tailwind.Theme.Typography.BODY_MEDIUM px-6 py-4 font-mono text-purple-600">Title</td>
@@ -427,30 +415,25 @@
             Min="16"
             Max="30"
             Step="0.5"
-            Color="ThemeColorScheme.Warning"
-            Size="ElementSize.Large"
+            ThemeColorScheme="ThemeColorScheme.Warning"
+            ElementSize="ElementSize.Large"
             ValueChanged="OnTemperatureChanged" /&gt;</code></pre>
         </div>
     </div>
 
     <div class="bg-white rounded-lg shadow-md p-6 space-y-4">
-        <h3 class="@Tailwind.Theme.Typography.TITLE_LARGE text-gray-800">With SliderValueChanged Event</h3>
+        <h3 class="@Tailwind.Theme.Typography.TITLE_LARGE text-gray-800">With Label and ValueText</h3>
         <div class="bg-gray-900 rounded-lg p-4 overflow-x-auto">
             <pre class="text-gray-100 @Tailwind.Theme.Typography.BODY_SMALL"><code>@@code {
     private double volume = 75;
-    
-    private Task HandleVolumeChange(ValueChangedCallbackParameters&lt;double&gt; args)
-    {
-        Logger?.LogInformation("Slider {Id} changed to {Value}", args.ElementId, args.Value);
-        return Task.CompletedTask;
-    }
 }
 
 &lt;MaviSlider @@bind-Value="volume"
+            Label="Volume"
+            ValueText="@@(v => $&quot;{v:F0} percent&quot;)"
             Min="0"
             Max="100"
-            Color="ThemeColorScheme.Info"
-            SliderValueChanged="HandleVolumeChange" /&gt;</code></pre>
+            ThemeColorScheme="ThemeColorScheme.Info" /&gt;</code></pre>
         </div>
     </div>
 </section>
@@ -520,21 +503,12 @@
     private double eventValue1 = 50;
     private double eventValue2 = 50;
     private readonly string lastValueChanged = "Not changed yet";
-    private string lastEventInfo = "No event fired yet";
 
     // Real-world examples
     private double volume = 75;
     private double temperature = 22;
     private double brightness = 80;
     private double price = 500;
-
-    private Task HandleSliderValueChange(ValueChangedCallbackParameters<double> args)
-    {
-        Logger?.LogInformation("Slider: {SliderId} Value: {Value}", args.ElementId, args.Value);
-        lastEventInfo = $"ElementId: {args.ElementId}, Value: {args.Value:F2}";
-        StateHasChanged();
-        return Task.CompletedTask;
-    }
 
     private ThemeColorScheme GetTemperatureColor()
     {

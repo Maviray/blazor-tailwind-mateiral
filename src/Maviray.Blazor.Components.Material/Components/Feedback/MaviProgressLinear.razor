@@ -1,0 +1,53 @@
+﻿@using System.Globalization
+@using Maviray.Blazor.Components.Material.Constants
+@inherits MaviComponentBase
+
+<div id="@Id" role="progressbar" aria-label="@Label" title="@Title"
+     aria-valuemin="@(Value.HasValue ? "0" : null)"
+     aria-valuemax="@(Value.HasValue ? "100" : null)"
+     aria-valuenow="@(Value.HasValue ? Percent.ToString("0.##", CultureInfo.InvariantCulture) : null)"
+     class="@RootClass" style="@Style">
+    @if (Value.HasValue)
+    {
+        <div aria-hidden="true" class="@BarClass" style="width: @(Percent.ToString("0.##", CultureInfo.InvariantCulture))%"></div>
+    }
+    else
+    {
+        <div aria-hidden="true" data-mavi-motion="essential"
+             class="@BarClass w-2/5 animate-[mavi-progress-slide_1.5s_ease-in-out_infinite] motion-reduce:[animation-duration:4s]"></div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public ElementSize ElementSize { get; set; } = ElementSize.Regular;
+
+    [Parameter]
+    public ThemeColorScheme ThemeColorScheme { get; set; } = ThemeColorScheme.Primary;
+
+    /// <summary>The accessible name of the progress indicator.</summary>
+    [Parameter]
+    public string Label { get; set; } = "Loading";
+
+    /// <summary>Progress from 0 to 100. Leave it unset for an indeterminate indicator.</summary>
+    [Parameter]
+    public double? Value { get; set; }
+
+    private double Percent => Math.Clamp(Value ?? 0, 0, 100);
+
+    private string RootClass
+    {
+        get
+        {
+            var height = ElementSize switch
+            {
+                ElementSize.Small => "h-1",
+                ElementSize.Large => "h-2",
+                _ => "h-1.5"
+            };
+            return $"relative block w-full overflow-hidden rounded-full {height} {Tailwind.Theme.Colors.Background.THEME_DEFAULT_THREE_BG} {Class}".Trim();
+        }
+    }
+
+    private string BarClass => $"absolute inset-y-0 left-0 rounded-full {ThemeRoleClasses.For(ThemeColorScheme).TextBg}";
+}

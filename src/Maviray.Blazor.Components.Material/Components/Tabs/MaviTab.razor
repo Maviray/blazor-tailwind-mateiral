@@ -2,7 +2,13 @@
 @using Maviray.Blazor.Components.Material.Constants
 @implements IDisposable
 
-<button id="@Id"
+<button @ref="_button"
+        id="@DomId"
+        type="button"
+        role="tab"
+        aria-selected="@(Selected ? "true" : "false")"
+        aria-controls="@Context?.PanelId(Id)"
+        tabindex="@(_inTabOrder ? 0 : -1)"
         class="@GetButtonCss()"
         title="@Title"
         style="@Style"
@@ -35,8 +41,19 @@
     [CascadingParameter]
     internal MaviTabContext? Context { get; set; }
 
+    private ElementReference _button;
+
     private bool Selected =>
         EqualityComparer<string?>.Default.Equals(Id, Context?.SelectedTabId);
+
+    // A tab outside any nav bar has no neighbors to arrow to, so it stays in the tab order.
+    private bool InTabOrder => Context is null || Context.IsInTabOrder(this);
+
+    private bool _inTabOrder;
+
+    private string? DomId => Context?.TabDomId(Id) ?? Id;
+
+    internal ElementReference ButtonReference => _button;
 
     protected override void OnInitialized()
     {
@@ -44,11 +61,17 @@
 
         // Subscribe once: OnParametersSet runs on every parent re-render.
         if (Context is not null)
+        {
+            Context.Register(this);
             Context.OnTabClicked += HandleTabClicked;
+            Context.TabsRendered += HandleTabsRendered;
+        }
     }
 
     protected override void OnParametersSet()
     {
+        _inTabOrder = InTabOrder;
+
         if (EnableLifeCycleLogging)
         {
             Logger?.LogDebugLifeCycle(Id, GetType());
@@ -69,12 +92,29 @@
 
     private void HandleTabClicked(object? sender, TabClickEventArgs? args)
     {
+        _inTabOrder = InTabOrder;
         InvokeAsync(StateHasChanged);
 
         if (EnableLifeCycleLogging)
         {
             Logger?.LogDebugLifeCycle(Id, GetType());
         }
+    }
+
+    // The tabs rendered one after the other, so each knew only the tabs before it. Now they all know each other, and a
+    // tab whose place in the tab order differs renders again.
+    private void HandleTabsRendered() => RefreshTabOrder();
+
+    // What the render shows is kept in a field, set here and when the selection changes, never while rendering.
+    private void RefreshTabOrder()
+    {
+        var inTabOrder = InTabOrder;
+
+        if (inTabOrder == _inTabOrder)
+            return;
+
+        _inTabOrder = inTabOrder;
+        InvokeAsync(StateHasChanged);
     }
 
     private string GetButtonCss()
@@ -86,9 +126,6 @@
             inline-flex items-center justify-center
             select-none
             transition-colors
-            focus-visible:outline-none
-            focus-visible:ring-2
-            focus-visible:ring-offset-2
         ";
 
         // ---- Size (from context, fallback Regular) ----
@@ -121,54 +158,9 @@
         // ---- Theme (from context, fallback Default) ----
         var theme = Context?.ThemeColorScheme ?? ThemeColorScheme.Default;
 
-        // Selected (indicator + text) uses the "eight" shade as base accent.
-        var accentText = theme switch
-        {
-            ThemeColorScheme.Primary => "text-[color:var(--theme-primary-eight)]",
-            ThemeColorScheme.Secondary => "text-[color:var(--theme-secondary-eight)]",
-            ThemeColorScheme.Success => "text-[color:var(--theme-success-eight)]",
-            ThemeColorScheme.Alert => "text-[color:var(--theme-alert-eight)]",
-            ThemeColorScheme.Warning => "text-[color:var(--theme-warning-nine)]",
-            ThemeColorScheme.Info => "text-[color:var(--theme-info-eight)]",
-            ThemeColorScheme.Dark => "text-[color:var(--theme-dark-eight)]",
-            ThemeColorScheme.Light => "text-[color:var(--theme-light-ten)]",
-            _ => "text-[color:var(--theme-default-ten)]"
-        };
+        var set = ThemeRoleClasses.For(theme);
 
-        var accentBgHover = theme switch
-        {
-            ThemeColorScheme.Primary => "hover:bg-[color:var(--theme-primary-one)]",
-            ThemeColorScheme.Secondary => "hover:bg-[color:var(--theme-secondary-one)]",
-            ThemeColorScheme.Success => "hover:bg-[color:var(--theme-success-one)]",
-            ThemeColorScheme.Alert => "hover:bg-[color:var(--theme-alert-one)]",
-            ThemeColorScheme.Warning => "hover:bg-[color:var(--theme-warning-one)]",
-            ThemeColorScheme.Info => "hover:bg-[color:var(--theme-info-one)]",
-            ThemeColorScheme.Dark => "hover:bg-[color:var(--theme-dark-one)]",
-            ThemeColorScheme.Light => "hover:bg-[color:var(--theme-light-two)]",
-            _ => "hover:bg-[color:var(--theme-default-two)]"
-        };
-
-        var accentRing = theme switch
-        {
-            ThemeColorScheme.Primary => "focus-visible:ring-[color:var(--theme-primary-four)]",
-            ThemeColorScheme.Secondary => "focus-visible:ring-[color:var(--theme-secondary-four)]",
-            ThemeColorScheme.Success => "focus-visible:ring-[color:var(--theme-success-four)]",
-            ThemeColorScheme.Alert => "focus-visible:ring-[color:var(--theme-alert-four)]",
-            ThemeColorScheme.Warning => "focus-visible:ring-[color:var(--theme-warning-four)]",
-            ThemeColorScheme.Info => "focus-visible:ring-[color:var(--theme-info-four)]",
-            ThemeColorScheme.Dark => "focus-visible:ring-[color:var(--theme-dark-six)]",
-            ThemeColorScheme.Light => "focus-visible:ring-[color:var(--theme-light-six)]",
-            _ => "focus-visible:ring-[color:var(--theme-default-six)]"
-        };
-
-        var ringOffset = theme switch
-        {
-            ThemeColorScheme.Dark => "focus-visible:ring-offset-[color:var(--theme-dark-one)]",
-            ThemeColorScheme.Light => "focus-visible:ring-offset-[color:var(--theme-light-one)]",
-            _ => "focus-visible:ring-offset-[color:var(--theme-default-one)]"
-        };
-
-        // Non-selected text
+        // Non-selected text stays neutral.
         var idleText = theme switch
         {
             ThemeColorScheme.Dark => "text-[color:var(--theme-dark-eight)]",
@@ -176,40 +168,18 @@
             _ => "text-[color:var(--theme-default-eight)]"
         };
 
-        // Indicator (underline) color follows accent
-        var indicator = theme switch
-        {
-            ThemeColorScheme.Primary => "after:bg-[color:var(--theme-primary-eight)]",
-            ThemeColorScheme.Secondary => "after:bg-[color:var(--theme-secondary-eight)]",
-            ThemeColorScheme.Success => "after:bg-[color:var(--theme-success-eight)]",
-            ThemeColorScheme.Alert => "after:bg-[color:var(--theme-alert-eight)]",
-            ThemeColorScheme.Warning => "after:bg-[color:var(--theme-warning-nine)]",
-            ThemeColorScheme.Info => "after:bg-[color:var(--theme-info-eight)]",
-            ThemeColorScheme.Dark => "after:bg-[color:var(--theme-dark-eight)]",
-            ThemeColorScheme.Light => "after:bg-[color:var(--theme-light-ten)]",
-            _ => "after:bg-[color:var(--theme-default-ten)]"
-        };
-
         // ---- State ----
+        // Selected: role text color and a 2px role-colored indicator along the bottom edge.
         var stateCss = Selected
-            ? $@"
-        {accentText}
-                after:content-['']
-                after:absolute after:left-0 after:right-0 after:bottom-0
-                after:h-[2px]
-        {indicator}
-            "
-            : $@"
-        {idleText}
-        {accentBgHover}
-            ";
+            ? $"{set.Text} border-b-2 {set.Border}"
+            : $"{idleText} border-b-2 border-transparent {set.TonalHover}";
 
         // ---- Disabled ----
         var disabledCss = Disabled
             ? "opacity-50 pointer-events-none"
             : string.Empty;
 
-        return $"{baseCss} {accentRing} {ringOffset} {dimensions} {fontSize} {stateCss} {disabledCss}";
+        return $"{baseCss} {dimensions} {fontSize} {stateCss} {disabledCss}";
     }
 
     private string GetIconSizeCss()
@@ -321,7 +291,11 @@
         _disposed = true;
 
         if (Context is not null)
+        {
             Context.OnTabClicked -= HandleTabClicked;
+            Context.TabsRendered -= HandleTabsRendered;
+            Context.Unregister(this);
+        }
 
         if (EnableLifeCycleLogging)
         {

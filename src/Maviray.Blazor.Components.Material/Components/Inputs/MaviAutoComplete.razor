@@ -1,155 +1,136 @@
 ﻿@typeparam TItem
-@using System.ComponentModel.DataAnnotations
 @using System.Diagnostics.CodeAnalysis
 @using System.Reflection
 @using Maviray.Blazor.Components.Core.Constants
 @using Microsoft.Extensions.Logging
+@using Microsoft.Extensions.DependencyInjection
+@using Maviray.Blazor.Components.Material.Constants
 @inherits MaviMaterialInputBase<TItem>
+@inject IJSRuntime JsRuntime
+@inject IServiceProvider Services
 
 <div class="@Width relative">
-    <!-- Floating Label Input Container -->
-    <div class="@GetContainerClass()" style="@FieldThemeStyle" @ref="_inputContainerRef">
-        <!-- Input Field -->
-        <input value="@GetDisplayText()"
-               placeholder=" "
-               @oninput="HandleInput"
-               @onchange="HandleChange"
-               @onkeydown="HandleKeyDown"
-               type="text"
-               id="@Id"
-               maxlength="@MaxLength"
-               disabled="@Disabled"
-               readonly="@Readonly"
-               autocomplete="off"
-               class="@BuildInputClass()"
-               style="@Style"
-               title="@GetTitle()"
-               aria-describedby="@GetAriaDescribedByString()"
-               aria-invalid="@GetAreaInvalidValue()"
-               aria-label="@Label"
-               aria-required="@Required.ToString().ToLowerInvariant()"
-               aria-expanded="@_isDropdownOpen.ToString().ToLowerInvariant()"
-               aria-autocomplete="list"
-               aria-controls="@($"{Id}-listbox")"
-               data-val="@(!Disabled && !Readonly ? "true" : "false")"
-               @onblur="OnBlur"
-               @attributes="AdditionalAttributes"/>
-
-        <!-- Floating Label -->
-        @if (!string.IsNullOrEmpty(Label))
-        {
-            <label for="@Id"
-                   class="@BuildLabelClass()"
-                   title="@Title">
-                @Label
-                @if (Required && !Disabled && !Readonly)
-                {
-                    <span class="@BuildRequiredAsteriskClass()">*</span>
-                }
-            </label>
-        }
-
-        <!-- Start Icon -->
-        @if (!string.IsNullOrEmpty(StartIcon))
-        {
-            <div class="@GetStartIconClass()">
-                <i class="@StartIcon text-xl"></i>
-            </div>
-        }
-
-        <!-- End Icon (Search/Clear) or Loading Spinner -->
-        @if (!string.IsNullOrEmpty(EndIcon))
-        {
-            @if (_isEndIconLoading)
+    <MaviFieldShell Field="this">
+        <ChildContent>
+            <!-- The editable combobox with list autocomplete: focus stays in the input, which points at the active option -->
+            <input @ref="_inputRef"
+                   value="@GetDisplayText()"
+                   placeholder=" "
+                   @oninput="HandleInput"
+                   @onchange="HandleChange"
+                   @onkeydown="HandleKeyDown"
+                   type="text"
+                   id="@Id"
+                   maxlength="@EffectiveMaxLength"
+                   disabled="@Disabled"
+                   readonly="@Readonly"
+                   autocomplete="off"
+                   role="combobox"
+                   class="@BuildInputClass()"
+                   style="@Style"
+                   title="@GetTitle()"
+                   aria-describedby="@FieldDescribedBy"
+                   aria-invalid="@GetAreaInvalidValue()"
+                   aria-labelledby="@LabelledBy"
+                   aria-required="@EffectiveRequired.ToString().ToLowerInvariant()"
+                   aria-expanded="@_isDropdownOpen.ToString().ToLowerInvariant()"
+                   aria-autocomplete="list"
+                   aria-controls="@ListboxId"
+                   aria-activedescendant="@ActiveDescendant"
+                   data-val="@(!Disabled && !Readonly ? "true" : "false")"
+                   @onfocus="OnInputFocusAsync"
+                   @onblur="OnBlur"
+                   @attributes="AdditionalAttributes"/>
+        </ChildContent>
+        <EndIconContent>
+            <!-- A clear icon while there is text to clear, otherwise the app's end icon or the search icon -->
+            @if (IsClearIconShown)
             {
-                <!-- Loading Spinner -->
-                <div class="@GetEndIconLoadingClass()"
-                     aria-label="Loading"
-                     role="status">
-                    <div class="animate-spin rounded-full border-2 border-solid border-current border-r-transparent"
-                         style="@GetLoadingSpinnerSize()">
-                    </div>
-                </div>
+                <MaviIcon Name="IconName.XMark" Size="IconSize.Small"/>
+            }
+            else if (!string.IsNullOrEmpty(EffectiveEndIcon))
+            {
+                <i class="@EffectiveEndIcon text-xl"></i>
             }
             else
             {
-                <!-- End Icon Button -->
-                <button type="button"
-                        class="@GetEndIconClass()"
-                        @onclick="HandleEndIconClick"
-                        disabled="@(Disabled || EndIconDisabled)"
-                        title="@ButtonLabel"
-                        aria-label="@ButtonLabel"
-                        tabindex="-1">
-                    <i class="@GetCurrentEndIcon() text-xl"></i>
-                </button>
+                <MaviIcon Name="IconName.MagnifyingGlass" Size="IconSize.Small"/>
             }
-        }
-
-        <!-- Fieldset for Outlined Border -->
-        <fieldset aria-hidden="true" class="@BuildFieldsetClass()">
-            <legend class="@BuildLegendClass()">
-                <span class="@(string.IsNullOrEmpty(Label) || Disabled || Readonly ? "" : "px-2")">@Label@(Required && !Disabled && !Readonly ? " *" : "")</span>
-            </legend>
-        </fieldset>
-    </div>
-
-    <!-- Dropdown List -->
-    @if (_isDropdownOpen && _options != null && _options.Any())
-    {
-        <div class="@GetDropdownClass()"
-             id="@($"{Id}-listbox")"
-             role="listbox"
-             aria-label="@($"{Label} options")"
-             @onmousedown:preventDefault>
-            @foreach (var (option, index) in _options.Select((o, i) => (o, i)))
+        </EndIconContent>
+        <PopupContent>
+            <!-- The listbox. Pressing an option keeps focus on the input. -->
+            @if (_isDropdownOpen && _options != null && !Disabled && !Readonly)
             {
-                <div class="@GetOptionClass(index)"
-                     role="option"
-                     aria-selected="@(index == _highlightedIndex).ToString().ToLowerInvariant()"
-                     @onclick="() => SelectOption(option)"
-                     @onmouseenter="() => _highlightedIndex = index">
-                    @if (ItemTemplate != null)
-                    {
-                        @ItemTemplate(option)
-                    }
-                    else
-                    {
-                        <span>@GetItemText(option)</span>
-                    }
+                <div class="@GetDropdownClass()"
+                     id="@ListboxId"
+                     role="listbox"
+                     aria-labelledby="@LabelledBy"
+                     @onmousedown:preventDefault>
+                    <div class="@GetOptionsContainerClass()">
+                        @if (_options.Count == 0)
+                        {
+                            <!-- Not an option: there is nothing to select -->
+                            <div class="@_emptyTextClass">@EmptyText</div>
+                        }
+
+                        @for (var i = 0; i < _options.Count; i++)
+                        {
+                            var index = i;
+                            var option = _options[index];
+
+                            @* A hover can arrive after Reset dropped the options: Blazor Server keeps a removed option's
+                               handlers until the browser acknowledges the render. *@
+                            <div id="@OptionId(index)"
+                                 class="@(index == Navigator.ActiveIndex ? _activeOptionClass : _optionClass)"
+                                 role="option"
+                                 aria-selected="@(index == Navigator.ActiveIndex ? "true" : "false")"
+                                 @onclick="() => SelectOption(option)"
+                                 @onmouseenter="() => Navigator.Reset(_options?.Count ?? 0, index)">
+                                @if (ItemTemplate != null)
+                                {
+                                    @ItemTemplate(option)
+                                }
+                                else
+                                {
+                                    <span>@GetItemText(option)</span>
+                                }
+                            </div>
+                        }
+                    </div>
                 </div>
             }
-        </div>
-    }
+        </PopupContent>
+    </MaviFieldShell>
 
-    <!-- No Results Message -->
-    @if (_isDropdownOpen && _options != null && !_options.Any() && !string.IsNullOrWhiteSpace(_searchText))
-    {
-        <div class="@GetDropdownClass()">
-            <div class="px-4 py-3 text-sm text-(--theme-default-seven)">
-                @NoResultsText
-            </div>
-        </div>
-    }
-
-    <!-- Helper Text -->
-    @if (DisplayHelperText && !string.IsNullOrEmpty(HelperText))
-    {
-        <div class="mt-1.5 px-3.5 text-xs leading-tight text-black/60" id="@($"{Id}-helper")">
-            @HelperText
-        </div>
-    }
+    <!-- Announces the number of results after each search; it is always in the page so the change is read -->
+    <div role="status" aria-live="polite" class="sr-only">@_status</div>
 </div>
 
 @code {
-    private ElementReference _inputContainerRef;
     private List<TItem>? _options;
     private bool _isDropdownOpen;
-    private int _highlightedIndex = -1;
+    private ElementReference _inputRef;
+    private ListboxNavigator? _navigator;
+    private TimeProvider? _timeProvider;
+    private ComboboxScript? _script;
+    private bool _inputKeysAttached;
+    private ThemeRoleClassSet _roleClasses = ThemeRoleClasses.For(ThemeColorScheme.Primary);
+    private string _optionClass = string.Empty;
+    private string _activeOptionClass = string.Empty;
+    private string _emptyTextClass = string.Empty;
+
+    // What the status region says about the last completed search; empty until one completes.
+    private string _status = string.Empty;
+
+    // Set by the keys that move the active option, so the next render scrolls it into view. Hovering doesn't scroll.
+    private bool _scrollActiveOption;
     private string? _searchText;
     private TItem? _selectedItem;
     private bool _isEndIconLoading;
     private CancellationTokenSource? _debounceTokenSource;
+
+    // Inferred from the model's attributes. The parameter always wins, and the component never writes it.
+    private int? _inferredMaxLength;
 
     #region AutoComplete-Specific Parameters
 
@@ -192,11 +173,10 @@
     public int MinSearchLength { get; set; } = 1;
 
     /// <summary>
-    ///     Text to display when no results are found.
-    ///     Default is "No results found".
+    ///     The text the open list shows when a search finds nothing. It can't be selected. Default is "No results".
     /// </summary>
     [Parameter]
-    public string NoResultsText { get; set; } = "No results found";
+    public string EmptyText { get; set; } = "No results";
 
     /// <summary>
     ///     Debounce delay in milliseconds for search.
@@ -238,17 +218,6 @@
         }
 
         base.OnInitialized();
-
-        // Set default end icon if not specified
-        if (string.IsNullOrEmpty(EndIcon))
-        {
-            EndIcon = "material-symbols:search";
-        }
-
-        if (string.IsNullOrEmpty(ButtonLabel))
-        {
-            ButtonLabel = "Search";
-        }
     }
 
     protected override void OnParametersSet()
@@ -259,6 +228,15 @@
         }
 
         base.OnParametersSet();
+        _roleClasses = ThemeRoleClasses.For(ThemeColorScheme);
+        BuildOptionClasses();
+
+        if (Disabled || Readonly)
+        {
+            // A disabled or read-only field has no list, so a search still running must not open one.
+            CancelPendingSearch();
+            _isDropdownOpen = false;
+        }
 
         // Initialize search text from current value if available
         if (CurrentValue != null && string.IsNullOrEmpty(_searchText))
@@ -276,11 +254,32 @@
         }
 
         await base.OnAfterRenderAsync(firstRender);
+
+        await ScrollActiveOptionAsync();
     }
+
+    // The list scrolls inside its popup, so a small script brings the active option into view. The script only
+    // improves the keys, so a failure is logged and the combobox keeps working; the next key tries again.
+    private async Task ScrollActiveOptionAsync()
+    {
+        if (!_scrollActiveOption || !_isDropdownOpen || Navigator.ActiveIndex < 0)
+            return;
+
+        _scrollActiveOption = false;
+        await Script.TryRunAsync(module => module.InvokeVoidAsync("scrollActiveOption", _inputRef));
+    }
+
+    private ComboboxScript Script => _script ??= new(JsRuntime, LogScriptFailure);
+
+    private void LogScriptFailure(JSException ex) =>
+        Logger?.LogWarning(ex, "The script of autocomplete {Id} failed to load", Id);
 
     #endregion
 
     #region Overrides
+
+    // The open list keeps the active look, for the moment the field has lost focus but the list has not closed.
+    protected override bool ShowActiveState => _isDropdownOpen;
 
     protected override bool HasValue => _selectedItem != null || !string.IsNullOrWhiteSpace(_searchText);
 
@@ -319,66 +318,95 @@
 
     protected override async Task HandleEndIconClick(MouseEventArgs args)
     {
-        if (HasValue && !string.IsNullOrWhiteSpace(_searchText))
+        if (IsClearIconShown)
         {
-            // Clear functionality
-            Reset();
-
-            if (OnReSet.HasDelegate)
-            {
-                await OnReSet.InvokeAsync();
-            }
-        }
-        else if (!string.IsNullOrWhiteSpace(_searchText))
-        {
-            // Search functionality - trigger immediate search
-            await PerformSearch(true);
+            await ClearAsync();
         }
 
         await base.HandleEndIconClick(args);
     }
 
+    // Once per field, on its first focus: Enter on a highlighted option would also submit an enclosing form, and
+    // Escape on an open list would reach an enclosing dialog, so a small script cancels just those two keys. The
+    // field works without it, so a failure is logged and the next focus tries again.
+    private async Task OnInputFocusAsync()
+    {
+        if (Disabled || _inputKeysAttached)
+            return;
+
+        _inputKeysAttached = true;
+        _inputKeysAttached = await Script.TryRunAsync(module => module.InvokeVoidAsync("initializeAutocompleteInput", _inputRef));
+    }
+
     protected async Task OnBlur(FocusEventArgs e)
     {
+        // Focus has left, so a search still waiting must not open the list behind it.
+        CancelPendingSearch();
+
         // Delay to allow click on dropdown to register
         await Task.Delay(200);
         CloseDropdown();
     }
 
-    protected override void InferTypeSpecificAttributes(PropertyInfo propertyInfo)
-    {
-        // Infer MaxLength if still at default value
-        if (MaxLength != FormatConstants.DEFAULT_MAX_STRING_INPUT_LIMIT) return;
-
-        var maxLengthAttr = propertyInfo.GetCustomAttribute<MaxLengthAttribute>();
-        var stringLengthAttr = propertyInfo.GetCustomAttribute<StringLengthAttribute>();
-
-        var inferredMaxLength = maxLengthAttr?.Length ?? stringLengthAttr?.MaximumLength;
-
-        if (inferredMaxLength.HasValue)
-        {
-            MaxLength = inferredMaxLength.Value;
-        }
-    }
+    // Used while MaxLength keeps its default.
+    protected override void InferTypeSpecificAttributes(PropertyInfo propertyInfo) =>
+        _inferredMaxLength = InferMaxLength(propertyInfo);
 
     #endregion
 
     #region AutoComplete-Specific Methods
 
+    // The keys of the APG editable combobox with list autocomplete. Typing stays in the input, and Home and End
+    // stay with its caret. A disabled or read-only field ignores them.
     private async Task HandleKeyDown(KeyboardEventArgs e)
     {
         if (Disabled || Readonly)
             return;
 
+        if (!_isDropdownOpen)
+        {
+            await HandleClosedKeyDown(e);
+            return;
+        }
+
         switch (e.Key)
         {
             case "Enter":
-                if (_isDropdownOpen && _highlightedIndex >= 0 && _options != null && _highlightedIndex < _options.Count)
+                if (Navigator.ActiveIndex >= 0 && _options != null && Navigator.ActiveIndex < _options.Count)
                 {
-                    // Select the highlighted option
-                    await SelectOption(_options[_highlightedIndex]);
+                    await SelectOption(_options[Navigator.ActiveIndex]);
                 }
-                else if (!_isDropdownOpen && !string.IsNullOrWhiteSpace(_searchText))
+
+                break;
+
+            case "ArrowDown":
+                Navigator.MoveNext();
+                _scrollActiveOption = true;
+                break;
+
+            case "ArrowUp":
+                Navigator.MovePrevious();
+                _scrollActiveOption = true;
+                break;
+
+            case "Escape":
+            case "Tab":
+                CloseDropdown();
+                break;
+        }
+    }
+
+    private async Task HandleClosedKeyDown(KeyboardEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case "ArrowDown" or "ArrowUp" when _options is { Count: > 0 }:
+                // Alt+Down opens the list without activating an option.
+                OpenList(e.AltKey && e.Key == "ArrowDown" ? -1 : e.Key == "ArrowDown" ? 0 : _options.Count - 1);
+                break;
+
+            case "Enter":
+                if (!string.IsNullOrWhiteSpace(_searchText))
                 {
                     // Trigger immediate search when Enter is pressed
                     await PerformSearch(true);
@@ -386,49 +414,59 @@
 
                 break;
 
-            case "ArrowDown":
-                if (_isDropdownOpen && _options != null && _options.Any())
-                {
-                    // Navigate down in the list
-                    _highlightedIndex = Math.Min(_highlightedIndex + 1, _options.Count - 1);
-                    StateHasChanged();
-                }
-
-                break;
-
-            case "ArrowUp":
-                if (_isDropdownOpen && _highlightedIndex > 0)
-                {
-                    // Navigate up in the list
-                    _highlightedIndex--;
-                    StateHasChanged();
-                }
-
-                break;
-
             case "Escape":
-                CloseDropdown();
+                await ClearAsync();
                 break;
 
             case "Tab":
-                // Allow tab to close dropdown and move focus
-                CloseDropdown();
+                // Focus moves on, so a search still waiting must not open the list behind it.
+                CancelPendingSearch();
                 break;
         }
     }
 
+    // What the end button does while it shows the clear icon, and Escape on a closed list: reset the value,
+    // or only the text when there is no value.
+    private async Task ClearAsync()
+    {
+        CancelPendingSearch();
+
+        if (HasValue)
+        {
+            Reset();
+
+            if (OnReSet.HasDelegate)
+            {
+                await OnReSet.InvokeAsync();
+            }
+        }
+        else
+        {
+            _searchText = string.Empty;
+            _status = string.Empty;
+        }
+    }
+
+    private void OpenList(int activeIndex)
+    {
+        _isDropdownOpen = true;
+        Navigator.Reset(_options?.Count ?? 0, activeIndex);
+        _scrollActiveOption = true;
+    }
+
     private async Task PerformSearch(bool immediate = false)
     {
-        if (OnSearch == null || string.IsNullOrEmpty(_searchText) || _searchText.Length < MinSearchLength)
+        // The new text replaces the search still waiting or running.
+        CancelPendingSearch();
+
+        // The text this search is for, read now: the field can change while the search waits.
+        var query = _searchText;
+
+        if (OnSearch == null || string.IsNullOrEmpty(query) || query.Length < MinSearchLength)
         {
+            _status = string.Empty;
             CloseDropdown();
             return;
-        }
-
-        // Cancel previous search
-        if (_debounceTokenSource != null)
-        {
-            await _debounceTokenSource.CancelAsync();
         }
 
         _debounceTokenSource = new();
@@ -439,7 +477,7 @@
             // Debounce - wait for user to stop typing (unless immediate search is requested)
             if (!immediate && DebounceDelay > 0)
             {
-                await Task.Delay(DebounceDelay, token);
+                await Task.Delay(TimeSpan.FromMilliseconds(DebounceDelay), Time, token);
             }
 
             if (token.IsCancellationRequested)
@@ -448,9 +486,10 @@
             _isEndIconLoading = true;
             StateHasChanged();
 
-            var results = await OnSearch(_searchText);
+            var results = await OnSearch(query);
 
-            // A newer search started while this one was running; its results win.
+            // The search was cancelled while it ran (newer text, a closed list, a selection or a disabled field),
+            // so its results no longer belong to the field.
             if (token.IsCancellationRequested)
                 return;
 
@@ -460,8 +499,9 @@
 
             _options ??= [];
 
-            _highlightedIndex = _options.Any() ? 0 : -1;
+            Navigator.Reset(_options.Count, _options.Count > 0 ? 0 : -1);
             _isDropdownOpen = true;
+            _status = ResultStatus(_options.Count);
         }
         catch (OperationCanceledException)
         {
@@ -472,6 +512,7 @@
             Logger?.LogError(ex, "Error performing search for autocomplete {Id}", Id);
             _options = [];
             _isDropdownOpen = false;
+            _status = string.Empty;
         }
         finally
         {
@@ -487,10 +528,11 @@
 
     private async Task SelectOption(TItem option)
     {
+        CancelPendingSearch();
         _selectedItem = option;
         _searchText = ClearOnSelect ? string.Empty : GetItemText(option);
         _isDropdownOpen = false;
-        _highlightedIndex = -1;
+        Navigator.Reset(0, -1);
 
         CurrentValue = option;
 
@@ -503,10 +545,45 @@
 
     private void CloseDropdown()
     {
+        CancelPendingSearch();
         _isDropdownOpen = false;
-        _highlightedIndex = -1;
+        Navigator.Reset(0, -1);
         StateHasChanged();
     }
+
+    // Ends the search still waiting for its delay or running, so it never opens the list: everything that replaces
+    // the text, closes the list, selects, clears or disables the field calls it. Its spinner stops with it.
+    private void CancelPendingSearch()
+    {
+        if (_debounceTokenSource is null)
+            return;
+
+        _debounceTokenSource.Cancel();
+        _debounceTokenSource.Dispose();
+        _debounceTokenSource = null;
+        _isEndIconLoading = false;
+    }
+
+    private static string ResultStatus(int count) => count switch
+    {
+        0 => "No results",
+        1 => "1 result",
+        _ => $"{count} results"
+    };
+
+    // The app's TimeProvider when it registers one, so the debounce can be driven in tests.
+    private TimeProvider Time => _timeProvider ??= Services.GetService<TimeProvider>() ?? TimeProvider.System;
+
+    private ListboxNavigator Navigator => _navigator ??= new(Time);
+
+    private string ListboxId => $"{Id}-listbox";
+
+    private string OptionId(int index) => $"{Id}-option-{index}";
+
+    // The label is rendered only when there is label text.
+    private string? LabelledBy => string.IsNullOrEmpty(EffectiveLabel) ? null : LabelId;
+
+    private string? ActiveDescendant => _isDropdownOpen && Navigator.ActiveIndex >= 0 ? OptionId(Navigator.ActiveIndex) : null;
 
     private string GetItemText(TItem item)
     {
@@ -514,7 +591,7 @@
             return string.Empty;
 
         if (ItemTextSelector != null)
-            return ItemTextSelector(item);
+            return ItemTextSelector(item) ?? string.Empty;
 
         return item.ToString() ?? string.Empty;
     }
@@ -551,6 +628,7 @@
     /// </param>
     public void SetSelection(TItem? item, string? displayText = null)
     {
+        CancelPendingSearch();
         _selectedItem = item;
         _searchText = !string.IsNullOrEmpty(displayText)
             ? displayText
@@ -558,7 +636,8 @@
                 ? GetItemText(item)
                 : string.Empty;
         _isDropdownOpen = false;
-        _highlightedIndex = -1;
+        Navigator.Reset(0, -1);
+        _status = string.Empty;
         StateHasChanged();
     }
 
@@ -569,11 +648,13 @@
     /// </summary>
     public void Reset()
     {
+        CancelPendingSearch();
         _searchText = string.Empty;
         _selectedItem = default;
         _options = null;
         _isDropdownOpen = false;
-        _highlightedIndex = -1;
+        Navigator.Reset(0, -1);
+        _status = string.Empty;
 
         CurrentValue = default;
 
@@ -583,49 +664,70 @@
         StateHasChanged();
     }
 
-    private string GetCurrentEndIcon()
-    {
-        if (HasValue && !string.IsNullOrWhiteSpace(_searchText))
-        {
-            return "lni lni-xmark"; // Clear icon
-        }
+    // The end button shows a clear icon while there is text to clear, otherwise the search icon.
+    private bool IsClearIconShown => HasValue && !string.IsNullOrWhiteSpace(_searchText);
 
-        return EndIcon ?? "lni lni-search-2"; // Search icon
-    }
+    protected internal override bool HasEndIcon => true;
+
+    // The button is named for what it does: "Clear" while it clears, "Search" otherwise, unless the app named it.
+    internal override string EffectiveButtonLabel =>
+        !string.IsNullOrEmpty(ButtonLabel) ? ButtonLabel : IsClearIconShown ? "Clear" : "Search";
+
+    private int EffectiveMaxLength =>
+        MaxLength == FormatConstants.DEFAULT_MAX_STRING_INPUT_LIMIT ? _inferredMaxLength ?? MaxLength : MaxLength;
+
+    // The end icon turns into a spinner while a search runs, as well as while the end icon click runs.
+    internal override bool IsEndIconBusy => _isEndIconLoading || base.IsEndIconBusy;
 
     #endregion
 
     #region CSS Class Builders
 
-    // left-0 right-0: the list spans the positioned wrapper, so it matches the field's width without measuring it.
-    private static string GetDropdownClass() => "absolute left-0 right-0 z-50 mt-1 max-h-60 overflow-auto rounded bg-white shadow-lg border border-(--theme-default-three) focus:outline-none";
+    // The popup spans the positioned wrapper, so it matches the field's width without measuring it.
+    private string GetDropdownClass() =>
+        CssManager.Combine(
+            ComboboxClasses.POPUP,
+            HasError ? "border-(--theme-alert-text)" : _roleClasses.Border);
 
-    private string GetOptionClass(int index)
+    private static string GetOptionsContainerClass() => CssManager.Combine("max-h-60", ComboboxClasses.OPTIONS_CONTAINER);
+
+    // Theme and size only change with parameters, so the option styles are built once here. The active option is
+    // the keyboard focus inside the list: the role's tonal background and a 2px inset outline in its text color.
+    private void BuildOptionClasses()
     {
-        const string baseClass = "px-4 py-2 cursor-pointer transition-colors duration-150 text-sm";
-        const string hoverClass = "hover:bg-(--theme-primary-one)";
+        var fontSize = ComboboxClasses.FontSize(ElementSize);
+        var baseClasses = $"{ComboboxClasses.OPTION} {ComboboxClasses.OPTION_TRANSITION}";
 
-        var selectedClass = index == _highlightedIndex
-            ? "bg-(--theme-primary-two) text-(--theme-primary-nine)"
-            : "text-(--theme-default-nine)";
-
-        return $"{baseClass} {hoverClass} {selectedClass}";
+        _optionClass = $"{baseClasses} {ComboboxClasses.OPTION_RESTING_COLORS} {fontSize}";
+        _activeOptionClass = $"{baseClasses} {_roleClasses.Tonal} {_roleClasses.OnTonal} {ComboboxClasses.OPTION_ACTIVE_OUTLINE} {fontSize}";
+        _emptyTextClass = $"{ComboboxClasses.EMPTY_TEXT} {fontSize}";
     }
-
-    protected override string GetEndIconLoadingClass() => "absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-(--theme-primary-six)";
-
-    protected override string GetLoadingSpinnerSize() => "width: 20px; height: 20px;";
 
     #endregion
 
     #region Disposal
 
+    protected override async ValueTask DisposeAsyncCore()
+    {
+        if (_script is not null)
+        {
+            await _script.DisposeAsync(async module =>
+            {
+                if (_inputKeysAttached)
+                {
+                    await module.InvokeVoidAsync("disposeAutocompleteInput", _inputRef);
+                }
+            });
+        }
+
+        await base.DisposeAsyncCore();
+    }
+
     protected override void Dispose(bool disposing)
     {
         if (disposing)
         {
-            _debounceTokenSource?.Cancel();
-            _debounceTokenSource?.Dispose();
+            CancelPendingSearch();
         }
 
         base.Dispose(disposing);

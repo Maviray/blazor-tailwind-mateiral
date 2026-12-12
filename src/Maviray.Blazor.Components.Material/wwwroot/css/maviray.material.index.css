@@ -10,6 +10,33 @@
         margin-left: 20px;
         padding-left: 20px;
     }
+
+    /* The page doesn't scroll behind an open dialog. */
+    body:has(dialog[open]) {
+        overflow: hidden;
+    }
+
+    /*
+        Every focusable control gets the same keyboard focus outline. A dark container sets --mavi-focus-color.
+        It is in the base layer, so a utility overrides it: a field-shell input's outline-none leaves the shell's
+        border as its one indicator, and an app can restyle or remove the outline with its own utilities.
+    */
+    :focus-visible {
+        outline: 2px solid var(--mavi-focus-color, var(--mavi-focus-default));
+        outline-offset: 2px;
+    }
+
+    /*
+        A form field outside the field shell, such as a table filter, gets the same outline instead of the forms
+        plugin's transparent outline and ring. The plugin's ":is(input…, textarea, select):focus" comes later in this
+        layer, so the extra :focus outranks it.
+    */
+    :is(input, select, textarea):focus:focus-visible {
+        outline: 2px solid var(--mavi-focus-color, var(--mavi-focus-default));
+        outline-offset: 2px;
+        --tw-ring-offset-shadow: 0 0 #0000;
+        --tw-ring-shadow: 0 0 #0000;
+    }
 }
 
 :root {
@@ -17,4 +44,23 @@
     --font-montserrat: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-oswald: "Oswald", system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-roboto-serif: "Roboto Serif", Georgia, "Times New Roman", serif;   
+    --mavi-focus-default: var(--theme-primary-ten);
+}
+
+/* The indeterminate linear progress bar slides across its track. */
+@keyframes mavi-progress-slide {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(250%); }
+}
+
+/* Elements that carry meaning in their motion opt out with data-mavi-motion="essential". */
+@media (prefers-reduced-motion: reduce) {
+    *:not([data-mavi-motion="essential"]),
+    *:not([data-mavi-motion="essential"])::before,
+    *:not([data-mavi-motion="essential"])::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

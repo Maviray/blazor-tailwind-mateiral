@@ -1,9 +1,9 @@
 # Feedback & Overlays
 
-Alerts, toasts, dialogs, backdrops, skeletons, spinners. Namespaces:
-`…Components.Feedback` (`MaviAlert`, `MaviBackdrop`, `MaviDialog`, `MaviSkeleton`),
-`…Components.DataDisplay.MaviToastr` (`MaviToastr`), `…Components.DataDisplay`
-(`MaviToastNotification`), `…Components.Spinner` (spinners).
+Alerts, toasts, dialogs, backdrops, skeletons, progress indicators. Namespaces:
+`…Components.Feedback` (`MaviAlert`, `MaviBackdrop`, `MaviDialog`, `MaviSkeleton`,
+`MaviProgressCircular`, `MaviProgressLinear`), `…Components.DataDisplay.MaviToastr`
+(`MaviToastr`), `…Components.DataDisplay` (`MaviToastNotification`).
 
 Several of these are **imperatively driven** — hold an `@ref` and call methods.
 
@@ -18,11 +18,11 @@ until shown via a method (or after `Display`).
 |-----------|------|---------|---------|
 | `Title` | `string?` | — | Bold heading (base `Title`). |
 | `Text` | `string?` | — | Body text. |
-| `Icon` | `string?` | — | Icon CSS class; defaults to a scheme-appropriate icon. |
+| `Icon` | `string?` | — | Your own icon font class; unset draws a bundled icon for the scheme. |
 | `Dismissible` | `bool` | `false` | Show the close (✕) button. |
 | `OnDismiss` | `EventCallback<string>` | — | Fires with the alert `Id` on dismiss. |
-| `ThemeColorScheme` | `ThemeColorScheme` | `Default` | Success/Info/Warning/Alert pick default icons. |
-| `ElementVariant` | `ElementVariant` | `Filled` | `Filled, Outlined, Text`(tonal). |
+| `ThemeColorScheme` | `ThemeColorScheme` | `Default` | Color; Success/Info/Warning/Alert pick their own default icons. |
+| `ElementVariant` | `ElementVariant` | `Filled` | `Filled` (role fill + on color), `Outlined` (text token for text and border), `Text` (tonal pair). |
 
 **Methods (via `@ref`):**
 - `Task Display(string? title, string? text)`
@@ -65,6 +65,16 @@ ElementSize = Regular, CreatedAt = default, TimeSpan? Duration = null,
 Closable = true, ShowProgress = true`. A `Duration` enables the timed progress
 bar and auto-dismiss.
 
+**Timing.** Each toast has its own timer, which starts only when the toast is
+shown (toasts waiting beyond `MaxVisible` don't expire unseen). Hovering over a
+toast, or focusing something inside it, pauses its timer and progress bar;
+leaving resumes them with the time that was left. The timers use the
+`TimeProvider` registered in DI, else `TimeProvider.System`.
+
+> An open `MaviDialog` sits in the browser's top layer and makes the page
+> inert, so toasts render beneath it and can't be clicked or hovered until it
+> closes. Show a confirmation toast after the dialog has closed.
+
 ```razor
 <MaviToastr Notifications="_toasts" Position="ElementRelativePosition.TopRight"
             OnClose="RemoveToast" />
@@ -81,9 +91,17 @@ bar and auto-dismiss.
 ## MaviDialog  (`MaviDialogBase` : `MaviComponentBase`)
 
 Modal dialog with header (title + close), body (`ChildContent`), and a footer of
-Confirm/Cancel buttons. Includes a built-in busy overlay (spinner) that shows
-while a button handler runs. Configured through a `MaviDialogBaseParameters`
-object and driven imperatively.
+Confirm/Cancel buttons. Includes a built-in busy overlay (a
+`MaviProgressCircular`) that shows while a button handler runs. Configured
+through a `MaviDialogBaseParameters` object and driven imperatively.
+
+It renders a native `<dialog id="{Id}">` opened with `showModal()` (a small
+script loads the first time it is displayed): the browser keeps focus inside,
+makes the page behind it inert and returns focus to the opener when it closes,
+and the page doesn't scroll behind it. Escape acts like the close button
+(`DialogButtonClick.Close`), except while the dialog is busy. The title is an
+`<h2 id="{Id}-title">` that names the dialog. If the script can't load, the
+dialog opens without being modal and logs a warning.
 
 | Parameter | Type | Default | Purpose |
 |-----------|------|---------|---------|
@@ -96,20 +114,20 @@ object and driven imperatively.
 
 | Property | Default | Purpose |
 |----------|---------|---------|
-| `Title` | — | Header title. |
-| `ThemeColorScheme` | `Default` | Buttons/borders color. |
-| `ZIndex` | `Forty` | Stacking. |
-| `BackdropOpacity` | `Lighten` | Busy overlay opacity (`None/Lighten/Darken`). |
-| `ComponentRelativePosition` | `Center` | On-screen placement. |
-| `SpinnerSize` | `Regular` | Busy spinner size. |
-| `CloseOnBackdropClick` | `false` | |
+| `Title` | — | Header title (the dialog's accessible name). |
+| `ThemeColorScheme` | `Default` | Buttons color; borders and dividers use the role's tonal color. |
+| `ZIndex` | `Forty` | Stacking, only when the script can't load (an open modal dialog is above the whole page). |
+| `BackdropOpacity` | `Lighten` | Tint of the `::backdrop` and the busy overlay (`None`, `Lighten` white/70, `Darken` black/30). |
+| `ComponentRelativePosition` | `Center` | Placement of the box in the viewport. |
+| `SpinnerSize` | `Regular` | Size of the busy `MaviProgressCircular` (20, 32 or 48px). |
+| `CloseOnBackdropClick` | `false` | Currently has no effect. |
 | `CloseOnUserAction` | `true` | Auto-close after Confirm/Cancel. |
 | `DisplayConfirmButton` / `DisplayCancelButton` / `DisplayCloseButton` | `true` | Which buttons render. |
 | `ConfirmButtonTitle` / `CancelButtonTitle` / `CloseButtonTitle` | `"Confirm"/"Cancel"/"Close"` | Labels. |
 | `HideOverflow` | `false` | `overflow-hidden` on the box. |
 | `Width` | `"w-full"` | Box width class. |
 | `BackgroundColor` | `"bg-white"` | Box background class. |
-| `DialogBoxCss` / `ContainerOverrideCss` | — | Extra/override classes. |
+| `DialogBoxCss` / `ContainerOverrideCss` | — | Extra box classes / classes that replace the `<dialog>`'s `fixed inset-0`. |
 
 **Methods (via `@ref`):**
 - `Task Display()` / `Display(string title)` / `Display(MaviDialogBaseParameters parameters)`
@@ -143,8 +161,8 @@ and simple modals.
 
 | Parameter | Type | Default | Purpose |
 |-----------|------|---------|---------|
-| `ChildContent` | `RenderFragment?` | — | Centered content (e.g. a spinner). |
-| `Opacity` | `BackdropOpacity` | `Darken` | `None` (no overlay), `Darken` (black/30), `Lighten` (white/70). |
+| `ChildContent` | `RenderFragment?` | — | Centered content (e.g. a `MaviProgressCircular`). |
+| `Opacity` | `BackdropOpacity` | `Darken` | `None` (no overlay), `Darken` (theme black/30), `Lighten` (theme white/70). |
 | `CloseOnBackdropClick` | `bool` | `false` | Backdrop click hides it. |
 | `OnBackdropClick` | `EventCallback` | — | Fires on backdrop click. |
 | `CenterContent` | `bool` | `true` | Grid-center the content. |
@@ -159,7 +177,7 @@ parent to scope the overlay.
 ```razor
 <div class="relative">
     <MaviBackdrop Visible="_loading" Opacity="BackdropOpacity.Lighten">
-        <MaviSpinnerStarRotate ThemeColorScheme="ThemeColorScheme.Primary" />
+        <MaviProgressCircular Label="Loading orders" />
     </MaviBackdrop>
     @* content *@
 </div>
@@ -191,20 +209,27 @@ Loading placeholder (Material-style shimmer). Standalone (no base component).
 
 ---
 
-## Spinners  (`…Components.Spinner`, all inherit `MaviSpinnerBase`)
+## Progress indicators  (`…Components.Feedback`, `MaviComponentBase`)
 
-Six visual styles, identical API. Choose by look:
-
-`MaviSpinner`, `MaviSpinnerRoller`, `MaviSpinnerGrid`, `MaviSpinnerEqualizer`,
-`MaviSpinnerStar`, `MaviSpinnerStarRotate`.
+`MaviProgressCircular` (a spinner) and `MaviProgressLinear` (a bar), same API.
+Both have `role="progressbar"` and an `aria-label` from `Label`. With `Value`
+they are determinate and set `aria-valuenow` (and `aria-valuemin` 0,
+`aria-valuemax` 100); without it they are indeterminate and keep moving. The
+indicator is drawn in the role's text token on a default-three track. Under the
+reduced-motion setting they keep turning, more slowly
+(`data-mavi-motion="essential"`).
 
 | Parameter | Type | Default | Purpose |
 |-----------|------|---------|---------|
-| `ThemeColorScheme` | `ThemeColorScheme` | `Default` | Color. |
-| `ElementSize` | `ElementSize` | `Regular` | Baseline scale: Small→0.5, Regular→0.75, Large→1.0. |
-| `Scale` | `double` | 0 | Override scale in (−1..1]; `0` = use `ElementSize`. |
+| `Value` | `double?` | — | Progress from 0 to 100 (clamped); leave unset for indeterminate. |
+| `Label` | `string` | `"Loading"` | Accessible name. |
+| `ThemeColorScheme` | `ThemeColorScheme` | `Primary` | Indicator color. |
+| `ElementSize` | `ElementSize` | `Regular` | Circular: 20, 32, 48px (Small, Regular, Large). Linear: 4, 6, 8px high, full width. |
+| `Class`, `Style`, `Title`, `Id` | | | As base. |
 
 ```razor
-<MaviSpinnerStarRotate ThemeColorScheme="ThemeColorScheme.Primary"
-                       ElementSize="ElementSize.Large" />
+<MaviProgressCircular ElementSize="ElementSize.Large" />
+
+<MaviProgressLinear Value="@_uploadPercent" Label="Upload progress"
+                    ThemeColorScheme="ThemeColorScheme.Success" />
 ```

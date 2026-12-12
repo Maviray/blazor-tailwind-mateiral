@@ -1,200 +1,186 @@
-﻿@using System.ComponentModel.DataAnnotations
+﻿@typeparam TValue
+@inherits MaviInputDateBase<TValue, MaviInputDate<TValue>>
 @using System.Diagnostics.CodeAnalysis
 @using System.Globalization
 @using System.Reflection
-@inherits MaviInputDateBase<DateTime, MaviInputDate>
+@using Microsoft.Extensions.Logging
 
-<div class="@Width">
-    <!-- Floating Label Input Container -->
-    <div class="@GetContainerClass()" style="@FieldThemeStyle" @ref="_containerRef">
-        <!-- Input Field -->
-        <input value="@GetDisplayValue()"
-               placeholder=" "
-               @onchange="HandleChange"
-               type="text"
-               id="@Id"
-               disabled="@Disabled"
-               readonly="@Readonly"
-               class="@BuildInputClass()"
-               style="@Style"
-               title="@GetTitle()"
-               aria-describedby="@GetAriaDescribedByString()"
-               aria-invalid="@GetAreaInvalidValue()"
-               aria-label="@Label"
-               aria-required="@Required.ToString().ToLowerInvariant()"
-               data-val="@(!Disabled && !Readonly ? "true" : "false")"
-               @onfocus="OnFocus"
-               @onblur="OnBlur"
-               @onclick="HandleInputClick"
-               @attributes="InputAttributes"/>
-
-        <!-- Floating Label -->
-        @if (!string.IsNullOrEmpty(Label))
-        {
-            <label for="@Id"
-                   class="@BuildLabelClass()"
-                   title="@Title">
-                @Label
-                @if (Required && !Disabled && !Readonly)
-                {
-                    <span class="@BuildRequiredAsteriskClass()">*</span>
-                }
-            </label>
-        }
-
-        <!-- Start Icon -->
-        @if (!string.IsNullOrEmpty(StartIcon))
-        {
-            <div class="@GetStartIconClass()">
-                <i class="@StartIcon text-xl"></i>
-            </div>
-        }
-
-        <!-- Calendar Icon (Default if UseCalendarPicker) -->
-        @if (UseCalendarPicker && string.IsNullOrEmpty(EndIcon))
-        {
-            <button type="button"
-                    class="@GetCalendarButtonClass()"
-                    @onclick="ToggleCalendar"
-                    @onclick:stopPropagation="true"
-                    disabled="@(!CanOpenCalendar)"
-                    title="Open calendar"
-                    aria-label="Open calendar"
-                    tabindex="-1">
-                <i class="lni lni-calendar-days"></i>
-            </button>
-        }
-        else
-        {
-            <!-- End Icon (Clickable) or Loading Spinner -->
-            @if (!string.IsNullOrEmpty(EndIcon))
+<div class="@Width" @ref="_containerRef">
+    <MaviFieldShell Field="this" EndContent="@(ShowsCalendarButton ? CalendarButton : null)">
+        <ChildContent>
+            <input @ref="InputRef"
+                   value="@GetDisplayValue()"
+                   placeholder=" "
+                   @onchange="HandleChange"
+                   type="text"
+                   id="@Id"
+                   disabled="@Disabled"
+                   readonly="@Readonly"
+                   class="@BuildInputClass()"
+                   style="@Style"
+                   title="@GetTitle()"
+                   aria-describedby="@FieldDescribedBy"
+                   aria-invalid="@GetAreaInvalidValue()"
+                   aria-label="@EffectiveLabel"
+                   aria-required="@(EffectiveRequired ? "true" : "false")"
+                   data-val="@(!Disabled && !Readonly ? "true" : "false")"
+                   @onfocus="OnFocus"
+                   @onblur="OnBlur"
+                   @onclick="HandleInputClick"
+                   @attributes="InputAttributes"/>
+        </ChildContent>
+        <ContainerContent>
+            @if (IsNullable && CurrentValue is not null && !Disabled && !Readonly && ShowClearButton)
             {
-                @if (IsEndIconLoading)
-                {
-                    <!-- Loading Spinner -->
-                    <div class="@GetEndIconLoadingClass()"
-                         aria-label="Loading"
-                         role="status">
-                        <div class="animate-spin rounded-full border-2 border-solid border-current border-r-transparent"
-                             style="@GetLoadingSpinnerSize()">
-                        </div>
-                    </div>
-                }
-                else
-                {
-                    <!-- End Icon Button -->
-                    <button type="button"
-                            class="@GetEndIconClass()"
-                            @onclick="HandleEndIconClick"
-                            disabled="@(Disabled || EndIconDisabled)"
-                            title="@ButtonLabel"
-                            aria-label="@ButtonLabel"
-                            tabindex="-1">
-                        <i class="@EndIcon text-xl"></i>
-                    </button>
-                }
+                <button type="button"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 text-(--theme-default-eight) hover:text-(--theme-default-ten) transition-colors"
+                        style="@(UseCalendarPicker || !string.IsNullOrEmpty(EndIcon) ? "right: 2.5rem;" : "")"
+                        @onclick="ClearValue"
+                        @onclick:stopPropagation="true"
+                        title="Clear date"
+                        aria-label="Clear date"
+                        tabindex="-1">
+                    <MaviIcon Name="IconName.XMark" Size="IconSize.Small"/>
+                </button>
             }
-        }
 
-
-        <!-- Fieldset for Outlined Border -->
-        <fieldset aria-hidden="true" class="@BuildFieldsetClass()">
-            <legend class="@BuildLegendClass()">
-                <span class="@(string.IsNullOrEmpty(Label) || Disabled || Readonly ? "" : "px-2")">@Label@(Required && !Disabled && !Readonly ? " *" : "")</span>
-            </legend>
-        </fieldset>
-
-        <!-- Custom Calendar Picker -->
-        @if (UseCalendarPicker)
-        {
-            <MaviDatePicker @bind-Value="NullableCurrentValue"
-                            @bind-IsOpen="_isCalendarOpen"
-                            Min="@Min"
-                            Max="@Max"
-                            Culture="@FormatCulture"/>
-        }
-    </div>
-
-    <!-- Helper Text -->
-    @if (DisplayHelperText && !string.IsNullOrEmpty(HelperText))
-    {
-        <div class="mt-1.5 px-3.5 text-xs leading-tight text-black/60" id="@($"{Id}-helper")">
-            @HelperText
-        </div>
-    }
+            @if (UseCalendarPicker)
+            {
+                <MaviDatePicker @bind-Value="PickerValue"
+                                IsOpen="_isCalendarOpen"
+                                IsOpenChanged="OnCalendarOpenChanged"
+                                Min="@EffectiveMin"
+                                Max="@EffectiveMax"
+                                Culture="@CurrentCulture"/>
+            }
+        </ContainerContent>
+    </MaviFieldShell>
 </div>
 
 @code {
 
-    private DateTime? NullableCurrentValue
+    // The type this field binds: DateTime, or DateTime? for a field that can be empty.
+    private static readonly bool IsSupported = typeof(TValue) == typeof(DateTime) || typeof(TValue) == typeof(DateTime?);
+    private static readonly bool IsNullable = typeof(TValue) == typeof(DateTime?);
+
+    /// <summary>
+    ///     Shows a clear button while the field has a value. Only a <c>DateTime?</c> field can be emptied,
+    ///     so a <c>DateTime</c> field never shows it. Default is true.
+    /// </summary>
+    [Parameter]
+    public bool ShowClearButton { get; set; } = true;
+
+    private string FieldName => string.IsNullOrEmpty(EffectiveLabel) ? "date" : EffectiveLabel;
+
+    // A field that accepts typed text and has no helper text of its own says how to write the date.
+    internal override string? EffectiveHelperText =>
+        !string.IsNullOrEmpty(HelperText) ? HelperText
+        : Disabled || Readonly ? null
+        : $"Format: {FormatHint()}";
+
+    // The calendar button opens the date picker dialog. It is in the tab order, and focus comes back to it when the
+    // calendar closes itself.
+    private RenderFragment CalendarButton =>
+        @<button type="button"
+                 @ref="CalendarButtonRef"
+                 class="@GetCalendarButtonClass()"
+                 @onclick="ToggleCalendar"
+                 @onclick:stopPropagation="true"
+                 disabled="@(!CanOpenCalendar)"
+                 title="Choose date"
+                 aria-label="Choose date"
+                 aria-expanded="@(_isCalendarOpen ? "true" : "false")">
+            <MaviIcon Name="IconName.CalendarDays" Size="IconSize.Small"/>
+        </button>;
+
+    private DateTime? DateValue => ToDate(CurrentValue);
+
+    // The calendar's value. A DateTime field has no empty state, so default(DateTime) shows nothing selected.
+    private DateTime? PickerValue
     {
-        get => CurrentValue == default ? null : CurrentValue;
+        get => DateValue is { } date && (IsNullable || date != default) ? date : null;
         set
         {
-            if (value.HasValue)
+            if (Disabled || Readonly || (!value.HasValue && !IsNullable))
             {
-                CurrentValue = value.Value;
+                return;
             }
+
+            ClearRejection();
+            _rawInputValue = null;
+            CurrentValue = FromDate(value);
+            RememberValue();
         }
     }
 
-    [Inject]
-    private IJSRuntime? JsRuntime { get; set; }
+    protected override bool HasValue =>
+        (DateValue is { } date && (IsNullable || date != default)) || !string.IsNullOrWhiteSpace(_rawInputValue);
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    public override Task SetParametersAsync(ParameterView parameters)
     {
-        if (firstRender && UseCalendarPicker)
+        if (!IsSupported)
         {
-            _dotNetRef = DotNetObjectReference.Create(this);
+            throw new InvalidOperationException(
+                $"MaviInputDate does not support {typeof(TValue)}. Use DateTime or DateTime?.");
         }
 
-        await base.OnAfterRenderAsync(firstRender);
+        return base.SetParametersAsync(parameters);
     }
 
-    #region Overrides
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
 
-    protected override bool HasValue => CurrentValue != default || !string.IsNullOrWhiteSpace(_rawInputValue);
+        if (ValueChangedFromOutside())
+        {
+            // Set from outside (code, a reset, another field): show it, and drop what the user had typed.
+            _rawInputValue = null;
+            DiscardRejectedInput();
+        }
+        else if (Disabled || Readonly)
+        {
+            DiscardRejectedInput();
+        }
+    }
 
     protected override bool TryParseValueFromString(
         string? value,
-        [MaybeNullWhen(false)]
-        out DateTime result,
-        [NotNullWhen(false)]
-        out string? validationErrorMessage)
+        [MaybeNullWhen(false)] out TValue result,
+        [NotNullWhen(false)] out string? validationErrorMessage)
     {
         if (EnableLifeCycleLogging)
         {
             Logger?.LogDebugLifeCycle(Id, GetType());
         }
 
+        validationErrorMessage = null;
+
+        // Empty text is the empty date: null for DateTime?, default for DateTime.
         if (string.IsNullOrWhiteSpace(value))
         {
-            result = default;
-            validationErrorMessage = null;
+            result = default!;
             return true;
         }
 
-        // Try parsing with the specific format based on DateInputType
-        var parseFormats = GetParseFormats();
+        var text = value.Trim();
 
-        foreach (var format in parseFormats)
+        foreach (var format in GetParseFormats())
         {
-            if (DateTime.TryParseExact(value, format, CurrentCulture, DateTimeStyles.None, out result))
+            if (DateTime.TryParseExact(text, format, TextFormat, DateTimeStyles.None, out var parsed))
             {
-                validationErrorMessage = null;
+                result = FromDate(parsed)!;
                 return true;
             }
         }
 
-        // Try standard .NET DateTime parsing as fallback
-        if (DateTime.TryParse(value, CurrentCulture, DateTimeStyles.None, out result))
+        if (DateTime.TryParse(text, TextFormat, DateTimeStyles.None, out var fallback))
         {
-            validationErrorMessage = null;
+            result = FromDate(fallback)!;
             return true;
         }
 
-        result = default;
-        validationErrorMessage = $"The {Label ?? "date"} field must be a valid date.";
+        result = default!;
+        validationErrorMessage = $"The {FieldName} field must be a valid date.";
         return false;
     }
 
@@ -207,15 +193,17 @@
 
         // Don't update value for disabled/readonly fields
         if (Disabled || Readonly)
+        {
             return Task.CompletedTask;
+        }
 
-        var inputValue = e.Value?.ToString();
-        _rawInputValue = inputValue;
+        _rawInputValue = e.Value?.ToString();
 
-        // Try to parse and update the current value
-        if (TryParseValueFromString(inputValue, out var parsedValue, out _))
+        // Follow the typing without validating; text that can't be bound leaves the value as it was.
+        if (TryParseValueFromString(_rawInputValue, out var parsedValue, out _))
         {
             SetValueWhileTyping(parsedValue);
+            RememberValue();
         }
 
         return Task.CompletedTask;
@@ -230,56 +218,51 @@
 
         // Don't update value or validate disabled/readonly fields
         if (Disabled || Readonly)
+        {
             return Task.CompletedTask;
+        }
 
         var inputValue = e.Value?.ToString();
 
-        if (TryParseValueFromString(inputValue, out var parsedValue, out _))
+        if (TryParseValueFromString(inputValue, out var parsedValue, out var message))
         {
+            var hadRejection = ClearRejection();
+            _rawInputValue = null;
             CommitValue(parsedValue);
+
+            if (hadRejection)
+            {
+                EditContext?.NotifyValidationStateChanged();
+            }
         }
         else
         {
-            // Unparsable text leaves the value as is; still validate the field once.
-            EditContext?.NotifyFieldChanged(FieldIdentifier);
+            // The text stays on screen with its error; the bound value keeps its last valid date.
+            _rawInputValue = inputValue;
+            RejectInput(message);
         }
+
+        RememberValue();
 
         return Task.CompletedTask;
     }
 
-    protected override void InferTypeSpecificAttributes(PropertyInfo propertyInfo)
+    private void ClearValue()
     {
-        // Infer Min date if available
-        if (!Min.HasValue)
+        if (Disabled || Readonly)
         {
-            var minDateAttr = propertyInfo.GetCustomAttribute<RangeAttribute>();
-            if (minDateAttr?.Minimum is DateTime minDateTime)
-            {
-                Min = minDateTime;
-            }
+            return;
         }
 
-        // Infer Max date if available
-        if (!Max.HasValue)
-        {
-            var maxDateAttr = propertyInfo.GetCustomAttribute<RangeAttribute>();
-            if (maxDateAttr?.Maximum is DateTime maxDateTime)
-            {
-                Max = maxDateTime;
-            }
-        }
+        var hadRejection = ClearRejection();
+        _rawInputValue = null;
+        CurrentValue = default;
+        RememberValue();
+        EditContext?.NotifyFieldChanged(FieldIdentifier);
 
-        // Infer DateInputType from DataType attribute
-        var dataTypeAttr = propertyInfo.GetCustomAttribute<DataTypeAttribute>();
-        if (dataTypeAttr != null)
+        if (hadRejection)
         {
-            DateInputType = dataTypeAttr.DataType switch
-            {
-                DataType.Date => DateInputType.Date,
-                DataType.DateTime => DateInputType.DateTime,
-                DataType.Time => DateInputType.Time,
-                _ => DateInputType.Date
-            };
+            EditContext?.NotifyValidationStateChanged();
         }
     }
 
@@ -290,38 +273,79 @@
             Logger?.LogDebugLifeCycle(Id, GetType());
         }
 
+        // Leaving the field shows the formatted value instead of what was typed, unless the field
+        // rejected it: then the text the error is about stays.
+        if (!InputRejected)
+        {
+            _rawInputValue = null;
+        }
+
         base.OnBlur();
-        // Clear raw input value on blur - will show formatted value
-        _rawInputValue = null;
     }
 
-    #endregion
+    protected override void DiscardRejectedInput()
+    {
+        if (!InputRejected)
+        {
+            return;
+        }
 
-    #region Private Methods
+        _rawInputValue = null;
+        base.DiscardRejectedInput();
+    }
+
+    // The label and required flag come from the base; a date adds its range and input type.
+    protected override void InferTypeSpecificAttributes(PropertyInfo propertyInfo) => InferDateAttributes(propertyInfo);
 
     /// <summary>
     ///     Gets the value to display in the input field.
     /// </summary>
     protected override string? GetDisplayValue()
     {
-        // If focused and we have raw input and not using calendar picker, show that
+        // Rejected text stays so the user can fix it.
+        if (InputRejected)
+        {
+            return _rawInputValue ?? string.Empty;
+        }
+
+        // While typing without the calendar picker, show what is being typed.
         if (IsFocused && !string.IsNullOrWhiteSpace(_rawInputValue) && !UseCalendarPicker)
         {
             return _rawInputValue;
         }
 
-        // If no value, return empty
-        if (CurrentValue == default)
+        // No value shows an empty field; so does default(DateTime), the empty state of a DateTime field.
+        if (DateValue is not { } date || (!IsNullable && date == default))
         {
             return string.Empty;
         }
 
-        // Use custom display format or default based on DateInputType
-        var format = GetDisplayFormat();
-
-        return CurrentValue.ToString(format, CurrentCulture);
+        return date.ToString(GetDisplayFormat(), TextFormat);
     }
 
-    #endregion
+    // The hint matches what GetDisplayFormat shows: a custom format, else the culture's pattern for the field's kind.
+    private string FormatHint()
+    {
+        if (!string.IsNullOrEmpty(DisplayFormat))
+        {
+            return DisplayFormat;
+        }
+
+        var formats = TextFormat;
+
+        return EffectiveDateInputType switch
+        {
+            DateInputType.DateTime => $"{formats.ShortDatePattern} {formats.ShortTimePattern}",
+            DateInputType.Time => formats.ShortTimePattern,
+            DateInputType.Month => formats.YearMonthPattern,
+            DateInputType.Week => "yyyy-'W'ww",
+            _ => formats.ShortDatePattern
+        };
+    }
+
+    private static DateTime? ToDate(TValue? value) => value is DateTime date ? date : null;
+
+    private static TValue? FromDate(DateTime? date) =>
+        date.HasValue ? (TValue)(object)date.Value : default;
 
 }

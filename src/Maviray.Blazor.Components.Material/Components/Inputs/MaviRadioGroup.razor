@@ -23,7 +23,7 @@
     public TValue? Value { get; set; }
 
     [Parameter]
-    public EventCallback<ValueChangedCallbackParameters<TValue?>> ValueChanged { get; set; }
+    public EventCallback<TValue?> ValueChanged { get; set; }
 
     // Group state
     [Parameter]
@@ -52,11 +52,11 @@
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
-    // Context object cascaded to all MaviRadioButton children
+    // Context object cascaded to all MaviRadioGroupItem children
     private RadioGroupContext<TValue> Context => new()
     {
         GroupId = Id ?? $"mavi-radio-group-{Guid.NewGuid():N}",
-        GetValue = () => Value,
+        GetValue = () => _selected,
         SetValueAsync = SetValueAsync,
         Disabled = Disabled,
         Readonly = Readonly,
@@ -64,19 +64,30 @@
         ThemeColorScheme = ThemeColorScheme
     };
 
+    // The selection the items show. It moves on click, so a group without Value, or with only ValueChanged, keeps the
+    // clicked item across its parent's renders, and it follows Value only when the parent passes a new one. Value
+    // itself is the parent's; the group never writes it.
+    private TValue? _selected;
+    private TValue? _lastValue;
+
+    protected override void OnParametersSet()
+    {
+        if (!EqualityComparer<TValue?>.Default.Equals(Value, _lastValue))
+        {
+            _lastValue = Value;
+            _selected = Value;
+        }
+    }
+
     private async Task SetValueAsync(TValue? newValue)
     {
         if (Disabled || Readonly) return;
 
-        Value = newValue;
+        _selected = newValue;
 
         if (ValueChanged.HasDelegate)
         {
-            await ValueChanged.InvokeAsync(new()
-            {
-                ElementId = Id,
-                Value = Value
-            });
+            await ValueChanged.InvokeAsync(newValue);
         }
     }
 

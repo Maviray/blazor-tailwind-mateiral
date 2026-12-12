@@ -103,7 +103,10 @@
         <div class="space-y-3">
             <h3 class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "mb-2")">Dropdown Display Style</h3>
             <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-600 mb-3")">
-                Actions shown in a dropdown menu
+                Actions shown in a dropdown menu. Each row's "Actions" button is a menu button: Enter, Space or Down
+                opens the menu on its first action and Up on its last, Down and Up cycle through the actions, Enter
+                chooses one, and Escape closes the menu and returns to the button. The menu opens below its button,
+                or above it when there is more room there, and the table never cuts it off.
             </p>
             <div class="bg-white  p-4">
                 <MaviInMemoryTable FetchData="FetchDataDropdownStyle"
@@ -261,7 +264,9 @@
 <div class="mb-12">
     <h2 class="@CssManager.Combine(Tailwind.Theme.Typography.HEADLINE_MEDIUM, "mb-3")">6. Main Context Menu</h2>
     <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-gray-600 mb-6")">
-        Add table-level actions with a main context menu
+        Add table-level actions with a main context menu. Its button in the header row opens the menu below it, and
+        works with the keyboard like the row menus. An item with <code>Disabled = true</code> can be focused, but
+        choosing it does nothing.
     </p>
 
     <div class="bg-white  p-4">
@@ -782,7 +787,7 @@
             new() { Id = "export", Title = "Export to CSV" },
             new() { Id = "import", Title = "Import Data" },
             new() { Id = "refresh", Title = "Refresh Table" },
-            new() { Id = "settings", Title = "Table Settings" }
+            new() { Id = "settings", Title = "Table Settings", Disabled = true }
         };
 
         return Task.FromResult(menu);

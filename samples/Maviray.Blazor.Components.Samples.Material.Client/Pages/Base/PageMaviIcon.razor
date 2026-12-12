@@ -1,0 +1,49 @@
+﻿@page "/PageMaviIcon"
+@inherits SamplePageBase
+
+<PageTitle>Icons</PageTitle>
+
+<div class="container mx-auto p-6 flex flex-col gap-2">
+    <h1 class="text-3xl font-bold mb-6">Icons</h1>
+
+    <div>
+        <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-(--theme-dark-six)")">
+            Example Usage
+        </p>
+        <pre class="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+        <code>
+&lt;MaviIcon Name="IconName.ArrowDown" Variant="IconVariant.Outline" Size="IconSize.Medium" /&gt;
+
+&lt;MaviIcon Name="IconName.XCircle" Variant="IconVariant.Solid" Class="text-(--theme-alert-text)" /&gt;
+        </code>
+     </pre>
+        <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-(--theme-dark-six)", "mt-2")">
+            The icon draws in the current text color, so color it with a text class in <code>Class</code>.
+            It has no click handler; put clickable icons in <code>MaviButtonIcon</code>.
+        </p>
+    </div>
+
+    <div class="flex items-center gap-3 my-4">
+        <label for="icon-variant" class="@Tailwind.Theme.Typography.LABEL_LARGE">Variant</label>
+        <select id="icon-variant" class="rounded-md border border-slate-300 px-3 py-2" @bind="_variant">
+            @foreach (var variant in Enum.GetValues<IconVariant>())
+            {
+                <option value="@variant">@variant</option>
+            }
+        </select>
+    </div>
+
+    <div class="grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
+        @foreach (var icon in Enum.GetValues<IconName>())
+        {
+            <div class="flex flex-col justify-center items-center p-4 border rounded-lg hover:shadow-lg transition-shadow bg-white min-h-[140px]">
+                <MaviIcon Name="icon" Variant="_variant" Size="IconSize.Medium" Class="text-(--theme-default-eight)"/>
+                <span class="mt-2 text-sm text-center text-gray-700 w-full px-1">@icon</span>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private IconVariant _variant = IconVariant.Outline;
+}

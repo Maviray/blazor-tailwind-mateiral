@@ -12,7 +12,14 @@
         <div class="flex items-start gap-3">
             @* Icon *@
             <div class="flex-shrink-0 text-2xl rounded-full size-8 flex items-center justify-center">
-                <i class="@GetIconClass()"></i>
+                @if (!string.IsNullOrEmpty(Icon))
+                {
+                    <i class="@Icon"></i>
+                }
+                else
+                {
+                    <MaviIcon Name="GetDefaultIcon()" Size="IconSize.Small"/>
+                }
             </div>
 
             @* Content *@
@@ -36,7 +43,7 @@
                         class="@GetDismissButtonClass()"
                         @onclick="HandleDismiss"
                         aria-label="Close">
-                    <i class="lni lni-xmark"></i>
+                    <MaviIcon Name="IconName.XMark" Size="IconSize.Small"/>
                 </button>
             }
         </div>
@@ -78,15 +85,15 @@
         StateHasChanged();
     }
 
-    protected string GetDefaultIcon()
+    protected IconName GetDefaultIcon()
     {
         return ThemeColorScheme switch
         {
-            ThemeColorScheme.Success => "lni lni-check-circle-1",
-            ThemeColorScheme.Info => "lni lni-bulb-4",
-            ThemeColorScheme.Warning => "lni lni-flag-1",
-            ThemeColorScheme.Alert => "lni lni-bell-1",
-            _ => "lni lni-check"
+            ThemeColorScheme.Success => IconName.CheckCircle,
+            ThemeColorScheme.Info => IconName.LightBulb,
+            ThemeColorScheme.Warning => IconName.Flag,
+            ThemeColorScheme.Alert => IconName.Bell,
+            _ => IconName.Check
         };
     }
 
@@ -98,157 +105,25 @@
         return string.IsNullOrEmpty(Class) ? allClasses : $"{allClasses} {Class}";
     }
 
-    private string GetIconClass() => !string.IsNullOrEmpty(Icon) ? Icon : GetDefaultIcon();
-
     private static string GetAlertClass(ElementVariant variant, ThemeColorScheme colorScheme)
     {
+        var set = ThemeRoleClasses.For(colorScheme);
+
         return variant switch
         {
-            ElementVariant.Filled => GetFilledAlertClass(colorScheme),
-            ElementVariant.Outlined => GetOutlinedAlertClass(colorScheme),
-            _ => GetTextAlertClass(colorScheme)
+            ElementVariant.Filled => $"p-4 rounded-sm {set.Fill} {set.OnFill}",
+            ElementVariant.Outlined => $"p-4 rounded-sm border-2 {set.Border} {set.Text}",
+            _ => $"p-4 rounded-sm {set.Tonal} {set.OnTonal}"
         };
-    }
-
-    private static string GetFilledAlertClass(ThemeColorScheme colorScheme)
-    {
-        var bgClass = colorScheme switch
-        {
-            ThemeColorScheme.Default => Tailwind.Theme.Colors.Background.THEME_DEFAULT_NINE_BG,
-            ThemeColorScheme.Primary => Tailwind.Theme.Colors.Background.THEME_PRIMARY_NINE_BG,
-            ThemeColorScheme.Secondary => Tailwind.Theme.Colors.Background.THEME_SECONDARY_NINE_BG,
-            ThemeColorScheme.Success => Tailwind.Theme.Colors.Background.THEME_SUCCESS_NINE_BG,
-            ThemeColorScheme.Alert => Tailwind.Theme.Colors.Background.THEME_ALERT_NINE_BG,
-            ThemeColorScheme.Warning => Tailwind.Theme.Colors.Background.THEME_WARNING_NINE_BG,
-            ThemeColorScheme.Info => Tailwind.Theme.Colors.Background.THEME_INFO_EIGHT_BG,
-            ThemeColorScheme.Dark => Tailwind.Theme.Colors.Background.THEME_DARK_NINE_BG,
-            ThemeColorScheme.Light => Tailwind.Theme.Colors.Background.THEME_LIGHT_EIGHT_BG,
-            _ => Tailwind.Theme.Colors.Background.THEME_DEFAULT_NINE_BG
-        };
-
-        var textClass = colorScheme switch
-        {
-            ThemeColorScheme.Default => Tailwind.Theme.Colors.Text.THEME_DEFAULT_TEN_TEXT,
-            ThemeColorScheme.Primary => Tailwind.Theme.Colors.Text.THEME_PRIMARY_TEN_TEXT,
-            ThemeColorScheme.Secondary => Tailwind.Theme.Colors.Text.THEME_SECONDARY_TEN_TEXT,
-            ThemeColorScheme.Success => Tailwind.Theme.Colors.Text.THEME_SUCCESS_TEN_TEXT,
-            ThemeColorScheme.Alert => Tailwind.Theme.Colors.Text.THEME_ALERT_TEN_TEXT,
-            ThemeColorScheme.Warning => Tailwind.Theme.Colors.Text.THEME_WARNING_TEN_TEXT,
-            ThemeColorScheme.Info => Tailwind.Theme.Colors.Text.THEME_INFO_TEN_TEXT,
-            ThemeColorScheme.Dark => Tailwind.Theme.Colors.Text.THEME_DARK_TEN_TEXT,
-            ThemeColorScheme.Light => Tailwind.Theme.Colors.Text.THEME_LIGHT_TEN_TEXT,
-            _ => Tailwind.Theme.Colors.Text.THEME_DEFAULT_TEN_TEXT
-        };
-
-        return $"p-4 rounded-sm {bgClass} text-white";
-    }
-
-    private static string GetOutlinedAlertClass(ThemeColorScheme colorScheme)
-    {
-        var borderClass = colorScheme switch
-        {
-            ThemeColorScheme.Default => Tailwind.Theme.Colors.Border.THEME_DEFAULT_SIX_BORDER,
-            ThemeColorScheme.Primary => Tailwind.Theme.Colors.Border.THEME_PRIMARY_SIX_BORDER,
-            ThemeColorScheme.Secondary => Tailwind.Theme.Colors.Border.THEME_SECONDARY_SIX_BORDER,
-            ThemeColorScheme.Success => Tailwind.Theme.Colors.Border.THEME_SUCCESS_SIX_BORDER,
-            ThemeColorScheme.Alert => Tailwind.Theme.Colors.Border.THEME_ALERT_SIX_BORDER,
-            ThemeColorScheme.Warning => Tailwind.Theme.Colors.Border.THEME_WARNING_SIX_BORDER,
-            ThemeColorScheme.Info => Tailwind.Theme.Colors.Border.THEME_INFO_SIX_BORDER,
-            ThemeColorScheme.Dark => Tailwind.Theme.Colors.Border.THEME_DARK_SIX_BORDER,
-            ThemeColorScheme.Light => Tailwind.Theme.Colors.Border.THEME_LIGHT_SIX_BORDER,
-            _ => Tailwind.Theme.Colors.Border.THEME_DEFAULT_SIX_BORDER
-        };
-
-        var textClass = colorScheme switch
-        {
-            ThemeColorScheme.Default => Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT,
-            ThemeColorScheme.Primary => Tailwind.Theme.Colors.Text.THEME_PRIMARY_NINE_TEXT,
-            ThemeColorScheme.Secondary => Tailwind.Theme.Colors.Text.THEME_SECONDARY_NINE_TEXT,
-            ThemeColorScheme.Success => Tailwind.Theme.Colors.Text.THEME_SUCCESS_NINE_TEXT,
-            ThemeColorScheme.Alert => Tailwind.Theme.Colors.Text.THEME_ALERT_NINE_TEXT,
-            ThemeColorScheme.Warning => Tailwind.Theme.Colors.Text.THEME_WARNING_NINE_TEXT,
-            ThemeColorScheme.Info => Tailwind.Theme.Colors.Text.THEME_INFO_NINE_TEXT,
-            ThemeColorScheme.Dark => Tailwind.Theme.Colors.Text.THEME_DARK_NINE_TEXT,
-            ThemeColorScheme.Light => Tailwind.Theme.Colors.Text.THEME_LIGHT_NINE_TEXT,
-            _ => Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT
-        };
-
-        return $"p-4 rounded-sm border-2 {borderClass} {textClass}";
-    }
-
-    private static string GetTextAlertClass(ThemeColorScheme colorScheme)
-    {
-        var bgClass = colorScheme switch
-        {
-            ThemeColorScheme.Default => Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG,
-            ThemeColorScheme.Primary => Tailwind.Theme.Colors.Background.THEME_PRIMARY_ONE_BG,
-            ThemeColorScheme.Secondary => Tailwind.Theme.Colors.Background.THEME_SECONDARY_ONE_BG,
-            ThemeColorScheme.Success => Tailwind.Theme.Colors.Background.THEME_SUCCESS_ONE_BG,
-            ThemeColorScheme.Alert => Tailwind.Theme.Colors.Background.THEME_ALERT_ONE_BG,
-            ThemeColorScheme.Warning => Tailwind.Theme.Colors.Background.THEME_WARNING_ONE_BG,
-            ThemeColorScheme.Info => Tailwind.Theme.Colors.Background.THEME_INFO_ONE_BG,
-            ThemeColorScheme.Dark => Tailwind.Theme.Colors.Background.THEME_DARK_ONE_BG,
-            ThemeColorScheme.Light => Tailwind.Theme.Colors.Background.THEME_LIGHT_ONE_BG,
-            _ => Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG
-        };
-
-        var textClass = colorScheme switch
-        {
-            ThemeColorScheme.Default => Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT,
-            ThemeColorScheme.Primary => Tailwind.Theme.Colors.Text.THEME_PRIMARY_NINE_TEXT,
-            ThemeColorScheme.Secondary => Tailwind.Theme.Colors.Text.THEME_SECONDARY_NINE_TEXT,
-            ThemeColorScheme.Success => Tailwind.Theme.Colors.Text.THEME_SUCCESS_NINE_TEXT,
-            ThemeColorScheme.Alert => Tailwind.Theme.Colors.Text.THEME_ALERT_NINE_TEXT,
-            ThemeColorScheme.Warning => Tailwind.Theme.Colors.Text.THEME_WARNING_NINE_TEXT,
-            ThemeColorScheme.Info => Tailwind.Theme.Colors.Text.THEME_INFO_NINE_TEXT,
-            ThemeColorScheme.Dark => Tailwind.Theme.Colors.Text.THEME_DARK_NINE_TEXT,
-            ThemeColorScheme.Light => Tailwind.Theme.Colors.Text.THEME_LIGHT_NINE_TEXT,
-            _ => Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT
-        };
-
-        return $"p-4 rounded-sm {bgClass} {textClass}";
     }
 
     private string GetDismissButtonClass()
     {
-        var baseClass = "flex-shrink-0 ml-auto -mt-1 -mr-1 p-1 rounded-full hover:opacity-70 transition-opacity focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer text-2xl size-8 flex items-center justify-center";
+        const string baseClass = "flex-shrink-0 ml-auto -mt-1 -mr-1 p-1 rounded-full hover:opacity-70 transition-opacity cursor-pointer text-2xl size-8 flex items-center justify-center";
 
-        if (ElementVariant == ElementVariant.Filled)
-        {
-            var colorClass = ThemeColorScheme switch
-            {
-                ThemeColorScheme.Default => Tailwind.Theme.Colors.Background.Hover.THEME_DEFAULT_SIX_BG_HOVER,
-                ThemeColorScheme.Primary => Tailwind.Theme.Colors.Background.Hover.THEME_PRIMARY_SIX_BG_HOVER,
-                ThemeColorScheme.Secondary => Tailwind.Theme.Colors.Background.Hover.THEME_SECONDARY_SIX_BG_HOVER,
-                ThemeColorScheme.Success => Tailwind.Theme.Colors.Background.Hover.THEME_SUCCESS_SIX_BG_HOVER,
-                ThemeColorScheme.Alert => Tailwind.Theme.Colors.Background.Hover.THEME_ALERT_SIX_BG_HOVER,
-                ThemeColorScheme.Warning => Tailwind.Theme.Colors.Background.Hover.THEME_WARNING_SIX_BG_HOVER,
-                ThemeColorScheme.Info => Tailwind.Theme.Colors.Background.Hover.THEME_INFO_SIX_BG_HOVER,
-                ThemeColorScheme.Dark => Tailwind.Theme.Colors.Background.Hover.THEME_DARK_SIX_BG_HOVER,
-                ThemeColorScheme.Light => Tailwind.Theme.Colors.Background.Hover.THEME_LIGHT_SIX_BG_HOVER,
-                _ => Tailwind.Theme.Colors.Background.Hover.THEME_DEFAULT_SIX_BG_HOVER
-            };
-
-            return $"{baseClass} {colorClass}";
-        }
-        else
-        {
-            var colorClass = ThemeColorScheme switch
-            {
-                ThemeColorScheme.Default => Tailwind.Theme.Colors.Background.Hover.THEME_DEFAULT_TWO_BG_HOVER,
-                ThemeColorScheme.Primary => Tailwind.Theme.Colors.Background.Hover.THEME_PRIMARY_TWO_BG_HOVER,
-                ThemeColorScheme.Secondary => Tailwind.Theme.Colors.Background.Hover.THEME_SECONDARY_TWO_BG_HOVER,
-                ThemeColorScheme.Success => Tailwind.Theme.Colors.Background.Hover.THEME_SUCCESS_TWO_BG_HOVER,
-                ThemeColorScheme.Alert => Tailwind.Theme.Colors.Background.Hover.THEME_ALERT_TWO_BG_HOVER,
-                ThemeColorScheme.Warning => Tailwind.Theme.Colors.Background.Hover.THEME_WARNING_TWO_BG_HOVER,
-                ThemeColorScheme.Info => Tailwind.Theme.Colors.Background.Hover.THEME_INFO_TWO_BG_HOVER,
-                ThemeColorScheme.Dark => Tailwind.Theme.Colors.Background.Hover.THEME_DARK_TWO_BG_HOVER,
-                ThemeColorScheme.Light => Tailwind.Theme.Colors.Background.Hover.THEME_LIGHT_TWO_BG_HOVER,
-                _ => Tailwind.Theme.Colors.Background.Hover.THEME_DEFAULT_TWO_BG_HOVER
-            };
-
-            return $"{baseClass} {colorClass}";
-        }
+        return ElementVariant == ElementVariant.Filled
+            ? $"{baseClass} {ThemeRoleClasses.For(ThemeColorScheme).FillHover}"
+            : $"{baseClass} hover:bg-(--color-black)/5";
     }
 
     public async Task Display(string? title, string? text)

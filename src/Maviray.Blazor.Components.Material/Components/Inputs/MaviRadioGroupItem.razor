@@ -60,12 +60,29 @@
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
+    private const string FOCUS_OUTLINE =
+        "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--mavi-focus-color,var(--mavi-focus-default))";
+
+    // Standalone selection. It moves on click, so an item without Value, or with only ValueChanged, stays checked
+    // across its parent's renders, and it follows Value only when the parent passes a new one.
+    private TValue? _standaloneValue;
+    private TValue? _lastValue;
+
+    protected override void OnParametersSet()
+    {
+        if (!EqualityComparer<TValue?>.Default.Equals(Value, _lastValue))
+        {
+            _lastValue = Value;
+            _standaloneValue = Value;
+        }
+    }
+
     private string ElementId => Group?.GroupId ?? Id ?? $"mavi-radio-item-{Guid.NewGuid():N}";
     private bool EffectiveDisabled => (Group?.Disabled ?? false) || Disabled;
     private bool EffectiveReadonly => Group?.Readonly ?? false;
     private ElementSize EffectiveSize => Group?.ElementSize ?? ElementSize;
     private ThemeColorScheme EffectiveScheme => Group?.ThemeColorScheme ?? ThemeColorScheme;
-    private TValue? EffectiveValue => Group != null ? Group.GetValue() : Value;
+    private TValue? EffectiveValue => Group != null ? Group.GetValue() : _standaloneValue;
 
     private bool IsDisabled => EffectiveDisabled || EffectiveReadonly;
 
@@ -82,12 +99,12 @@
             return;
         }
 
-        // Standalone mode: update Value binding
-        Value = OptionValue;
+        // Standalone mode: keep the selection locally and report it; Value stays the parent's.
+        _standaloneValue = OptionValue;
 
         if (ValueChanged.HasDelegate)
         {
-            await ValueChanged.InvokeAsync(Value);
+            await ValueChanged.InvokeAsync(OptionValue);
         }
     }
 
@@ -141,29 +158,19 @@
 
         if (!IsChecked)
         {
-            baseClasses.Add(GetUncheckedBorderColor());
+            baseClasses.Add("border-(--theme-default-eight)");
 
             if (!IsDisabled)
             {
-                baseClasses.Add(GetUncheckedHoverColor());
+                baseClasses.Add("hover:bg-(--theme-default-one)");
             }
         }
         else
         {
-            baseClasses.Add(GetCheckedBorderColor());
-
-            if (!IsDisabled)
-            {
-                baseClasses.Add(GetCheckedHoverColor());
-            }
+            baseClasses.Add(ThemeRoleClasses.For(EffectiveScheme).FillBorder);
         }
 
-        if (!IsDisabled)
-        {
-            baseClasses.Add("peer-focus-visible:ring-2");
-            baseClasses.Add("peer-focus-visible:ring-offset-2");
-            baseClasses.Add(GetFocusRingColor());
-        }
+        baseClasses.Add(FOCUS_OUTLINE);
 
         return string.Join(" ", baseClasses);
     }
@@ -189,7 +196,7 @@
             "ease-in-out",
             "transform-gpu",
             state,
-            GetCheckedDotColor()
+            ThemeRoleClasses.For(EffectiveScheme).Fill
         });
     }
 
@@ -205,105 +212,5 @@
         var color = EffectiveDisabled ? "text-(--theme-default-six)" : "text-(--theme-default-nine)";
         return $"{typo} {color}";
     }
-
-    #region Color Helpers (use EffectiveScheme)
-
-    private string GetUncheckedBorderColor()
-    {
-        return EffectiveScheme switch
-        {
-            ThemeColorScheme.Primary => "border-(--theme-primary-six)",
-            ThemeColorScheme.Secondary => "border-(--theme-secondary-six)",
-            ThemeColorScheme.Success => "border-(--theme-success-seven)",
-            ThemeColorScheme.Alert => "border-(--theme-alert-seven)",
-            ThemeColorScheme.Warning => "border-(--theme-warning-seven)",
-            ThemeColorScheme.Info => "border-(--theme-info-six)",
-            ThemeColorScheme.Dark => "border-(--theme-dark-eight)",
-            ThemeColorScheme.Light => "border-(--theme-light-six)",
-            _ => "border-(--theme-default-seven)"
-        };
-    }
-
-    private string GetUncheckedHoverColor()
-    {
-        return EffectiveScheme switch
-        {
-            ThemeColorScheme.Primary => "hover:bg-(--theme-primary-one) hover:border-(--theme-primary-seven)",
-            ThemeColorScheme.Secondary => "hover:bg-(--theme-secondary-one) hover:border-(--theme-secondary-seven)",
-            ThemeColorScheme.Success => "hover:bg-(--theme-success-one) hover:border-(--theme-success-eight)",
-            ThemeColorScheme.Alert => "hover:bg-(--theme-alert-one) hover:border-(--theme-alert-eight)",
-            ThemeColorScheme.Warning => "hover:bg-(--theme-warning-one) hover:border-(--theme-warning-eight)",
-            ThemeColorScheme.Info => "hover:bg-(--theme-info-one) hover:border-(--theme-info-seven)",
-            ThemeColorScheme.Dark => "hover:bg-(--theme-dark-one) hover:border-(--theme-dark-nine)",
-            ThemeColorScheme.Light => "hover:bg-(--theme-light-one) hover:border-(--theme-light-seven)",
-            _ => "hover:bg-(--theme-default-one) hover:border-(--theme-default-eight)"
-        };
-    }
-
-    private string GetCheckedBorderColor()
-    {
-        return EffectiveScheme switch
-        {
-            ThemeColorScheme.Primary => "border-(--theme-primary-eight)",
-            ThemeColorScheme.Secondary => "border-(--theme-secondary-six)",
-            ThemeColorScheme.Success => "border-(--theme-success-seven)",
-            ThemeColorScheme.Alert => "border-(--theme-alert-seven)",
-            ThemeColorScheme.Warning => "border-(--theme-warning-seven)",
-            ThemeColorScheme.Info => "border-(--theme-info-six)",
-            ThemeColorScheme.Dark => "border-(--theme-dark-eight)",
-            ThemeColorScheme.Light => "border-(--theme-light-six)",
-            _ => "border-(--theme-default-seven)"
-        };
-    }
-
-    private string GetCheckedDotColor()
-    {
-        return EffectiveScheme switch
-        {
-            ThemeColorScheme.Primary => "bg-(--theme-primary-eight)",
-            ThemeColorScheme.Secondary => "bg-(--theme-secondary-six)",
-            ThemeColorScheme.Success => "bg-(--theme-success-seven)",
-            ThemeColorScheme.Alert => "bg-(--theme-alert-seven)",
-            ThemeColorScheme.Warning => "bg-(--theme-warning-seven)",
-            ThemeColorScheme.Info => "bg-(--theme-info-six)",
-            ThemeColorScheme.Dark => "bg-(--theme-dark-eight)",
-            ThemeColorScheme.Light => "bg-(--theme-light-six)",
-            _ => "bg-(--theme-default-seven)"
-        };
-    }
-
-    private string GetCheckedHoverColor()
-    {
-        return EffectiveScheme switch
-        {
-            ThemeColorScheme.Primary => "hover:bg-(--theme-primary-one)",
-            ThemeColorScheme.Secondary => "hover:bg-(--theme-secondary-one)",
-            ThemeColorScheme.Success => "hover:bg-(--theme-success-one)",
-            ThemeColorScheme.Alert => "hover:bg-(--theme-alert-one)",
-            ThemeColorScheme.Warning => "hover:bg-(--theme-warning-one)",
-            ThemeColorScheme.Info => "hover:bg-(--theme-info-one)",
-            ThemeColorScheme.Dark => "hover:bg-(--theme-dark-one)",
-            ThemeColorScheme.Light => "hover:bg-(--theme-light-one)",
-            _ => "hover:bg-(--theme-default-one)"
-        };
-    }
-
-    private string GetFocusRingColor()
-    {
-        return EffectiveScheme switch
-        {
-            ThemeColorScheme.Primary => "peer-focus-visible:ring-(--theme-primary-six)",
-            ThemeColorScheme.Secondary => "peer-focus-visible:ring-(--theme-secondary-six)",
-            ThemeColorScheme.Success => "peer-focus-visible:ring-(--theme-success-seven)",
-            ThemeColorScheme.Alert => "peer-focus-visible:ring-(--theme-alert-seven)",
-            ThemeColorScheme.Warning => "peer-focus-visible:ring-(--theme-warning-seven)",
-            ThemeColorScheme.Info => "peer-focus-visible:ring-(--theme-info-six)",
-            ThemeColorScheme.Dark => "peer-focus-visible:ring-(--theme-dark-eight)",
-            ThemeColorScheme.Light => "peer-focus-visible:ring-(--theme-light-six)",
-            _ => "peer-focus-visible:ring-(--theme-default-seven)"
-        };
-    }
-
-    #endregion
 
 }

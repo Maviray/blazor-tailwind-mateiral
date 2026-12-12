@@ -122,68 +122,21 @@
 
     private string GetFilledCssClass()
     {
-        var colors = ThemeColorScheme switch
-        {
-            ThemeColorScheme.Primary => Tailwind.Theme.NavLink.PRIMARY_FILLED,
-            ThemeColorScheme.Secondary => Tailwind.Theme.NavLink.SECONDARY_FILLED,
-            ThemeColorScheme.Success => Tailwind.Theme.NavLink.SUCCESS_FILLED,
-            ThemeColorScheme.Alert => Tailwind.Theme.NavLink.ALERT_FILLED,
-            ThemeColorScheme.Warning => Tailwind.Theme.NavLink.WARNING_FILLED,
-            ThemeColorScheme.Info => Tailwind.Theme.NavLink.INFO_FILLED,
-            ThemeColorScheme.Dark => Tailwind.Theme.NavLink.DARK_FILLED,
-            ThemeColorScheme.Light => Tailwind.Theme.NavLink.LIGHT_FILLED,
-            _ => Tailwind.Theme.NavLink.DEFAULT_FILLED
-        };
+        var set = ThemeRoleClasses.For(ThemeColorScheme);
 
-        var size = ElementSize switch
-        {
-            ElementSize.Small => Tailwind.Theme.Button.BUTTON_SMALL + " " + Tailwind.Theme.Typography.LABEL_SMALL,
-            ElementSize.Large => Tailwind.Theme.Button.BUTTON_LARGE + " " + Tailwind.Theme.Typography.LABEL_LARGE,
-            _ => Tailwind.Theme.Button.BUTTON_REGULAR + " " + Tailwind.Theme.Typography.LABEL_MEDIUM
-        };
-
-        return colors + " " + size + " " + Tailwind.Theme.NavLink.SURROUND;
+        return $"{set.Text} {set.TonalHover} {GetSurroundSizeClass()} {Tailwind.Theme.NavLink.SURROUND}";
     }
 
     private string GetOutlinedCssClass()
     {
-        var colors = ThemeColorScheme switch
-        {
-            ThemeColorScheme.Primary => Tailwind.Theme.NavLink.PRIMARY_UNDERLINE + " " + Tailwind.Theme.NavLink.PRIMARY_TEXT,
-            ThemeColorScheme.Secondary => Tailwind.Theme.NavLink.SECONDARY_UNDERLINE + " " + Tailwind.Theme.NavLink.SECONDARY_TEXT,
-            ThemeColorScheme.Success => Tailwind.Theme.NavLink.SUCCESS_UNDERLINE + " " + Tailwind.Theme.NavLink.SUCCESS_TEXT,
-            ThemeColorScheme.Alert => Tailwind.Theme.NavLink.ALERT_UNDERLINE + " " + Tailwind.Theme.NavLink.ALERT_TEXT,
-            ThemeColorScheme.Warning => Tailwind.Theme.NavLink.WARNING_UNDERLINE + " " + Tailwind.Theme.NavLink.WARNING_TEXT,
-            ThemeColorScheme.Info => Tailwind.Theme.NavLink.INFO_UNDERLINE + " " + Tailwind.Theme.NavLink.INFO_TEXT,
-            ThemeColorScheme.Dark => Tailwind.Theme.NavLink.DARK_UNDERLINE + " " + Tailwind.Theme.NavLink.DARK_TEXT,
-            ThemeColorScheme.Light => Tailwind.Theme.NavLink.LIGHT_UNDERLINE + " " + Tailwind.Theme.NavLink.LIGHT_TEXT,
-            _ => Tailwind.Theme.NavLink.DEFAULT_UNDERLINE + " " + Tailwind.Theme.NavLink.DEFAULT_TEXT
-        };
+        var set = ThemeRoleClasses.For(ThemeColorScheme);
 
-        var size = ElementSize switch
-        {
-            ElementSize.Small => Tailwind.Theme.Button.BUTTON_SMALL + " " + Tailwind.Theme.Typography.LABEL_SMALL,
-            ElementSize.Large => Tailwind.Theme.Button.BUTTON_LARGE + " " + Tailwind.Theme.Typography.LABEL_LARGE,
-            _ => Tailwind.Theme.Button.BUTTON_REGULAR + " " + Tailwind.Theme.Typography.LABEL_MEDIUM
-        };
-
-        return colors + " " + size + " " + Tailwind.Theme.NavLink.LINK_UNDERLINE + " " + Tailwind.Theme.NavLink.SURROUND;
+        return $"{set.Text} {GetSurroundSizeClass()} {Tailwind.Theme.NavLink.LINK_UNDERLINE} {Tailwind.Theme.NavLink.SURROUND}";
     }
 
     private string GetTextCssClass()
     {
-        var colors = ThemeColorScheme switch
-        {
-            ThemeColorScheme.Primary => Tailwind.Theme.NavLink.PRIMARY_TEXT,
-            ThemeColorScheme.Secondary => Tailwind.Theme.NavLink.SECONDARY_TEXT,
-            ThemeColorScheme.Success => Tailwind.Theme.NavLink.SUCCESS_TEXT,
-            ThemeColorScheme.Alert => Tailwind.Theme.NavLink.ALERT_TEXT,
-            ThemeColorScheme.Warning => Tailwind.Theme.NavLink.WARNING_TEXT,
-            ThemeColorScheme.Info => Tailwind.Theme.NavLink.INFO_TEXT,
-            ThemeColorScheme.Dark => Tailwind.Theme.NavLink.DARK_TEXT,
-            ThemeColorScheme.Light => Tailwind.Theme.NavLink.LIGHT_TEXT,
-            _ => Tailwind.Theme.NavLink.DEFAULT_TEXT
-        };
+        var set = ThemeRoleClasses.For(ThemeColorScheme);
 
         var size = ElementSize switch
         {
@@ -192,7 +145,17 @@
             _ => Tailwind.Theme.Typography.LABEL_MEDIUM
         };
 
-        return colors + " " + size + " " + Tailwind.Theme.NavLink.LINK_TEXT;
+        return $"{set.Text} {size} {Tailwind.Theme.NavLink.LINK_TEXT}";
+    }
+
+    private string GetSurroundSizeClass()
+    {
+        return ElementSize switch
+        {
+            ElementSize.Small => Tailwind.Theme.Button.BUTTON_SMALL + " " + Tailwind.Theme.Typography.LABEL_SMALL,
+            ElementSize.Large => Tailwind.Theme.Button.BUTTON_LARGE + " " + Tailwind.Theme.Typography.LABEL_LARGE,
+            _ => Tailwind.Theme.Button.BUTTON_REGULAR + " " + Tailwind.Theme.Typography.LABEL_MEDIUM
+        };
     }
 
     private async Task HandleClick(MouseEventArgs args)

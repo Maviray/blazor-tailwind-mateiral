@@ -6,6 +6,7 @@ using Maviray.Blazor.Components.Core.Enums;
 using Maviray.Blazor.Components.Core.Extensions;
 using Maviray.Blazor.Components.Material.Components.Interop;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 
 namespace Maviray.Blazor.Components.Material.Components.Inputs;
@@ -26,13 +27,28 @@ public abstract class MaviInputDateBase<TValue,
     protected ElementReference _containerRef;
     protected DotNetObjectReference<TComponent>? _dotNetRef;
     protected bool _isCalendarOpen;
-    protected IJSObjectReference? _jsModule;
     protected string? _rawInputValue;
+
+    // The calendar button and the input, set by the derived markup: focus goes back to one of them when the
+    // calendar closes itself.
+    private protected ElementReference CalendarButtonRef;
+    private protected ElementReference InputRef;
+
     private readonly OutsideClickListener _outsideClick = new();
+    private readonly GregorianDateFormat _gregorianFormat = new();
+    private DatePickerScript? _script;
+    private bool _returnFocusAfterRender;
+    private bool _disposed;
 
     #region Protected Properties
 
     protected CultureInfo CurrentCulture => FormatCulture ?? CultureInfo.CurrentCulture;
+
+    /// <summary>
+    ///     The format the field writes and reads its text with: <see cref="CurrentCulture" /> in the Gregorian calendar,
+    ///     like the date picker, also for a culture whose default calendar is another one (ar-SA, th-TH, fa-IR).
+    /// </summary>
+    protected DateTimeFormatInfo TextFormat => _gregorianFormat.For(CurrentCulture);
 
     /// <summary>
     ///     The calendar opens only on a field the user can edit, so a disabled or read-only field offers no way to
@@ -41,11 +57,27 @@ public abstract class MaviInputDateBase<TValue,
     protected bool CanOpenCalendar => UseCalendarPicker && !Disabled && !Readonly;
 
     /// <summary>
+    ///     The calendar button takes the end icon's place unless the app sets its own end icon.
+    /// </summary>
+    private protected bool ShowsCalendarButton => UseCalendarPicker && string.IsNullOrEmpty(EndIcon);
+
+    /// <summary>
     ///     Classes for the calendar button, styled as disabled when the calendar cannot open.
     /// </summary>
     protected string GetCalendarButtonClass() => BuildEndIconClass(!CanOpenCalendar);
 
     #endregion
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+
+        // A field that turns disabled or read-only closes its calendar, so no grid is left to take keys.
+        if (!CanOpenCalendar)
+        {
+            _isCalendarOpen = false;
+        }
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -56,63 +88,74 @@ public abstract class MaviInputDateBase<TValue,
 
         await base.OnAfterRenderAsync(firstRender);
 
-        if (firstRender && UseCalendarPicker)
+        if (_returnFocusAfterRender)
         {
-            if (JsRuntime == null)
-            {
-                throw new InvalidOperationException("IJSRuntime is not available. Ensure it is properly injected.");
-            }
-
-            _jsModule = await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/Maviray.Blazor.Components.Material/js/maviDatePickerJsInterop.js");
+            _returnFocusAfterRender = false;
+            await ElementFocus.TryFocusAsync(ShowsCalendarButton ? CalendarButtonRef : InputRef);
         }
 
-        if (_jsModule != null)
-        {
-            var module = _jsModule;
+        // The script loads when the calendar first opens. Without it the calendar still works, but a click outside
+        // the field no longer closes it; the failure is logged and the next render tries again.
+        await _outsideClick.SyncAsync(() => _isCalendarOpen && !_disposed, AttachOutsideClickAsync, DetachOutsideClickAsync, LogScriptFailure);
+    }
 
-            await _outsideClick.SyncAsync(
-                () => _isCalendarOpen,
-                () => module.InvokeVoidAsync("initializeDatePicker", _containerRef, _dotNetRef),
-                () => module.InvokeVoidAsync("disposeDatePicker", _containerRef));
-        }
+    private DatePickerScript Script => _script ??= new(JsRuntime!, LogScriptFailure);
+
+    private void LogScriptFailure(JSException ex) =>
+        Logger?.LogWarning(ex, "The script of date input {Id} failed; a click outside the field no longer closes its calendar", Id);
+
+    // On Blazor Server the component can be disposed during any await here. After that nothing is attached or
+    // detached: the module and the .NET reference are disposed, and disposal detached what was attached.
+    private async ValueTask AttachOutsideClickAsync()
+    {
+        var module = await Script.GetModuleAsync();
+
+        if (_disposed)
+            return;
+
+        _dotNetRef ??= DotNetObjectReference.Create((TComponent)this);
+        await module.InvokeVoidAsync("initializeDatePicker", _containerRef, _dotNetRef);
+    }
+
+    private async ValueTask DetachOutsideClickAsync()
+    {
+        var module = await Script.GetModuleAsync();
+
+        if (_disposed)
+            return;
+
+        await module.InvokeVoidAsync("disposeDatePicker", _containerRef);
     }
 
     #region Attribute Inference
 
-    protected override void InferTypeSpecificAttributes(PropertyInfo propertyInfo)
+    // Inferred from the model property's attributes. Parameters always win, and the component never writes them.
+    protected DateTime? InferredMin;
+    protected DateTime? InferredMax;
+    protected DateInputType? InferredDateInputType;
+
+    protected DateTime? EffectiveMin => Min ?? InferredMin;
+
+    protected DateTime? EffectiveMax => Max ?? InferredMax;
+
+    // The parameter's default is Date, so only that value yields to an inferred type.
+    protected DateInputType EffectiveDateInputType =>
+        DateInputType == DateInputType.Date ? InferredDateInputType ?? DateInputType.Date : DateInputType;
+
+    protected void InferDateAttributes(PropertyInfo propertyInfo)
     {
-        // Infer Min date if available
-        if (!Min.HasValue)
-        {
-            var minDateAttr = propertyInfo.GetCustomAttribute<RangeAttribute>();
-            if (minDateAttr?.Minimum is DateTime minDateTime)
-            {
-                Min = minDateTime;
-            }
-        }
+        var range = propertyInfo.GetCustomAttribute<RangeAttribute>();
 
-        // Infer Max date if available
-        if (!Max.HasValue)
-        {
-            var maxDateAttr = propertyInfo.GetCustomAttribute<RangeAttribute>();
-            if (maxDateAttr?.Maximum is DateTime maxDateTime)
-            {
-                Max = maxDateTime;
-            }
-        }
+        InferredMin = range?.Minimum as DateTime?;
+        InferredMax = range?.Maximum as DateTime?;
 
-        // Infer DateInputType from DataType attribute
-        var dataTypeAttr = propertyInfo.GetCustomAttribute<DataTypeAttribute>();
-        if (dataTypeAttr != null)
+        InferredDateInputType = propertyInfo.GetCustomAttribute<DataTypeAttribute>()?.DataType switch
         {
-            DateInputType = dataTypeAttr.DataType switch
-            {
-                DataType.Date => DateInputType.Date,
-                DataType.DateTime => DateInputType.DateTime,
-                DataType.Time => DateInputType.Time,
-                _ => DateInputType.Date
-            };
-        }
+            null => null,
+            DataType.DateTime => DateInputType.DateTime,
+            DataType.Time => DateInputType.Time,
+            _ => DateInputType.Date
+        };
     }
 
     #endregion
@@ -149,7 +192,7 @@ public abstract class MaviInputDateBase<TValue,
     public string? DisplayFormat { get; set; }
 
     /// <summary>
-    ///     Culture info used for parsing and formatting date values. Defaults to current UI culture.
+    ///     Culture info used for parsing and formatting date values. Defaults to <see cref="CultureInfo.CurrentCulture" />.
     /// </summary>
     [Parameter]
     public CultureInfo? FormatCulture { get; set; }
@@ -168,6 +211,9 @@ public abstract class MaviInputDateBase<TValue,
 
     #region Lifecycle Methods
 
+    /// <summary>
+    ///     Closes the calendar after a click outside the field. Focus stays where the user clicked.
+    /// </summary>
     [JSInvokable]
     public void CloseCalendar()
     {
@@ -177,21 +223,12 @@ public abstract class MaviInputDateBase<TValue,
 
     protected override async ValueTask DisposeAsyncCore()
     {
-        if (_jsModule != null)
-        {
-            try
-            {
-                if (_outsideClick.IsAttached)
-                {
-                    await _jsModule.InvokeVoidAsync("disposeDatePicker", _containerRef);
-                }
+        _disposed = true;
 
-                await _jsModule.DisposeAsync();
-            }
-            catch (JSDisconnectedException)
-            {
-                // The circuit is gone, so the browser has already discarded the listeners.
-            }
+        if (_script is not null)
+        {
+            await _script.DisposeAsync(module =>
+                _outsideClick.IsAttached ? module.InvokeVoidAsync("disposeDatePicker", _containerRef) : ValueTask.CompletedTask);
         }
 
         _dotNetRef?.Dispose();
@@ -203,31 +240,10 @@ public abstract class MaviInputDateBase<TValue,
 
     #region Input Handling
 
-    protected override Task HandleInput(ChangeEventArgs e)
-    {
-        if (EnableLifeCycleLogging)
-        {
-            Logger?.LogDebugLifeCycle(Id, GetType());
-        }
-
-        // Don't update value for disabled/readonly fields
-        if (Disabled || Readonly)
-        {
-            return Task.CompletedTask;
-        }
-
-        var inputValue = e.Value?.ToString();
-        _rawInputValue = inputValue;
-
-        // Try to parse and update the current value
-        if (TryParseValueFromString(inputValue, out var parsedValue, out _))
-        {
-            SetValueWhileTyping(parsedValue);
-        }
-
-        return Task.CompletedTask;
-    }
-
+    /// <summary>
+    ///     A click in the field is for typing: it closes an open calendar and leaves focus in the field. Only a field
+    ///     whose own end icon took the calendar button's place opens the calendar this way.
+    /// </summary>
     protected void HandleInputClick()
     {
         if (EnableLifeCycleLogging)
@@ -235,9 +251,13 @@ public abstract class MaviInputDateBase<TValue,
             Logger?.LogDebugLifeCycle(Id, GetType());
         }
 
-        if (CanOpenCalendar)
+        if (_isCalendarOpen)
         {
-            _isCalendarOpen = !_isCalendarOpen;
+            _isCalendarOpen = false;
+        }
+        else if (CanOpenCalendar && !ShowsCalendarButton)
+        {
+            _isCalendarOpen = true;
         }
     }
 
@@ -249,16 +269,18 @@ public abstract class MaviInputDateBase<TValue,
         }
     }
 
-    protected override void OnBlur()
+    /// <summary>
+    ///     The calendar reports that it opened or closed. When it closed itself (a day was chosen, or Escape or OK
+    ///     was pressed), focus goes back to the calendar button, or to the field when there is no button.
+    /// </summary>
+    private protected void OnCalendarOpenChanged(bool isOpen)
     {
-        if (EnableLifeCycleLogging)
-        {
-            Logger?.LogDebugLifeCycle(Id, GetType());
-        }
+        _isCalendarOpen = isOpen;
 
-        base.OnBlur();
-        // Clear raw input value on blur - will show formatted value
-        _rawInputValue = null;
+        if (!isOpen)
+        {
+            _returnFocusAfterRender = true;
+        }
     }
 
     #endregion
@@ -275,7 +297,7 @@ public abstract class MaviInputDateBase<TValue,
             return DisplayFormat;
         }
 
-        return DateInputType switch
+        return EffectiveDateInputType switch
         {
             DateInputType.Date => "d", // Short date pattern from culture
             DateInputType.DateTime => "g", // Short date/time pattern
@@ -310,10 +332,11 @@ public abstract class MaviInputDateBase<TValue,
     /// </summary>
     protected string[] GetCommonFormatsForType()
     {
-        return DateInputType switch
+        return EffectiveDateInputType switch
         {
             DateInputType.Date =>
             [
+                "d", // Culture short date, first so an ambiguous 11/12/2026 reads the way the field shows it
                 "yyyy-MM-dd", // ISO 8601
                 "dd/MM/yyyy", // Common format
                 "MM/dd/yyyy", // US format
@@ -325,11 +348,12 @@ public abstract class MaviInputDateBase<TValue,
                 "dd-MM-yyyy", // Dashed format
                 "MM-dd-yyyy", // Dashed US
                 "yyyyMMdd", // Compact format
-                "d", // Culture short date
                 "D" // Culture long date
             ],
             DateInputType.DateTime =>
             [
+                "g", // Culture general date/time, first so an ambiguous date reads the way the field shows it
+                "G", // Culture general date/time with seconds
                 "yyyy-MM-ddTHH:mm", // ISO 8601
                 "yyyy-MM-ddTHH:mm:ss", // ISO 8601 with seconds
                 "yyyy-MM-dd HH:mm", // Space separated
@@ -338,18 +362,16 @@ public abstract class MaviInputDateBase<TValue,
                 "MM/dd/yyyy HH:mm",
                 "dd.MM.yyyy HH:mm:ss",
                 "dd/MM/yyyy HH:mm:ss",
-                "MM/dd/yyyy HH:mm:ss",
-                "g", // Culture general date/time
-                "G" // Culture general date/time with seconds
+                "MM/dd/yyyy HH:mm:ss"
             ],
             DateInputType.Time =>
             [
+                "t", // Culture short time
                 "HH:mm", // 24-hour
                 "HH:mm:ss", // 24-hour with seconds
                 "h:mm tt", // 12-hour with AM/PM
                 "h:mm:ss tt", // 12-hour with seconds
                 "hh:mm tt",
-                "t", // Culture short time
                 "T" // Culture long time
             ],
             DateInputType.Month =>

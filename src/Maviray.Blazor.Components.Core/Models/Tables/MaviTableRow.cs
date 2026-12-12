@@ -7,7 +7,6 @@ public class MaviTableRow
     public int DataItemId { get; set; }
     public string? DataItemGuid { get; set; }
     public bool Selected { get; set; }
-    public bool ContextMenuVisible { get; set; }
     public string ContextMenuId => $"context-menu-{Guid}";
     public List<MaviTableCell> Cells { get; set; } = [];
 

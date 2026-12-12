@@ -4,64 +4,75 @@
 @inherits MaviInputBase<bool>
 
 <div class="@GetContainerClasses()" style="@Style" title="@Title">
-    @if (!string.IsNullOrEmpty(Label))
-    {
-        <label class="@GetLabelClasses()"
-               for="@Id"
-               @onclick="HandleClick">
-            @Label
-            @if (Required)
-            {
-                <span class="@Tailwind.Theme.NavLink.ALERT_TEXT ml-0.5">*</span>
-            }
-        </label>
-    }
-
-    <div class="relative inline-flex items-center">
+    <label for="@Id" class="@GetRowClasses()">
         <input type="checkbox"
+               role="switch"
                id="@Id"
-               class="sr-only peer"
+               class="peer sr-only"
                disabled="@Disabled"
-               readonly="@Readonly"
                required="@Required"
                checked="@CurrentValue"
-               title="@Title"
-               aria-describedby="@GetAriaDescribedByString()"
+               @onchange="HandleChange"
+               @onclick:preventDefault="@Readonly"
+               aria-readonly="@(Readonly ? "true" : null)"
+               aria-label="@(string.IsNullOrEmpty(Label) ? Title : null)"
+               aria-describedby="@DescribedBy"
                aria-invalid="@GetAreaInvalidValue()"
                @attributes="AdditionalAttributes"/>
 
-        <div class="@GetTrackClasses()"
-             @onclick="HandleClick"
-             @onkeydown="HandleKeyDown"
-             tabindex="@(Disabled || Readonly ? -1 : 0)"
-             role="switch"
-             aria-checked="@CurrentValue.ToString().ToLowerInvariant()">
+        <div class="@GetTrackClasses()" aria-hidden="true">
             <div class="@GetThumbClasses()"></div>
         </div>
-    </div>
 
-    @if ((DisplayHelperText && !string.IsNullOrEmpty(HelperText)) || HasError)
-    {
-        <div id="@(Id)-helper" class="@GetHelperTextClasses()">
-            @if (HasError)
-            {
-                @foreach (var message in EditContext?.GetValidationMessages(FieldIdentifier) ?? Enumerable.Empty<string>())
+        @if (!string.IsNullOrEmpty(Label))
+        {
+            <span class="@GetLabelTextClasses()">
+                @Label
+                @if (Required)
                 {
-                    <span class="block">@message</span>
+                    <span class="text-(--theme-alert-text) ml-0.5" aria-hidden="true">*</span>
                 }
-            }
-            else if (DisplayHelperText && !string.IsNullOrEmpty(HelperText))
+            </span>
+        }
+    </label>
+
+    @if (ShowsError)
+    {
+        <div id="@ErrorId" class="@GetMessageClasses()">
+            @foreach (var message in EditContext!.GetValidationMessages(FieldIdentifier))
             {
-                @HelperText
+                <span class="block">@message</span>
             }
         </div>
+    }
+    else if (ShownHelperText is not null)
+    {
+        <div id="@HelperId" class="@GetMessageClasses()">@ShownHelperText</div>
     }
 </div>
 
 @code {
 
-    [Parameter]
-    public EventCallback<ValueChangedCallbackParameters<bool>> SwitchStatusChange { get; set; }
+    private const string FOCUS_OUTLINE =
+        "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--mavi-focus-color,var(--mavi-focus-default))";
+
+    private const string TRACK_BASE =
+        "relative inline-block shrink-0 box-border rounded-full transition-colors duration-200 motion-reduce:transition-none";
+
+    private const string THUMB_BASE =
+        "absolute top-0.5 rounded-full shadow-sm transition-all duration-200 motion-reduce:transition-none pointer-events-none";
+
+    private string ErrorId => $"{Id}-error";
+
+    private string HelperId => $"{Id}-helper";
+
+    // The error text replaces the helper text, as in the text fields.
+    private bool ShowsError => HasError;
+
+    private string? ShownHelperText => !ShowsError && DisplayHelperText && !string.IsNullOrEmpty(HelperText) ? HelperText : null;
+
+    // Lists only the ids of the elements that are rendered, and none when there are none.
+    private string? DescribedBy => ShowsError ? ErrorId : ShownHelperText is not null ? HelperId : null;
 
     protected override bool HasValue => CurrentValue;
 
@@ -77,261 +88,101 @@
         return false;
     }
 
-    private async Task HandleClick()
+    private void HandleChange(ChangeEventArgs e)
     {
-        if (Disabled || Readonly)
-            return;
-
-        CurrentValue = !CurrentValue;
-
-        if (SwitchStatusChange.HasDelegate)
-        {
-            await SwitchStatusChange.InvokeAsync(new() { ElementId = Id, Value = CurrentValue });
-        }
-
         if (EnableLifeCycleLogging)
         {
             Logger?.LogDebugLifeCycle(Id, GetType());
         }
-    }
 
-    private async Task HandleKeyDown(KeyboardEventArgs e)
-    {
         if (Disabled || Readonly)
             return;
 
-        if (e.Key is " " or "Enter")
-        {
-            await HandleClick();
-        }
+        CurrentValue = e.Value is true;
     }
 
-    private string GetContainerClasses()
+    private string GetContainerClasses() => CssManager.Combine("inline-flex flex-col gap-1.5", Width, Class);
+
+    private string GetRowClasses()
     {
-        var classes = new List<string>
-        {
-            "inline-flex",
-            "flex-col",
-            "gap-1.5",
-            Width
-        };
+        var cursor = Disabled ? "cursor-not-allowed" : Readonly ? "cursor-default" : "cursor-pointer";
 
-        if (!string.IsNullOrEmpty(Class))
-            classes.Add(Class);
-
-        return string.Join(" ", classes);
+        return $"inline-flex items-center gap-3 select-none {cursor}";
     }
 
-    private string GetLabelClasses()
+    private string GetLabelTextClasses()
     {
-        var sizeClass = ElementSize switch
+        var size = ElementSize switch
         {
             ElementSize.Small => Tailwind.Theme.Typography.LABEL_SMALL,
             ElementSize.Large => Tailwind.Theme.Typography.LABEL_LARGE,
             _ => Tailwind.Theme.Typography.LABEL_MEDIUM
         };
 
-        var colorClass = Disabled
-            ? Tailwind.Theme.NavLink.DISABLED
-            : Tailwind.Theme.NavLink.DEFAULT_TEXT;
+        var color = Disabled ? "text-(--theme-default-six)" : "text-(--theme-default-nine)";
 
-        var cursorClass = Disabled || Readonly ? "cursor-not-allowed" : "cursor-pointer";
-
-        return $"{sizeClass} {colorClass} {cursorClass} select-none";
+        return $"{size} {color}";
     }
 
     private string GetTrackClasses()
     {
-        var baseClasses = new List<string>
+        var size = ElementSize switch
         {
-            "relative",
-            "inline-flex",
-            "items-center",
-            "rounded-full",
-            "transition-all",
-            "duration-300",
-            "ease-in-out",
-            "outline-none",
-            "group"
+            ElementSize.Small => "w-9 h-5",
+            ElementSize.Large => "w-14 h-8",
+            _ => "w-11 h-6"
         };
 
-        // Size classes - track is narrower for switch style
-        var sizeClasses = ElementSize switch
-        {
-            ElementSize.Small => "w-8 h-3.5",
-            ElementSize.Large => "w-12 h-5",
-            _ => "w-10 h-4"
-        };
-        baseClasses.Add(sizeClasses);
-
-        // Cursor classes
-        if (Disabled || Readonly)
-        {
-            baseClasses.Add("cursor-not-allowed");
-        }
-        else
-        {
-            baseClasses.Add("cursor-pointer");
-        }
-
-        // State classes
+        string state;
         if (Disabled)
         {
-            baseClasses.Add(Tailwind.Theme.NavLink.DISABLED);
-            baseClasses.Add(CurrentValue
-                ? Tailwind.Theme.Colors.Background.THEME_DEFAULT_THREE_BG
-                : Tailwind.Theme.Colors.Background.THEME_DEFAULT_TWO_BG);
+            state = CurrentValue
+                ? "border-2 border-transparent bg-(--theme-default-three)"
+                : "border-2 border-(--theme-default-three) bg-(--color-white)";
         }
-        else if (Readonly)
+        else if (CurrentValue)
         {
-            baseClasses.Add(GetTrackColorClass(CurrentValue));
+            var role = ThemeRoleClasses.For(ThemeColorScheme);
+            state = Readonly
+                ? $"border-2 border-transparent {role.Fill} {FOCUS_OUTLINE}"
+                : $"border-2 border-transparent {role.Fill} {role.FillHover} {FOCUS_OUTLINE}";
         }
         else
         {
-            baseClasses.Add(GetTrackColorClass(CurrentValue));
-            baseClasses.Add("focus-visible:ring-2");
-            baseClasses.Add("focus-visible:ring-offset-2");
-            baseClasses.Add(GetFocusRingClass());
+            state = $"border-2 border-(--theme-default-eight) bg-(--color-white) {FOCUS_OUTLINE}";
         }
 
-        baseClasses.Add("isolation-isolate");
-
-        return string.Join(" ", baseClasses);
+        return $"{TRACK_BASE} {size} {state}";
     }
 
     private string GetThumbClasses()
     {
-        var baseClasses = new List<string>
+        var (size, position) = ElementSize switch
         {
-            "absolute",
-            "rounded-full",
-            "transition-all",
-            "duration-300",
-            "ease-in-out",
-            "pointer-events-none",
-            "shadow-lg",
-            "before:content-['']",
-            "before:absolute",
-            "before:inset-0",
-            "before:rounded-full",
-            "before:transition-all",
-            "before:duration-300",
-            "before:scale-0",
-            "group-hover:before:scale-[2]",
-            "before:opacity-0",
-            "group-hover:before:opacity-20"
+            ElementSize.Small => ("w-3 h-3", CurrentValue ? "left-[18px]" : "left-0.5"),
+            ElementSize.Large => ("w-6 h-6", CurrentValue ? "left-[26px]" : "left-0.5"),
+            _ => ("w-4 h-4", CurrentValue ? "left-[22px]" : "left-0.5")
         };
 
-        // Thumb background color
+        string color;
         if (Disabled)
         {
-            baseClasses.Add("bg-gray-400");
+            color = CurrentValue ? "bg-(--color-white)" : "bg-(--theme-default-three)";
         }
         else
         {
-            baseClasses.Add(CurrentValue ? GetThumbActiveColorClass() : "bg-white");
-            // Add before background color based on theme
-            baseClasses.Add(GetHoverEffectColorClass());
+            color = CurrentValue ? ThemeRoleClasses.For(ThemeColorScheme).MarkBg : "bg-(--theme-default-eight)";
         }
 
-        // Size and position classes - thumb extends beyond track
-        var (sizeClass, positionClass) = ElementSize switch
-        {
-            ElementSize.Small => ("w-5 h-5", CurrentValue ? "left-[18px]" : "left-[-6px]"),
-            ElementSize.Large => ("w-7 h-7", CurrentValue ? "left-[26px]" : "left-[-8px]"),
-            _ => ("w-6 h-6", CurrentValue ? "left-[22px]" : "left-[-7px]")
-        };
-
-        baseClasses.Add(sizeClass);
-        baseClasses.Add(positionClass);
-
-        return string.Join(" ", baseClasses);
+        return $"{THUMB_BASE} {size} {position} {color}";
     }
 
-    private string GetHoverEffectColorClass()
+    private string GetMessageClasses()
     {
-        if (!CurrentValue)
-            return "before:bg-gray-400";
+        var size = ElementSize == ElementSize.Large ? Tailwind.Theme.Typography.BODY_MEDIUM : Tailwind.Theme.Typography.BODY_SMALL;
+        var color = ShowsError ? "text-(--theme-alert-text)" : "text-(--theme-default-text)";
 
-        return ThemeColorScheme switch
-        {
-            ThemeColorScheme.Primary => "before:bg-(--theme-primary-seven)",
-            ThemeColorScheme.Secondary => "before:bg-(--theme-secondary-six)",
-            ThemeColorScheme.Success => "before:bg-(--theme-success-seven)",
-            ThemeColorScheme.Alert => "before:bg-(--theme-alert-seven)",
-            ThemeColorScheme.Warning => "before:bg-(--theme-warning-seven)",
-            ThemeColorScheme.Info => "before:bg-(--theme-info-six)",
-            ThemeColorScheme.Dark => "before:bg-(--theme-dark-eight)",
-            ThemeColorScheme.Light => "before:bg-(--theme-light-six)",
-            _ => "before:bg-gray-400"
-        };
-    }
-
-    private string GetTrackColorClass(bool isChecked)
-    {
-        if (!isChecked)
-            return Tailwind.Theme.Colors.Background.THEME_DEFAULT_FOUR_BG;
-
-        return ThemeColorScheme switch
-        {
-            ThemeColorScheme.Primary => Tailwind.Theme.Colors.Background.THEME_PRIMARY_THREE_BG,
-            ThemeColorScheme.Secondary => Tailwind.Theme.Colors.Background.THEME_SECONDARY_TWO_BG,
-            ThemeColorScheme.Success => Tailwind.Theme.Colors.Background.THEME_SUCCESS_THREE_BG,
-            ThemeColorScheme.Alert => Tailwind.Theme.Colors.Background.THEME_ALERT_THREE_BG,
-            ThemeColorScheme.Warning => Tailwind.Theme.Colors.Background.THEME_WARNING_THREE_BG,
-            ThemeColorScheme.Info => Tailwind.Theme.Colors.Background.THEME_INFO_TWO_BG,
-            ThemeColorScheme.Dark => Tailwind.Theme.Colors.Background.THEME_DARK_THREE_BG,
-            ThemeColorScheme.Light => Tailwind.Theme.Colors.Background.THEME_LIGHT_FOUR_BG,
-            _ => Tailwind.Theme.Colors.Background.THEME_DEFAULT_THREE_BG
-        };
-    }
-
-    private string GetThumbActiveColorClass()
-    {
-        return ThemeColorScheme switch
-        {
-            ThemeColorScheme.Primary => Tailwind.Theme.Colors.Background.THEME_PRIMARY_SEVEN_BG,
-            ThemeColorScheme.Secondary => Tailwind.Theme.Colors.Background.THEME_SECONDARY_SIX_BG,
-            ThemeColorScheme.Success => Tailwind.Theme.Colors.Background.THEME_SUCCESS_SEVEN_BG,
-            ThemeColorScheme.Alert => Tailwind.Theme.Colors.Background.THEME_ALERT_SEVEN_BG,
-            ThemeColorScheme.Warning => Tailwind.Theme.Colors.Background.THEME_WARNING_SEVEN_BG,
-            ThemeColorScheme.Info => Tailwind.Theme.Colors.Background.THEME_INFO_SIX_BG,
-            ThemeColorScheme.Dark => Tailwind.Theme.Colors.Background.THEME_DARK_EIGHT_BG,
-            ThemeColorScheme.Light => Tailwind.Theme.Colors.Background.THEME_LIGHT_SIX_BG,
-            _ => Tailwind.Theme.Colors.Background.THEME_DEFAULT_SEVEN_BG
-        };
-    }
-
-    private string GetFocusRingClass()
-    {
-        return ThemeColorScheme switch
-        {
-            ThemeColorScheme.Primary => Tailwind.Theme.Colors.Ring.Focus.THEME_PRIMARY_NINE_RING_FOCUS,
-            ThemeColorScheme.Secondary => Tailwind.Theme.Colors.Ring.Focus.THEME_SECONDARY_EIGHT_RING_FOCUS,
-            ThemeColorScheme.Success => Tailwind.Theme.Colors.Ring.Focus.THEME_SUCCESS_NINE_RING_FOCUS,
-            ThemeColorScheme.Alert => Tailwind.Theme.Colors.Ring.Focus.THEME_ALERT_NINE_RING_FOCUS,
-            ThemeColorScheme.Warning => Tailwind.Theme.Colors.Ring.Focus.THEME_WARNING_NINE_RING_FOCUS,
-            ThemeColorScheme.Info => Tailwind.Theme.Colors.Ring.Focus.THEME_INFO_EIGHT_RING_FOCUS,
-            ThemeColorScheme.Dark => Tailwind.Theme.Colors.Ring.Focus.THEME_DARK_TEN_RING_FOCUS,
-            ThemeColorScheme.Light => Tailwind.Theme.Colors.Ring.Focus.THEME_LIGHT_FOUR_RING_FOCUS,
-            _ => Tailwind.Theme.Colors.Ring.Focus.THEME_DEFAULT_EIGHT_RING_FOCUS
-        };
-    }
-
-    private string GetHelperTextClasses()
-    {
-        var sizeClass = ElementSize switch
-        {
-            ElementSize.Small => Tailwind.Theme.Typography.BODY_SMALL,
-            ElementSize.Large => Tailwind.Theme.Typography.BODY_MEDIUM,
-            _ => Tailwind.Theme.Typography.BODY_SMALL
-        };
-
-        var colorClass = HasError
-            ? Tailwind.Theme.NavLink.ALERT_TEXT
-            : Tailwind.Theme.NavLink.DEFAULT_TEXT;
-
-        return $"{sizeClass} {colorClass} mt-1";
+        return $"{size} {color}";
     }
 
 }

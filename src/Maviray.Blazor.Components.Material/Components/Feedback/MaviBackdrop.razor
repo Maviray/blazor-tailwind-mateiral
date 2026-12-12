@@ -52,8 +52,8 @@
 
     private string OverlayClass => Opacity switch
     {
-        BackdropOpacity.Darken => "absolute inset-0 bg-black/30",
-        BackdropOpacity.Lighten => "absolute inset-0 bg-white/70",
+        BackdropOpacity.Darken => "absolute inset-0 bg-(--color-black)/30",
+        BackdropOpacity.Lighten => "absolute inset-0 bg-(--color-white)/70",
         _ => "hidden"
     };
 

@@ -1,6 +1,6 @@
 ﻿@inherits MaviComponentBase
 
-<div id="@Id" class="@GetContainerCss()" style="@Style">
+<div id="@PanelId" role="tabpanel" aria-labelledby="@LabelledBy" class="@GetContainerCss()" style="@Style">
     @ChildContent
 </div>
 
@@ -16,6 +16,11 @@
     public RenderFragment? ChildContent { get; init; }
 
     private bool Visible => Context?.SelectedTabId == BoundToTabId;
+
+    // The same id the tab's aria-controls names. Until the nav bar's context is known there is nothing to agree on.
+    private string? PanelId => Context is null ? Id : Context.PanelId(BoundToTabId);
+
+    private string? LabelledBy => Context?.TabDomId(BoundToTabId);
 
     private string? GetContainerCss() => Visible ? Class : "hidden";
 }

@@ -33,6 +33,12 @@ available in the host.
 
 The toolbar is hidden when `ReadOnly` is true.
 
+The editing surface is a `role="textbox"` that shows the shared focus outline.
+The image picker is a visually hidden file input named "Insert image", so the
+keyboard reaches it and the Image button shows the focus outline while it has
+focus. The table-size picker's cells are buttons named "{rows} × {columns}
+table", and the link popover's Text and URL labels point at their inputs.
+
 ### Parameters
 
 | Parameter | Type | Default | Purpose |

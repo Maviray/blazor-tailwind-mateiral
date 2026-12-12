@@ -1,0 +1,510 @@
+﻿@using Maviray.Blazor.Components.Core.Constants
+@using Maviray.Blazor.Components.Material.Components.Inputs
+@using Maviray.Blazor.Components.Material.Constants
+@using Microsoft.Extensions.DependencyInjection
+@using Microsoft.Extensions.Logging
+@inherits MaviComponentBase
+@implements IAsyncDisposable
+@inject IJSRuntime JsRuntime
+@inject IServiceProvider Services
+@inject NavigationManager Navigation
+
+@*
+    A menu button (WAI-ARIA APG): a button that opens a menu of items, which are buttons, or links when they have an
+    address. Enter, Space, Down or a click opens the menu on its first item, and Up on its last. Down and Up cycle
+    through the items, Home and End go to the first and last, and a typed letter goes to the next item that starts
+    with it. A disabled item can be focused but does nothing. Choosing an item closes the menu and focuses the button;
+    a link goes to its address instead, by itself: the menu only follows it for Space, which a link has no click for. A
+    link that requires a full page reload has target="_top", so Blazor's router leaves it to the browser, and Ctrl or a
+    middle click still opens it in a new tab. Escape closes the menu and focuses the button; Tab and a click outside
+    close it.
+    A small script places the open menu from the button, where a scrolling container can't clip it; without the script,
+    the menu's classes place it under or over the button.
+*@
+<div @ref="_containerRef" id="@Id" data-context-menu-id="@Id" class="@ContainerClass" style="@Style">
+    <button @ref="_triggerRef"
+            id="@TriggerId"
+            type="button"
+            class="@TriggerClass"
+            title="@Title"
+            aria-label="@TriggerLabel"
+            aria-haspopup="menu"
+            aria-expanded="@(_isOpen ? "true" : "false")"
+            aria-controls="@MenuId"
+            @onclick="ToggleMenu"
+            @onfocus="AttachKeysAsync"
+            @onkeydown="HandleTriggerKeyDown">
+        @TriggerContent?.Invoke(_isOpen)
+    </button>
+
+    @if (_isOpen)
+    {
+        <div id="@MenuId" role="menu" aria-labelledby="@TriggerId" class="@MenuClass">
+            @for (var i = 0; i < Items.Count; i++)
+            {
+                var index = i;
+                var item = Items[index];
+
+                if (item.Href is null)
+                {
+                    <button @ref="_itemRefs[index]"
+                            type="button"
+                            role="menuitem"
+                            tabindex="-1"
+                            class="@(item.Disabled ? DISABLED_ITEM_CLASS : ITEM_CLASS)"
+                            title="@item.Title"
+                            aria-disabled="@(item.Disabled ? "true" : null)"
+                            @onpointerdown="() => MakeActive(index)"
+                            @onclick="() => ChooseAsync(index)"
+                            @onkeydown="e => HandleItemKeyDownAsync(e, index)">
+                        @item.Text
+                    </button>
+                }
+                else
+                {
+                    @* A disabled link has no address, so it goes nowhere. *@
+                    <a @ref="_itemRefs[index]"
+                       href="@(item.Disabled ? null : item.Href)"
+                       target="@(item.RequireFullPageReload ? "_top" : null)"
+                       role="menuitem"
+                       tabindex="-1"
+                       class="@(item.Disabled ? DISABLED_ITEM_CLASS : ITEM_CLASS)"
+                       title="@item.Title"
+                       aria-disabled="@(item.Disabled ? "true" : null)"
+                       @onpointerdown="() => MakeActive(index)"
+                       @onclick="() => ChooseAsync(index)"
+                       @onkeydown="e => HandleItemKeyDownAsync(e, index)">
+                        @item.Text
+                    </a>
+                }
+            }
+        </div>
+    }
+</div>
+
+@code {
+
+    // A pending focus on the button rather than on an item.
+    private const int TRIGGER = -1;
+
+    // The surface, and the items on it. Hover and focus change the background only, never the weight, so the text
+    // doesn't move; keyboard focus also draws the library's focus outline.
+    private const string MENU_CLASS = "absolute z-50 flex flex-col gap-0.5 rounded-lg border border-(--theme-default-three) bg-(--color-white) p-1 shadow-lg";
+    private const string ITEM_CLASS = Tailwind.Theme.Typography.BODY_MEDIUM + " block w-full rounded-md px-3 py-2 text-left text-(--theme-default-ten) cursor-pointer transition-colors hover:bg-(--theme-default-two) focus:bg-(--theme-default-two)";
+    private const string DISABLED_ITEM_CLASS = Tailwind.Theme.Typography.BODY_MEDIUM + " block w-full rounded-md px-3 py-2 text-left text-(--theme-default-seven) cursor-not-allowed focus:bg-(--theme-default-two)";
+
+    private readonly OutsideClickListener _outsideClick = new();
+
+    private ElementReference _containerRef;
+    private ElementReference _triggerRef;
+    private ElementReference[] _itemRefs = [];
+    private List<string> _labels = [];
+    private bool _isOpen;
+    private int? _pendingFocus;
+    private bool _keysAttached;
+    private bool _keysTriedThisOpening;
+    private bool _placementTriedThisOpening;
+    private bool _placementSent;
+    private bool _disposed;
+    private MenuScript? _script;
+    private ListboxNavigator? _navigator;
+    private DotNetObjectReference<MaviMenuPopup>? _dotNetRef;
+
+    /// <summary>The menu's items, in order.</summary>
+    [Parameter]
+    [EditorRequired]
+    public IReadOnlyList<MenuPopupItem> Items { get; set; } = [];
+
+    /// <summary>
+    ///     Raised with the index in <see cref="Items" /> of the item the user chose. A disabled item is never chosen.
+    /// </summary>
+    [Parameter]
+    public EventCallback<int> OnItemSelected { get; set; }
+
+    /// <summary>The content of the button. Its context is whether the menu is open.</summary>
+    [Parameter]
+    public RenderFragment<bool>? TriggerContent { get; set; }
+
+    /// <summary>The classes of the button.</summary>
+    [Parameter]
+    public string? TriggerClass { get; set; }
+
+    /// <summary>
+    ///     The button's accessible name, for a button that shows only an icon. A button with visible text needs none.
+    /// </summary>
+    [Parameter]
+    public string? TriggerLabel { get; set; }
+
+    /// <summary>The width class of the menu. Default is "w-64".</summary>
+    [Parameter]
+    public string MenuWidth { get; set; } = "w-64";
+
+    /// <summary>Which edge of the button the menu lines up with. Default is the left edge.</summary>
+    [Parameter]
+    public ElementHorizontalAlignment MenuAlignment { get; set; } = ElementHorizontalAlignment.Left;
+
+    /// <summary>
+    ///     Whether the menu opens above the button instead of below it, when the menu's script hasn't loaded. The
+    ///     script places the menu itself, above the button only when there is more room there.
+    /// </summary>
+    [Parameter]
+    public bool OpensUpward { get; set; }
+
+    private string TriggerId => $"{Id}-button";
+
+    private string MenuId => $"{Id}-menu";
+
+    private string ContainerClass => CssManager.Combine("relative", Class);
+
+    // The menu's classes place it when the script doesn't.
+    private string MenuClass => CssManager.Combine(
+        MENU_CLASS,
+        OpensUpward ? "bottom-full mb-1" : "top-full mt-1",
+        MenuAlignment switch
+        {
+            ElementHorizontalAlignment.Center => "left-1/2 -translate-x-1/2",
+            ElementHorizontalAlignment.Right => "right-0",
+            _ => "left-0"
+        },
+        MenuWidth);
+
+    // The edge of the button the script lines the menu up with.
+    private string PlacementAlignment => MenuAlignment switch
+    {
+        ElementHorizontalAlignment.Center => "center",
+        ElementHorizontalAlignment.Right => "right",
+        _ => "left"
+    };
+
+    // Disabled items stay in the cycle: a menu's disabled items can be focused.
+    private ListboxNavigator Navigator => _navigator ??= new(Services.GetService<TimeProvider>() ?? TimeProvider.System) { Wraps = true };
+
+    private MenuScript Script => _script ??= new(JsRuntime, LogScriptFailure);
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+
+        _labels = Items.Select(item => item.Text).ToList();
+
+        // Grown, never replaced: an item the next render keeps keeps the reference it captured.
+        if (_itemRefs.Length < Items.Count)
+        {
+            Array.Resize(ref _itemRefs, Items.Count);
+        }
+
+        if (_isOpen)
+        {
+            Navigator.Clamp(Items.Count);
+        }
+    }
+
+    // On Blazor Server the component can be disposed during any await here. After that nothing more is attached: the
+    // module and the .NET reference are disposed, and nothing would detach it again.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Placed before an item takes focus, so focusing it doesn't scroll a container that would clip the menu.
+        await SyncPlacementAsync();
+
+        if (_disposed)
+            return;
+
+        if (_pendingFocus is { } target)
+        {
+            _pendingFocus = null;
+
+            if (target == TRIGGER)
+            {
+                await ElementFocus.TryFocusAsync(_triggerRef);
+            }
+            else if (_isOpen && target < Items.Count)
+            {
+                await ElementFocus.TryFocusAsync(_itemRefs[target]);
+            }
+
+            if (_disposed)
+                return;
+        }
+
+        await SyncKeyScriptAsync();
+
+        if (_disposed)
+            return;
+
+        // Read again after each of its awaits, so a menu disposed meanwhile stops listening.
+        await _outsideClick.SyncAsync(() => _isOpen && !_disposed, AttachOutsideClickAsync, DetachOutsideClickAsync, LogScriptFailure);
+    }
+
+    private void ToggleMenu()
+    {
+        if (_isOpen)
+        {
+            Close(focusTrigger: false);
+        }
+        else
+        {
+            Open(atLastItem: false);
+        }
+    }
+
+    // Opens the menu, or keeps it open, and focuses its first or last item.
+    private void Open(bool atLastItem)
+    {
+        _isOpen = true;
+        Navigator.Reset(Items.Count, atLastItem ? Items.Count - 1 : 0);
+        FocusActiveItem();
+    }
+
+    private void Close(bool focusTrigger)
+    {
+        _isOpen = false;
+        _pendingFocus = focusTrigger ? TRIGGER : null;
+    }
+
+    private void FocusActiveItem()
+    {
+        if (Navigator.ActiveIndex >= 0)
+        {
+            _pendingFocus = Navigator.ActiveIndex;
+        }
+    }
+
+    // Enter and Space are the button's click. Shortcuts with Alt, Control or Meta are not the menu's. On Blazor Server
+    // focus reaches the menu a round trip or two after it opens, so arrows pressed in between, which still arrive on
+    // the button, move through the open menu.
+    private void HandleTriggerKeyDown(KeyboardEventArgs e)
+    {
+        if (e.AltKey || e.CtrlKey || e.MetaKey)
+            return;
+
+        switch (e.Key)
+        {
+            case "ArrowDown" when _isOpen:
+                Navigator.MoveNext();
+                FocusActiveItem();
+                break;
+            case "ArrowUp" when _isOpen:
+                Navigator.MovePrevious();
+                FocusActiveItem();
+                break;
+            case "ArrowDown":
+                Open(atLastItem: false);
+                break;
+            case "ArrowUp":
+                Open(atLastItem: true);
+                break;
+            case "Escape" or "Tab" when _isOpen:
+                Close(focusTrigger: false);
+                break;
+        }
+    }
+
+    // Enter, and Space on a button item, are the item's click. The keys move on from the active item, not from the item
+    // they arrive on: on Blazor Server focus follows a round trip or two later, so a key pressed in between still
+    // arrives on the item that had focus. Only the pointer moves focus without a key, and it reports that itself.
+    private async Task HandleItemKeyDownAsync(KeyboardEventArgs e, int index)
+    {
+        if (!_isOpen || index >= Items.Count || e.AltKey || e.CtrlKey || e.MetaKey)
+            return;
+
+        switch (e.Key)
+        {
+            case "ArrowDown":
+                Navigator.MoveNext();
+                FocusActiveItem();
+                break;
+            case "ArrowUp":
+                Navigator.MovePrevious();
+                FocusActiveItem();
+                break;
+            case "Home":
+                Navigator.MoveFirst();
+                FocusActiveItem();
+                break;
+            case "End":
+                Navigator.MoveLast();
+                FocusActiveItem();
+                break;
+            case "Escape":
+                Close(focusTrigger: true);
+                break;
+            case "Tab":
+                // Focus moves on by itself.
+                Close(focusTrigger: false);
+                break;
+            case " " when Items[index] is { Href: { } href } link:
+                // A link has no click for Space, so the menu follows it.
+                if (await ChooseAsync(index))
+                {
+                    Navigation.NavigateTo(href, forceLoad: link.RequireFullPageReload);
+                }
+
+                break;
+            default:
+                if (IsTypeAheadKey(e) && Navigator.TypeAhead(e.Key[0], _labels))
+                {
+                    FocusActiveItem();
+                }
+
+                break;
+        }
+    }
+
+    // The pointer focuses the item it presses. A press on an enabled item chooses it and closes the menu; a disabled
+    // item leaves the menu open, so the keys move on from it.
+    private void MakeActive(int index)
+    {
+        if (_isOpen && index < Items.Count)
+        {
+            Navigator.Reset(Items.Count, index);
+        }
+    }
+
+    // A printable character typed without a command key. Space chooses instead.
+    private static bool IsTypeAheadKey(KeyboardEventArgs e) => e.Key is { Length: 1 } key && key != " ";
+
+    // Closes the menu and reports the item, unless it is disabled. Focus goes back to the button, except from a link,
+    // which goes to its address. Returns whether the item was chosen.
+    private async Task<bool> ChooseAsync(int index)
+    {
+        if (!_isOpen || index >= Items.Count || Items[index].Disabled)
+            return false;
+
+        Close(focusTrigger: Items[index].Href is null);
+        await OnItemSelected.InvokeAsync(index);
+
+        return true;
+    }
+
+    /// <summary>
+    ///     Called by the page's click listener while the menu is open. A click outside the menu closes it and leaves
+    ///     focus where the user clicked.
+    /// </summary>
+    [JSInvokable]
+    public Task HandleOutsideClick(string clickedMenuId) => InvokeAsync(() =>
+    {
+        if (!_isOpen || clickedMenuId == Id)
+            return;
+
+        Close(focusTrigger: false);
+        StateHasChanged();
+    });
+
+    // Once per opening: the script places the open menu from the button, with fixed coordinates, and follows the button
+    // while anything scrolls or the window resizes, until releaseMenu. Without the script the menu's classes place it,
+    // so a failure is logged and tried again at the next opening.
+    private async Task SyncPlacementAsync()
+    {
+        if (!_isOpen)
+        {
+            _placementTriedThisOpening = false;
+            await ReleasePlacementAsync();
+            return;
+        }
+
+        if (_placementTriedThisOpening)
+            return;
+
+        _placementTriedThisOpening = true;
+
+        // Released from now on, even while placeMenu is on its way: the browser runs releaseMenu after it.
+        _placementSent = true;
+
+        // The import can finish after disposal, when nothing would release the menu any more.
+        var placed = await Script.TryRunAsync(module =>
+            _disposed ? ValueTask.CompletedTask : module.InvokeVoidAsync("placeMenu", _containerRef, PlacementAlignment));
+
+        if (!placed)
+        {
+            // Nothing was placed, so there is nothing to release.
+            _placementSent = false;
+        }
+    }
+
+    private async Task ReleasePlacementAsync()
+    {
+        if (!_placementSent)
+            return;
+
+        _placementSent = false;
+        await Script.TryRunAsync(module => module.InvokeVoidAsync("releaseMenu", _containerRef));
+    }
+
+    // Once per opening, until it works, and on the button's focus: a small script cancels the page scroll of the keys
+    // the menu handles and Escape's default. The keys work without it, so a failure is logged and tried again.
+    private async Task SyncKeyScriptAsync()
+    {
+        if (!_isOpen)
+        {
+            _keysTriedThisOpening = false;
+            return;
+        }
+
+        if (_keysTriedThisOpening)
+            return;
+
+        _keysTriedThisOpening = true;
+        await AttachKeysAsync();
+    }
+
+    private async Task AttachKeysAsync()
+    {
+        if (_keysAttached)
+            return;
+
+        // The import can finish after disposal, when nothing would detach the keys any more.
+        _keysAttached = await Script.TryRunAsync(module =>
+            _disposed ? ValueTask.CompletedTask : module.InvokeVoidAsync("initializeMenuKeys", _containerRef));
+    }
+
+    private async ValueTask AttachOutsideClickAsync()
+    {
+        _dotNetRef ??= DotNetObjectReference.Create(this);
+        await JsRuntime.InvokeVoidAsync(JsInteropConstants.REGISTER_OUT_OF_FOCUS_CALLBACK_LISTENER, Id, _dotNetRef, nameof(HandleOutsideClick));
+    }
+
+    private async ValueTask DetachOutsideClickAsync() =>
+        await JsRuntime.InvokeVoidAsync(JsInteropConstants.UN_REGISTER_OUT_OF_FOCUS_CALLBACK_LISTENER, Id);
+
+    private void LogScriptFailure(JSException ex) =>
+        Logger?.LogWarning(ex, "A script of menu {Id} failed; the menu still works, but its keys may scroll the page, a click outside may not close it, and a scrolling container may clip it", Id);
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+
+        // The script's cleanups go first, both sent before either is awaited. They find the menu by its element, and
+        // once the render batch that removes the menu reaches the browser, a later call finds nothing: the window's
+        // scroll and resize listeners would stay. The page's click listener is keyed by the menu's id, so it can wait.
+        if (_script is not null)
+        {
+            await _script.DisposeAsync(module => new ValueTask(Task.WhenAll(
+                _placementSent ? module.InvokeVoidAsync("releaseMenu", _containerRef).AsTask() : Task.CompletedTask,
+                _keysAttached ? module.InvokeVoidAsync("disposeMenuKeys", _containerRef).AsTask() : Task.CompletedTask)));
+        }
+
+        if (_outsideClick.IsAttached)
+        {
+            try
+            {
+                await DetachOutsideClickAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The circuit is gone, so the browser has already discarded the listener.
+            }
+            catch (OperationCanceledException)
+            {
+                // The call timed out while the client was away (Blazor Server). Out of DisposeAsync, the cancellation
+                // would end the circuit the user may be about to reconnect to.
+            }
+            catch (JSException ex)
+            {
+                LogScriptFailure(ex);
+            }
+        }
+
+        _dotNetRef?.Dispose();
+    }
+
+}

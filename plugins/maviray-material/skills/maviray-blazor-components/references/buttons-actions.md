@@ -9,15 +9,20 @@ from `MaviButtonBase` → `MaviAttributesComponent`, so they carry `Id`, `Class`
 ## MaviButton
 
 Standard button. Renders `Title` as its visible label, supports start/end icons,
-and shows a spinner while an async `OnClick` runs.
+and shows a spinner while an async `OnClick` runs. Small, Regular and Large are
+32, 40 and 48px high with 13, 14 and 16px semibold labels. Filled buttons use
+the role's fill with its on color (warning and accent take dark text; the
+default filled button is dark grey with white text); outlined and text buttons
+take their text and border from the role's text token, with the tonal color on
+hover.
 
 | Parameter | Type | Default | Purpose |
 |-----------|------|---------|---------|
 | `Title` | `string?` | — | Button text (rendered inside a `<span>`). |
-| `ThemeColorScheme` | `ThemeColorScheme` | `Default` | Color. |
+| `ThemeColorScheme` | `ThemeColorScheme` | `Default` | Color (all twelve roles). |
 | `ElementVariant` | `ElementVariant` | `Filled` | `Filled, Outlined, Text`. |
 | `ElementSize` | `ElementSize` | `Regular` | `Small, Regular, Large`. |
-| `TextTransform` | `TextTransform` | `UpperCase`* | Casing (`Normal, UpperCase, LowerCase, Capitalize`). |
+| `TextTransform` | `TextTransform` | `Normal` | Casing (`Normal, UpperCase, LowerCase, Capitalize`). `Normal` shows the label as typed. |
 | `ButtonRole` | `ButtonRole` | `Button` | `Button, Submit, Reset` → HTML `type`/`role`. |
 | `Disabled` | `bool` | `false` | |
 | `StartIcon` / `EndIcon` | `string?` | — | Icon CSS classes flanking the label. |
@@ -25,9 +30,6 @@ and shows a spinner while an async `OnClick` runs.
 | `SpinnerText` | `string?` | — | Text shown beside the spinner. |
 | `Width` | `string` | `"min-w-16"` | Width utility class. |
 | `OnClick` | `EventCallback<MouseClickEventArgs>` | — | Click handler; the button self-disables (loading) while awaiting to prevent double-submit. |
-
-\* Defaults to uppercase per Material; the enum default is `Normal` but the
-render maps unset → uppercase.
 
 ```razor
 <MaviButton Title="Save"
@@ -46,11 +48,14 @@ Use `ButtonRole.Submit` inside an `EditForm` to trigger `OnValidSubmit`.
 
 ## MaviButtonIcon
 
-Circular icon-only button.
+Circular icon-only button. `Title` is its tooltip and accessible name, so always
+set it. It is also the place for a clickable icon: `MaviIcon` has no click
+handler.
 
 | Parameter | Type | Default | Purpose |
 |-----------|------|---------|---------|
-| `Icon` | `string?` | — | Icon CSS class (e.g. `"lni lni-xmark"`). |
+| `Icon` | `string?` | — | Your own icon font class (e.g. `"lni lni-xmark"`). |
+| `Name` | `IconName?` | — | A bundled `MaviIcon`, drawn when `Icon` is empty (16, 24 or 32px for Small, Regular, Large). |
 | `ThemeColorScheme` | `ThemeColorScheme` | `Default` | Color. |
 | `ElementVariant` | `ElementVariant` | `Filled` | `Filled, Outlined, Text`. |
 | `ElementSize` | `ElementSize` | `Regular` | Small (w-8), Regular (w-10), Large (w-14). |
@@ -59,7 +64,7 @@ Circular icon-only button.
 | `OnClick` | `EventCallback<MouseClickEventArgs>` | — | Click handler. |
 
 ```razor
-<MaviButtonIcon Icon="lni lni-trash-3"
+<MaviButtonIcon Name="IconName.Trash"
                 ElementVariant="ElementVariant.Text"
                 ThemeColorScheme="ThemeColorScheme.Alert"
                 OnClick="DeleteAsync" Title="Delete" />
@@ -70,7 +75,8 @@ Circular icon-only button.
 ## MaviButtonGroup
 
 A segmented row of buttons, either data-driven (`Buttons`) or `ChildContent`.
-Inherits `MaviAttributesComponent`.
+Inherits `MaviAttributesComponent`. Heights and label sizes match `MaviButton`
+(32, 40 and 48px; 13, 14 and 16px semibold).
 
 | Parameter | Type | Default | Purpose |
 |-----------|------|---------|---------|
@@ -97,7 +103,9 @@ Inherits `MaviAttributesComponent`.
 ## MaviLink
 
 A themed navigation link — inherits Blazor's `NavLink` (so active-route matching
-works) and styles it like a button/link.
+works) and styles it like a button/link. Every variant takes its text color
+from the role's text token (`Filled` adds button padding and a tonal hover); it
+shows the shared focus outline.
 
 | Parameter | Type | Default | Purpose |
 |-----------|------|---------|---------|
