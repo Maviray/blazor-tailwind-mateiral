@@ -72,6 +72,7 @@
                                id="@($"filter-{column.Key}-{Id}")"
                                class="@GetSearchInputCss()"
                                placeholder="@Parameters?.FilterPlaceholderText"
+                               aria-label="@($"Filter {column.Title}")"
                                @oninput="e => UpdateColumnFilter(column.Key, e)"/>
                     </div>
                 }
@@ -360,9 +361,8 @@
         {
             _searchInputCss = Tailwind.Theme.Typography.BODY_SMALL + " " +
                               Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT + " " +
-                              Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER + " " +
-                              Tailwind.Theme.Colors.Ring.Focus.THEME_PRIMARY_SIX_RING_FOCUS +
-                              " bg-white border px-2 py-1 w-full focus:outline-none focus:ring-2 placeholder:text-(--theme-default-five)";
+                              Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER +
+                              " bg-white border px-2 py-1 w-full placeholder:text-(--theme-default-five)";
         }
 
         return _searchInputCss;

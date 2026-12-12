@@ -156,11 +156,11 @@
                     <label for="@(Id)-link-text" class="mb-1 block text-xs font-medium text-(--theme-dark-six)">Text</label>
                     <input id="@(Id)-link-text" type="text" value="@_linkText" @oninput="e => _linkText = e.Value?.ToString() ?? string.Empty"
                            data-mavi-link-text
-                           class="mb-2 w-full rounded border border-(--theme-light-six) px-2 py-1 text-sm outline-none" />
+                           class="mb-2 w-full rounded border border-(--theme-light-six) px-2 py-1 text-sm" />
                     <label for="@(Id)-link-url" class="mb-1 block text-xs font-medium text-(--theme-dark-six)">URL</label>
                     <input id="@(Id)-link-url" type="text" value="@_linkUrl" @oninput="e => _linkUrl = e.Value?.ToString() ?? string.Empty"
                            data-mavi-link-url
-                           class="mb-3 w-full rounded border border-(--theme-light-six) px-2 py-1 text-sm outline-none" />
+                           class="mb-3 w-full rounded border border-(--theme-light-six) px-2 py-1 text-sm" />
                     <div class="flex justify-end gap-2">
                         <button type="button" class="rounded px-3 py-1 text-sm hover:bg-(--theme-light-three)"
                                 @onmousedown:preventDefault="true" @onclick="CloseLinkPopover">Cancel</button>
@@ -171,7 +171,7 @@
             }
         </div>
         <div class="relative pr-1">
-            <label class="@ToolbarButtonCss() relative cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-(--mavi-focus-color,var(--theme-primary-ten))" title="Image">
+            <label class="@ToolbarButtonCss() relative cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-(--mavi-focus-color,var(--mavi-focus-default))" title="Image">
                 @((MarkupString)WysiwygIcons.Image)
                 <InputFile OnChange="HandleImageSelectedAsync" accept="image/*"
                            class="sr-only" aria-label="Insert image" data-mavi-image-input />
@@ -246,7 +246,7 @@
 
     @if (_codeView)
     {
-        <textarea class="w-full bg-(--theme-dark-nine) p-4 font-mono text-sm text-(--theme-light-two) outline-none"
+        <textarea class="w-full bg-(--theme-dark-nine) p-4 font-mono text-sm text-(--theme-light-two)"
                   style="min-height:@MinHeight"
                   value="@_codeHtml"
                   @oninput="e => _codeHtml = e.Value?.ToString() ?? string.Empty"

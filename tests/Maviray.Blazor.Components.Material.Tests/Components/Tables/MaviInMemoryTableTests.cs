@@ -236,6 +236,24 @@ public class MaviInMemoryTableTests : ComponentTestBase
         clicked.Should().NotBeNull();
     }
 
+    // Each filter names its column, since the shared placeholder can't tell them apart, and draws the global focus outline.
+    [Fact]
+    public void Filters_AreNamedByTheirColumn_AndKeepTheFocusOutline()
+    {
+        var cut = Render<MaviInMemoryTable>(p => p
+            .Add(x => x.Parameters, new TableParameters { EnableFilters = true })
+            .Add(x => x.FetchData, () => Task.FromResult(TableDataCollectionFactory.FromDataSource([new Contact { Name = "Ada", City = "London" }]))));
+
+        var filters = cut.FindAll("input[type=text][placeholder]");
+
+        filters.Select(f => f.GetAttribute("aria-label")).Should().Equal("Filter Name", "Filter Home city");
+        filters.Should().AllSatisfy(f =>
+        {
+            f.ClassList.Should().NotContain(c => c.Contains("outline-none"));
+            f.ClassList.Should().NotContain(c => c.StartsWith("focus:ring"));
+        });
+    }
+
     [Fact]
     public void WithoutRowClick_CellsAreNotButtons()
     {
@@ -280,5 +298,19 @@ public class MaviInMemoryTableTests : ComponentTestBase
 
         [Maviray.Blazor.Components.Core.Attributes.TableColumn(1)]
         public string Name { get; init; } = string.Empty;
+    }
+
+    private sealed class Contact : ITableDataItem
+    {
+        public int Id { get; init; }
+        public string? Guid { get; init; }
+        public IEnumerable<MaviTableRowContextMenuItem> ContextMenu => [];
+
+        [Maviray.Blazor.Components.Core.Attributes.TableColumn(1)]
+        public string Name { get; init; } = string.Empty;
+
+        [System.ComponentModel.DataAnnotations.Display(Name = "Home city")]
+        [Maviray.Blazor.Components.Core.Attributes.TableColumn(2)]
+        public string City { get; init; } = string.Empty;
     }
 }

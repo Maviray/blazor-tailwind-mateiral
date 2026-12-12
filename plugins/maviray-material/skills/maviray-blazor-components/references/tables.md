@@ -49,7 +49,7 @@ at the ends. The menus are covered under Context-menu models below.
 
 | Property | Default | Purpose |
 |----------|---------|---------|
-| `EnableFilters` | `false` | Show a per-column filter row (debounced ~300ms, contains-match). |
+| `EnableFilters` | `false` | Show a per-column filter row (debounced ~300ms, contains-match). Each filter is named "Filter {column title}" for screen readers. |
 | `TableRowContextMenuDisplayStyle` | `DropDown` | `DropDown` (meatballs → menu button) or `Icons` (inline action icons). |
 | `DisplaySelectColumn` | `false` | Currently has no effect. |
 | `PaginationHorizontalAlignment` | `Right` | `Left/Center/Right`. |

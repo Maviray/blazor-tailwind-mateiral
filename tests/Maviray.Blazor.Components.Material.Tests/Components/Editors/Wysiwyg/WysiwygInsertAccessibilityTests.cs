@@ -1,5 +1,6 @@
 ﻿using Bunit;
 using Maviray.Blazor.Components.Material.Components.Editors.Wysiwyg;
+using Maviray.Blazor.Components.Material.Tests.TestUtilities;
 
 namespace Maviray.Blazor.Components.Material.Tests.Components.Editors.Wysiwyg;
 
@@ -65,6 +66,24 @@ public class WysiwygInsertAccessibilityTests : ComponentTestBase
         label.ClassList.Should().Contain("relative");
         label.ClassList.Should().Contain("has-[:focus-visible]:outline-2");
         label.ClassList.Should().Contain("has-[:focus-visible]:outline-offset-2");
-        label.ClassList.Should().Contain("has-[:focus-visible]:outline-(--mavi-focus-color,var(--theme-primary-ten))");
+        label.ClassList.Should().Contain("has-[:focus-visible]:outline-(--mavi-focus-color,var(--mavi-focus-default))");
+        LibraryStylesheet.Minified().Should().Contain(
+            LibraryStylesheet.ClassSelector("has-[:focus-visible]:outline-(--mavi-focus-color,var(--mavi-focus-default))"));
+    }
+
+    // The link fields and the code area draw the global focus outline, so nothing may switch it off.
+    [Fact]
+    public async Task LinkFieldsAndCodeArea_KeepTheFocusOutline()
+    {
+        JSInterop.Setup<string>("getHtml", _ => true).SetResult("<p>raw</p>");
+        var cut = Render<WysiwygEditor>();
+
+        await cut.Find("[data-mavi-popover-toggle='link']").ClickAsync(new());
+        var fields = cut.FindAll("[data-mavi-popover='link'] input").ToList();
+        await cut.Find("[data-mavi-wysiwyg-codeview]").ClickAsync(new());
+        fields.Add(cut.Find("[data-mavi-wysiwyg-codearea]"));
+
+        fields.Should().HaveCount(3);
+        fields.Should().AllSatisfy(field => field.ClassList.Should().NotContain(c => c.Contains("outline-none")));
     }
 }
