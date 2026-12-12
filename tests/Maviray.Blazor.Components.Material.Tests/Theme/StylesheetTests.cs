@@ -93,7 +93,8 @@ public class StylesheetTests
             var classes = ThemeRoleClasses.For(scheme);
             var values = new[]
             {
-                classes.Fill, classes.FillBorder, classes.FillHover, classes.OnFill, classes.Text, classes.Stroke, classes.TextBg,
+                classes.Fill, classes.FillBorder, classes.FillHover, classes.OnFill, classes.MarkBg, classes.MarkText, classes.Text,
+                classes.Stroke, classes.TextBg,
                 classes.Border, classes.Tonal, classes.TonalBorder, classes.TonalDivide, classes.TonalHover, classes.OnTonal
             };
             foreach (var value in values)

@@ -8,6 +8,13 @@ internal static class ThemeVariables
     private const string WHITE_VARIABLE = "--color-white";
     private const string WHITE_HEX = "#FFFFFF";
 
+    /// <summary>
+    ///     The variable of the one class in <paramref name="classes" /> of the form <c>{prefix}-(--variable)</c>, such
+    ///     as <c>--theme-dark-seven</c> for the prefix <c>bg</c> and the class <c>bg-(--theme-dark-seven)</c>.
+    /// </summary>
+    public static string InClass(IEnumerable<string> classes, string prefix) =>
+        classes.Select(c => Regex.Match(c, $@"^{Regex.Escape(prefix)}-\((--[\w-]+)\)$")).Single(m => m.Success).Groups[1].Value;
+
     public static string ResolveHex(string variableName)
     {
         var current = variableName;

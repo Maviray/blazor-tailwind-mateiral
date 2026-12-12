@@ -134,7 +134,46 @@ public class MaviSwitchTests : ComponentTestBase
         var cut = RenderSwitch(p => p.Add(x => x.Value, true).Add(x => x.ThemeColorScheme, scheme));
 
         cut.Find("[aria-hidden=true]").ClassList.Should().Contain(roleClasses.Fill);
-        cut.Find("[aria-hidden=true] > div").ClassList.Should().Contain(roleClasses.OnFill);
+        cut.Find("[aria-hidden=true] > div").ClassList.Should().Contain(roleClasses.MarkBg);
+    }
+
+    // The thumb is a non-text state indicator (3:1). The roles whose on color is near-black for 4.5:1 text
+    // (Warning, Accent, Light) draw it in dark grey instead.
+    [Theory]
+    [InlineData(ThemeColorScheme.Warning)]
+    [InlineData(ThemeColorScheme.Accent)]
+    [InlineData(ThemeColorScheme.Light)]
+    public void On_DarkOnRoles_DrawADarkGreyThumb(ThemeColorScheme scheme)
+    {
+        var role = scheme.ToString().ToLowerInvariant();
+
+        var cut = RenderSwitch(p => p.Add(x => x.Value, true).Add(x => x.ThemeColorScheme, scheme));
+
+        var thumb = cut.Find("[aria-hidden=true] > div");
+        thumb.ClassList.Should().Contain("bg-(--theme-dark-seven)");
+        thumb.ClassName.Should().NotContain($"--theme-on-{role}").And.NotContain("dark-nine");
+    }
+
+    [Theory]
+    [MemberData(nameof(Schemes))]
+    public void OnThumb_MeetsNonTextContrastOnTheFill(ThemeColorScheme scheme)
+    {
+        var role = scheme.ToString().ToLowerInvariant();
+
+        var cut = RenderSwitch(p => p.Add(x => x.Value, true).Add(x => x.ThemeColorScheme, scheme));
+
+        var thumb = ThemeVariables.ResolveHex(ThemeVariables.InClass(cut.Find("[aria-hidden=true] > div").ClassList, "bg"));
+        ContrastRatio.Between(thumb, ThemeVariables.ResolveHex($"--theme-{role}-fill")).Should().BeGreaterThanOrEqualTo(3.0);
+        ContrastRatio.Between(thumb, ThemeVariables.ResolveHex($"--theme-{role}-fill-hover")).Should().BeGreaterThanOrEqualTo(3.0);
+    }
+
+    [Theory]
+    [MemberData(nameof(Schemes))]
+    public void DisabledOnThumb_StaysWhite(ThemeColorScheme scheme)
+    {
+        var cut = RenderSwitch(p => p.Add(x => x.Value, true).Add(x => x.Disabled, true).Add(x => x.ThemeColorScheme, scheme));
+
+        cut.Find("[aria-hidden=true] > div").ClassList.Should().Contain("bg-(--color-white)");
     }
 
     [Fact]

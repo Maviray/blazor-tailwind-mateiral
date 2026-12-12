@@ -66,7 +66,43 @@ public class MaviCheckboxTests : ComponentTestBase
 
         var cut = RenderCheckbox(p => p.Add(x => x.Value, true).Add(x => x.ThemeColorScheme, scheme));
 
-        cut.Find("input + div").ClassList.Should().Contain(roleClasses.Fill).And.Contain(roleClasses.FillBorder).And.Contain(roleClasses.OnFill);
+        cut.Find("input + div").ClassList.Should().Contain(roleClasses.Fill).And.Contain(roleClasses.FillBorder).And.Contain(roleClasses.MarkText);
+    }
+
+    // The tick and the dash take the box's text color (stroke="currentColor"). They are non-text state indicators
+    // (3:1): the roles whose on color is near-black for 4.5:1 text (Warning, Accent, Light) draw them in dark grey.
+    [Theory]
+    [InlineData(ThemeColorScheme.Warning)]
+    [InlineData(ThemeColorScheme.Accent)]
+    [InlineData(ThemeColorScheme.Light)]
+    public void Checked_DarkOnRoles_DrawADarkGreyMark(ThemeColorScheme scheme)
+    {
+        var role = scheme.ToString().ToLowerInvariant();
+
+        foreach (var indeterminate in new[] { false, true })
+        {
+            var cut = RenderCheckbox(p => p
+                .Add(x => x.Value, !indeterminate)
+                .Add(x => x.Indeterminate, indeterminate)
+                .Add(x => x.ThemeColorScheme, scheme));
+
+            var box = cut.Find("input + div");
+            box.ClassList.Should().Contain("text-(--theme-dark-seven)");
+            box.OuterHtml.Should().NotContain($"--theme-on-{role}").And.NotContain("dark-nine");
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Schemes))]
+    public void CheckedMark_MeetsNonTextContrastOnTheFill(ThemeColorScheme scheme)
+    {
+        var role = scheme.ToString().ToLowerInvariant();
+
+        var cut = RenderCheckbox(p => p.Add(x => x.Value, true).Add(x => x.ThemeColorScheme, scheme));
+
+        var mark = ThemeVariables.ResolveHex(ThemeVariables.InClass(cut.Find("input + div").ClassList, "text"));
+        ContrastRatio.Between(mark, ThemeVariables.ResolveHex($"--theme-{role}-fill")).Should().BeGreaterThanOrEqualTo(3.0);
+        ContrastRatio.Between(mark, ThemeVariables.ResolveHex($"--theme-{role}-fill-hover")).Should().BeGreaterThanOrEqualTo(3.0);
     }
 
     [Fact]

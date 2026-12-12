@@ -127,13 +127,15 @@ text (`{Id}-error`), and `aria-describedby` names whichever is shown.
 | `Indeterminate` | `bool` | `false` | Show the indeterminate dash state. |
 
 Unchecked: a 2px default-eight border. Checked: the role's fill with its on
-color for the check mark.
+color for the check mark and the dash, or dark grey (dark-seven) for Warning,
+Accent and Light, whose on color is near-black.
 
 ### MaviSwitch  (`TValue = bool`, namespace `…Components`)
 
 Material 3 switch: one `<input type="checkbox" role="switch">` with a
 `<label for>`. Off is a white track with a 2px default-eight border; on is the
-role's fill. Tracks are `w-9 h-5` (Small), `w-11 h-6` (Regular) and `w-14 h-8`
+role's fill with a thumb in its on color, or dark grey (dark-seven) for Warning,
+Accent and Light, whose on color is near-black. Tracks are `w-9 h-5` (Small), `w-11 h-6` (Regular) and `w-14 h-8`
 (Large). Enter doesn't toggle it, as for any checkbox.
 
 ```razor

@@ -90,7 +90,7 @@ and light fills. The accent and warning text tokens are two added darker colors
 | Outlined | `text` for text and border; `tonal` background on hover |
 | Text variant, links, selected tab and its indicator | `text`; `tonal` background on hover (buttons) |
 | Subtle (tonal badges, `Text`-variant alerts and toasts) | `tonal` + `on-…-tonal`; card, panel and accordion borders use `tonal` alone |
-| Checkbox, radio, switch | unchecked: 2px `default-eight` border; checked: the role's `fill` |
+| Checkbox, radio, switch | unchecked: 2px `default-eight` border; checked: the role's `fill`, with the tick and the switch thumb in `on` (`dark-seven` for Warning, Accent and Light) |
 | Text fields | rest 1px `default-eight`, hover `default-ten`, focus 2px in the role's `text` token; error `alert-text` |
 
 Use the raw shades (`--theme-{role}-{one..ten}`) for neutral surfaces, borders

@@ -171,7 +171,7 @@
         }
         else
         {
-            color = CurrentValue ? $"bg-current {ThemeRoleClasses.For(ThemeColorScheme).OnFill}" : "bg-(--theme-default-eight)";
+            color = CurrentValue ? ThemeRoleClasses.For(ThemeColorScheme).MarkBg : "bg-(--theme-default-eight)";
         }
 
         return $"{THUMB_BASE} {size} {position} {color}";

@@ -153,7 +153,8 @@
             var role = ThemeRoleClasses.For(ThemeColorScheme);
             baseClasses.Add(role.FillBorder);
             baseClasses.Add(role.Fill);
-            baseClasses.Add(role.OnFill);
+            // The tick and the dash are drawn in currentColor.
+            baseClasses.Add(role.MarkText);
 
             if (!Disabled)
             {

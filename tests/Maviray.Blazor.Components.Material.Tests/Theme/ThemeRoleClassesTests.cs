@@ -20,6 +20,12 @@ public class ThemeRoleClassesTests
         classes.FillBorder.Should().Be($"border-(--theme-{role}-fill)");
         classes.FillHover.Should().Be($"hover:bg-(--theme-{role}-fill-hover)");
         classes.OnFill.Should().Be($"text-(--theme-on-{role})");
+        // A mark on the fill needs 3:1, so the roles with a near-black on color draw it in dark grey.
+        var mark = scheme is ThemeColorScheme.Warning or ThemeColorScheme.Accent or ThemeColorScheme.Light
+            ? "--theme-dark-seven"
+            : $"--theme-on-{role}";
+        classes.MarkBg.Should().Be($"bg-({mark})");
+        classes.MarkText.Should().Be($"text-({mark})");
         classes.Text.Should().Be($"text-(--theme-{role}-text)");
         classes.Stroke.Should().Be($"stroke-(--theme-{role}-text)");
         classes.TextBg.Should().Be($"bg-(--theme-{role}-text)");
