@@ -1,11 +1,15 @@
-﻿// Keys a menu button handles, on its button or its items. Their browser default would scroll the page.
-const MENU_KEYS = ['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageUp', 'PageDown'];
+﻿// Keys a menu button handles on its button, open or closed, and on its items. Their browser default would scroll the
+// page.
+const ARROW_KEYS = ['ArrowDown', 'ArrowUp'];
 
-// Cancels the browser default of the keys a menu button handles in .NET: the arrows, Home, End and the page keys on
-// its button or an item, so the page doesn't scroll; Space on a link item, which .NET follows and the browser would
-// scroll the page for; and Escape while the menu is open, so an enclosing dialog stays open. Tab keeps its default,
-// and so do Enter, and Space on a button, which are the button's click. Shortcuts with Alt, Control or Meta keep
-// theirs too: the menu doesn't handle them.
+// Keys that move through an open menu. A closed menu's button keeps their default, so the page still scrolls with them.
+const MENU_KEYS = ['Home', 'End', 'PageUp', 'PageDown'];
+
+// Cancels the browser default of the keys a menu button handles in .NET, so the page doesn't scroll: the arrows on its
+// button or an item; Home, End and the page keys on an item or while the menu is open; Space on a link item, which
+// .NET follows and the browser would scroll the page for; and Escape while the menu is open, so an enclosing dialog
+// stays open. Tab keeps its default, and so do Enter, and Space on a button, which are the button's click. Shortcuts
+// with Alt, Control or Meta keep theirs too: the menu doesn't handle them.
 export function initializeMenuKeys(container) {
     if (!container || container._maviMenuKeysCleanup) return;
 
@@ -16,10 +20,14 @@ export function initializeMenuKeys(container) {
 
         if (!(target instanceof Element)) return;
 
-        const onLinkItem = target.tagName === 'A' && target.getAttribute('role') === 'menuitem';
+        const onItem = target.getAttribute('role') === 'menuitem';
+        const onLinkItem = onItem && target.tagName === 'A';
         const isOpen = container.querySelector('[aria-haspopup="menu"]')?.getAttribute('aria-expanded') === 'true';
 
-        if (MENU_KEYS.includes(event.key) || (event.key === ' ' && onLinkItem) || (event.key === 'Escape' && isOpen)) {
+        if (ARROW_KEYS.includes(event.key)
+            || (MENU_KEYS.includes(event.key) && (onItem || isOpen))
+            || (event.key === ' ' && onLinkItem)
+            || (event.key === 'Escape' && isOpen)) {
             event.preventDefault();
         }
     };
@@ -41,8 +49,9 @@ const MENU_GAP = 4;
 
 // Places the open menu of a menu button from its button, with fixed coordinates, so a container that scrolls or hides
 // its overflow, such as a table's region, can't clip it. The menu opens below the button, or above it when the room
-// below is smaller than the menu and the room above is larger. It lines up with the button's left edge, right edge or
-// centre, as alignment ('left', 'right' or 'center') says. It follows the button while the page or any container
+// below is smaller than the menu and the room above is larger. A menu taller than that room is cut to it and scrolls
+// inside, since a fixed menu can't be scrolled into view with the page. It lines up with the button's left edge, right
+// edge or centre, as alignment ('left', 'right' or 'center') says. It follows the button while the page or any container
 // scrolls, and when the window resizes, until releaseMenu. Without this script the menu's classes place it under or
 // over the button, inside its container.
 export function placeMenu(container, alignment) {
@@ -90,8 +99,9 @@ export function releaseMenu(container) {
 }
 
 function positionMenu(trigger, menu, alignment) {
-    // At 0, 0 the menu shows its size, and where its frame starts: the viewport, or a transformed ancestor that takes
-    // the viewport's place for fixed elements. The coordinates below are measured from that frame.
+    // At 0, 0, and without the height an earlier placement cut it to, the menu shows its size, and where its frame
+    // starts: the viewport, or a transformed ancestor that takes the viewport's place for fixed elements. The
+    // coordinates below are measured from that frame.
     Object.assign(menu.style, {
         position: 'fixed',
         top: '0px',
@@ -99,7 +109,8 @@ function positionMenu(trigger, menu, alignment) {
         right: 'auto',
         bottom: 'auto',
         margin: '0px',
-        translate: 'none'
+        translate: 'none',
+        maxHeight: 'none'
     });
 
     const frame = menu.getBoundingClientRect();
@@ -109,8 +120,10 @@ function positionMenu(trigger, menu, alignment) {
     const roomBelow = viewportHeight - button.bottom - MENU_GAP;
     const roomAbove = button.top - MENU_GAP;
     const opensUpward = roomBelow < frame.height && roomAbove > roomBelow;
+    const room = Math.max(opensUpward ? roomAbove : roomBelow, 0);
+    const height = Math.min(frame.height, room);
 
-    const top = opensUpward ? button.top - MENU_GAP - frame.height : button.bottom + MENU_GAP;
+    const top = opensUpward ? button.top - MENU_GAP - height : button.bottom + MENU_GAP;
     const left = alignment === 'right'
         ? button.right - frame.width
         : alignment === 'center'
@@ -119,4 +132,6 @@ function positionMenu(trigger, menu, alignment) {
 
     menu.style.top = `${top - frame.top}px`;
     menu.style.left = `${left - frame.left}px`;
+    menu.style.maxHeight = `${room}px`;
+    menu.style.overflowY = 'auto';
 }

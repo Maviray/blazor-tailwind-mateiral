@@ -155,7 +155,8 @@ drawn by `MaviMenuPopup`): Enter, Space or Down opens the menu on its first item
 Up on its last, the arrows cycle, Escape closes it and refocuses the button. A
 small script places each open menu from its button, so the table's scrolling
 region can't clip it: below the button, or above it when there's more room
-there. A `Disabled` item can be focused but does nothing.
+there, cut to that room and scrolling inside when it is taller. A `Disabled`
+item can be focused but does nothing.
 
 - **Toolbar** (`MaviTableContextMenuItem`): `Id`, `Title`, `Disabled?`. Returned
   from `ConstructContextMenu`; clicks raise `OnMainContextMenuClick`.

@@ -196,7 +196,8 @@ Enter, Space, Down or a click opens the menu on its first item, Up on its last;
 Down/Up cycle through the items, Home/End go to the ends, and typed letters jump
 to the next match. Choosing an item closes the menu and refocuses the button;
 Escape does too, and Tab or an outside click closes it. A small script places
-the open menu from its button, where a scrolling container can't clip it. The
+the open menu from its button, where a scrolling container can't clip it; a menu
+taller than the room on its side is cut to that room and scrolls inside. The
 button is `{Id}-button` and the menu `{Id}-menu`. It is drawn by `MaviMenuPopup`, which
 apps can use directly with a list of `MenuPopupItem` (`Text`, `Href`,
 `RequireFullPageReload`, `Disabled`, `Title`) and `OnItemSelected` (the chosen
