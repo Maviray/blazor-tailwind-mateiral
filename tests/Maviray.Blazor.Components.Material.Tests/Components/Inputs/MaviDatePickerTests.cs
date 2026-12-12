@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using Maviray.Blazor.Components.Core.Enums;
 using Maviray.Blazor.Components.Material.Constants;
@@ -112,11 +113,14 @@ public class MaviDatePickerTests : ComponentTestBase
 
         foreach (var select in selects)
         {
-            // The light-one border is near-invisible; boundaries need 3:1. Focus is the global :focus-visible outline.
+            // The light-one border is near-invisible; boundaries need 3:1. Focus is the global :focus-visible outline,
+            // and focus:ring-0 keeps the forms plugin's blue ring from drawing beside it (a clicked select is :focus only).
             select.ClassList.Should().Contain("border-(--theme-default-eight)")
                 .And.NotContain(["focus:outline-none", "border-(--theme-light-one)"]);
-            select.ClassName.Should().NotContain("focus:ring");
+            select.ClassList.Where(c => c.StartsWith("focus:ring")).Should().Equal("focus:ring-0");
         }
+
+        LibraryStylesheet.Minified().Should().Contain(LibraryStylesheet.ClassSelector("focus:ring-0"));
     }
 
     [Fact]
@@ -442,7 +446,10 @@ public class MaviDatePickerTests : ComponentTestBase
 
         var markup = cut.Find(DIALOG).OuterHtml;
         RoleShadeGuard.ShouldUseRoleTokensOnly(markup);
-        markup.Should().NotContainAny("gray-", "blue-", "bg-white", "text-white", "#343C54", "focus:outline-none", "focus:ring");
+        markup.Should().NotContainAny("gray-", "blue-", "bg-white", "text-white", "#343C54", "focus:outline-none");
+        // The only ring class switches the forms plugin's ring off.
+        Regex.Matches(markup, @"focus:ring[^\s""]*").Select(m => m.Value).Distinct()
+            .Should().Equal("focus:ring-0");
     }
 
     [Fact]
