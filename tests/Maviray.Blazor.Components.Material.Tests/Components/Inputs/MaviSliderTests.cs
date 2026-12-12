@@ -1,4 +1,6 @@
 ﻿using Maviray.Blazor.Components.Core.Enums;
+using Maviray.Blazor.Components.Material.Constants;
+using Maviray.Blazor.Components.Material.Tests.TestUtilities;
 
 namespace Maviray.Blazor.Components.Material.Tests.Components.Inputs;
 
@@ -8,6 +10,8 @@ public class MaviSliderTests : ComponentTestBase
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
+
+    public static TheoryData<ThemeColorScheme> Schemes => new(Enum.GetValues<ThemeColorScheme>());
 
     [Fact]
     public void Label_NamesTheInput()
@@ -56,7 +60,51 @@ public class MaviSliderTests : ComponentTestBase
             .Add(x => x.ThemeColorScheme, ThemeColorScheme.Success));
 
         var classes = cut.Find("input[type=range]").ClassName;
-        classes.Should().Contain("slider-thumb-large").And.Contain("slider-thumb-success");
+        classes.Should().Contain("slider-thumb-large").And.Contain("[--slider-thumb-color:var(--theme-success-fill)]");
+    }
+
+    [Fact]
+    public void Slider_InactiveTrack_IsDefaultSeven()
+    {
+        foreach (var scheme in Enum.GetValues<ThemeColorScheme>())
+        {
+            var cut = Render<MaviSlider>(p => p.Add(x => x.ThemeColorScheme, scheme));
+
+            cut.Find("div.absolute > div.w-full").ClassList.Should().Contain("bg-(--theme-default-seven)");
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Schemes))]
+    public void Slider_ActiveTrackAndThumb_UseFill(ThemeColorScheme scheme)
+    {
+        var roleClasses = ThemeRoleClasses.For(scheme);
+
+        var cut = Render<MaviSlider>(p => p.Add(x => x.ThemeColorScheme, scheme));
+
+        cut.Find("div.pointer-events-none > div").ClassList.Should().Contain(roleClasses.Fill);
+        cut.Find("input[type=range]").ClassList.Should().Contain($"[--slider-thumb-color:var(--theme-{roleClasses.RoleName}-fill)]");
+    }
+
+    [Fact]
+    public void Slider_Stylesheet_ColorsThumbFromTheVariable()
+    {
+        var css = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src",
+            "Maviray.Blazor.Components.Material", "Components", "Inputs", "MaviSlider.razor.css"));
+
+        css.Should().Contain("background: var(--slider-thumb-color)");
+        RoleShadeGuard.ShouldUseRoleTokensOnly(css);
+    }
+
+    [Fact]
+    public void UsesRoleTokensOnly()
+    {
+        foreach (var scheme in Enum.GetValues<ThemeColorScheme>())
+        {
+            var cut = Render<MaviSlider>(p => p.Add(x => x.Label, "Volume").Add(x => x.ThemeColorScheme, scheme));
+
+            RoleShadeGuard.ShouldUseRoleTokensOnly(cut.Markup);
+        }
     }
 
     [Fact]

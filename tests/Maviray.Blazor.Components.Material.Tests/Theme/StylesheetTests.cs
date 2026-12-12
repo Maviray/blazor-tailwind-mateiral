@@ -12,8 +12,17 @@ public class StylesheetTests
         var css = LibraryStylesheet.Minified();
 
         css.Should().Contain(":focus-visible");
-        css.Should().Contain("outline:2px solid var(--mavi-focus-color,var(--theme-primary-ten))");
+        css.Should().Contain("outline:2px solid var(--mavi-focus-color,var(--mavi-focus-default))");
         css.Should().Contain("outline-offset:2px");
+    }
+
+    [Fact]
+    public void FocusDefault_IsPrimaryTen_AndTheGlobalRuleFallsBackToIt()
+    {
+        var css = LibraryStylesheet.Minified();
+
+        css.Should().Contain("--mavi-focus-default:var(--theme-primary-ten)");
+        css.Should().Contain("var(--mavi-focus-color,var(--mavi-focus-default))");
     }
 
     [Fact]
@@ -54,7 +63,7 @@ public class StylesheetTests
             var classes = ThemeRoleClasses.For(scheme);
             var values = new[]
             {
-                classes.Fill, classes.FillHover, classes.OnFill, classes.Text,
+                classes.Fill, classes.FillBorder, classes.FillHover, classes.OnFill, classes.Text, classes.Stroke, classes.TextBg,
                 classes.Border, classes.Tonal, classes.TonalBorder, classes.TonalDivide, classes.TonalHover, classes.OnTonal
             };
             foreach (var value in values)

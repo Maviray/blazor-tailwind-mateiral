@@ -2,7 +2,7 @@
 @using Maviray.Blazor.Components.Material.Constants
 @inherits MaviInputBase<bool>
 
-<div class="@CssManager.Combine(Width, "inline-flex items-center")">
+<div class="@CssManager.Combine(Width, "inline-flex flex-col")">
     <label class="@GetLabelContainerClass()" for="@Id">
         <!-- Hidden native checkbox for form submission -->
         <input type="checkbox"
@@ -11,9 +11,11 @@
                @onchange="HandleChange"
                disabled="@Disabled"
                class="sr-only peer"
-               aria-describedby="@GetAriaDescribedByString()"
+               @onclick:preventDefault="@Readonly"
+               aria-readonly="@(Readonly ? "true" : null)"
+               aria-describedby="@DescribedBy"
                aria-invalid="@GetAreaInvalidValue()"
-               aria-label="@Label"
+               aria-label="@(string.IsNullOrEmpty(Label) ? Title : null)"
                aria-required="@Required.ToString().ToLowerInvariant()"
                @attributes="AdditionalAttributes"/>
 
@@ -40,18 +42,24 @@
                 @Label
                 @if (Required && !Disabled)
                 {
-                    <span class="@Tailwind.Theme.Colors.Text.THEME_ALERT_EIGHT_TEXT ml-0.5">*</span>
+                    <span class="text-(--theme-alert-text) ml-0.5" aria-hidden="true">*</span>
                 }
             </span>
         }
     </label>
 
-    <!-- Helper Text -->
-    @if (DisplayHelperText && !string.IsNullOrEmpty(HelperText))
+    @if (ShowsError)
     {
-        <div class="@GetHelperTextClass()" id="@($"{Id}-helper")">
-            @HelperText
+        <div id="@ErrorId" class="@GetMessageClass()">
+            @foreach (var message in EditContext!.GetValidationMessages(FieldIdentifier))
+            {
+                <span class="block">@message</span>
+            }
         </div>
+    }
+    else if (ShownHelperText is not null)
+    {
+        <div id="@HelperId" class="@GetMessageClass()">@ShownHelperText</div>
     }
 </div>
 
@@ -60,13 +68,22 @@
     [Parameter]
     public bool Indeterminate { get; set; }
 
-    /// <summary>
-    ///     Event callback invoked when the selection changes.
-    /// </summary>
-    [Parameter]
-    public EventCallback<ValueChangedCallbackParameters<bool>> CheckBoxStatusChange { get; set; }
+    private const string FOCUS_OUTLINE =
+        "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--mavi-focus-color,var(--mavi-focus-default))";
 
-    protected async Task HandleChange(ChangeEventArgs e)
+    private string ErrorId => $"{Id}-error";
+
+    private string HelperId => $"{Id}-helper";
+
+    // The error text replaces the helper text, as in the text fields.
+    private bool ShowsError => HasError;
+
+    private string? ShownHelperText => !ShowsError && DisplayHelperText && !string.IsNullOrEmpty(HelperText) ? HelperText : null;
+
+    // Lists only the ids of the elements that are rendered, and none when there are none.
+    private string? DescribedBy => ShowsError ? ErrorId : ShownHelperText is not null ? HelperId : null;
+
+    private void HandleChange(ChangeEventArgs e)
     {
         if (EnableLifeCycleLogging)
         {
@@ -75,18 +92,7 @@
 
         if (Disabled || Readonly) return;
 
-        var newValue = e.Value is bool boolValue && boolValue;
-        CurrentValue = newValue;
-
-        if (ValueChanged.HasDelegate)
-        {
-            await ValueChanged.InvokeAsync(newValue);
-        }
-
-        if (CheckBoxStatusChange.HasDelegate)
-        {
-            await CheckBoxStatusChange.InvokeAsync(new() { ElementId = Id, Value = CurrentValue });
-        }
+        CurrentValue = e.Value is true;
     }
 
     private string GetLabelContainerClass()
@@ -120,8 +126,8 @@
         var baseClasses = new List<string>
         {
             sizeClass,
-            "relative", // NEW
-            "shrink-0", // NEW
+            "relative",
+            "shrink-0",
             "flex",
             "items-center",
             "justify-center",
@@ -132,37 +138,30 @@
             "ease-in-out"
         };
 
-        // Unchecked state
         if (!CurrentValue && !Indeterminate)
         {
-            baseClasses.Add(GetUncheckedBorderColor());
+            baseClasses.Add("border-(--theme-default-eight)");
             baseClasses.Add("bg-transparent");
 
             if (!Disabled)
             {
-                baseClasses.Add(GetUncheckedHoverColor());
+                baseClasses.Add("hover:bg-(--theme-default-one)");
             }
         }
-        // Checked or Indeterminate state
         else
         {
-            baseClasses.Add(GetCheckedBackgroundColor());
-            baseClasses.Add(GetCheckedBorderColor());
-            baseClasses.Add("text-white");
+            var role = ThemeRoleClasses.For(ThemeColorScheme);
+            baseClasses.Add(role.FillBorder);
+            baseClasses.Add(role.Fill);
+            baseClasses.Add(role.OnFill);
 
             if (!Disabled)
             {
-                baseClasses.Add(GetCheckedHoverColor());
+                baseClasses.Add(role.FillHover);
             }
         }
 
-        // Focus ring
-        if (!Disabled)
-        {
-            baseClasses.Add("peer-focus-visible:ring-2");
-            baseClasses.Add("peer-focus-visible:ring-offset-2");
-            baseClasses.Add(GetFocusRingColor());
-        }
+        baseClasses.Add(FOCUS_OUTLINE);
 
         return string.Join(" ", baseClasses);
     }
@@ -193,109 +192,14 @@
         return string.Join(" ", classes);
     }
 
-    private string GetHelperTextClass() =>
+    private string GetMessageClass() =>
         CssManager.Combine(
-            "ml-7 mt-1 text-xs",
-            Disabled ? "text-(--theme-default-five)" : "text-(--theme-default-seven)"
+            "ml-7 mt-1",
+            ElementSize == ElementSize.Large ? Tailwind.Theme.Typography.BODY_MEDIUM : Tailwind.Theme.Typography.BODY_SMALL,
+            ShowsError ? "text-(--theme-alert-text)" : "text-(--theme-default-text)"
         );
 
     #region Color Helpers
-
-    private string GetUncheckedBorderColor()
-    {
-        return ThemeColorScheme switch
-        {
-            ThemeColorScheme.Primary => "border-(--theme-primary-six)",
-            ThemeColorScheme.Secondary => "border-(--theme-secondary-six)",
-            ThemeColorScheme.Success => "border-(--theme-success-seven)",
-            ThemeColorScheme.Alert => "border-(--theme-alert-seven)",
-            ThemeColorScheme.Warning => "border-(--theme-warning-seven)",
-            ThemeColorScheme.Info => "border-(--theme-info-six)",
-            ThemeColorScheme.Dark => "border-(--theme-dark-eight)",
-            ThemeColorScheme.Light => "border-(--theme-light-six)",
-            _ => "border-(--theme-default-seven)"
-        };
-    }
-
-    private string GetUncheckedHoverColor()
-    {
-        return ThemeColorScheme switch
-        {
-            ThemeColorScheme.Primary => "hover:bg-(--theme-primary-one) hover:border-(--theme-primary-seven)",
-            ThemeColorScheme.Secondary => "hover:bg-(--theme-secondary-one) hover:border-(--theme-secondary-seven)",
-            ThemeColorScheme.Success => "hover:bg-(--theme-success-one) hover:border-(--theme-success-eight)",
-            ThemeColorScheme.Alert => "hover:bg-(--theme-alert-one) hover:border-(--theme-alert-eight)",
-            ThemeColorScheme.Warning => "hover:bg-(--theme-warning-one) hover:border-(--theme-warning-eight)",
-            ThemeColorScheme.Info => "hover:bg-(--theme-info-one) hover:border-(--theme-info-seven)",
-            ThemeColorScheme.Dark => "hover:bg-(--theme-dark-one) hover:border-(--theme-dark-nine)",
-            ThemeColorScheme.Light => "hover:bg-(--theme-light-one) hover:border-(--theme-light-seven)",
-            _ => "hover:bg-(--theme-default-one) hover:border-(--theme-default-eight)"
-        };
-    }
-
-    private string GetCheckedBackgroundColor()
-    {
-        return ThemeColorScheme switch
-        {
-            ThemeColorScheme.Primary => "bg-(--theme-primary-eight)",
-            ThemeColorScheme.Secondary => "bg-(--theme-secondary-six)",
-            ThemeColorScheme.Success => "bg-(--theme-success-seven)",
-            ThemeColorScheme.Alert => "bg-(--theme-alert-seven)",
-            ThemeColorScheme.Warning => "bg-(--theme-warning-seven)",
-            ThemeColorScheme.Info => "bg-(--theme-info-six)",
-            ThemeColorScheme.Dark => "bg-(--theme-dark-eight)",
-            ThemeColorScheme.Light => "bg-(--theme-light-six)",
-            _ => "bg-(--theme-default-seven)"
-        };
-    }
-
-    private string GetCheckedBorderColor()
-    {
-        return ThemeColorScheme switch
-        {
-            ThemeColorScheme.Primary => "border-(--theme-primary-eight)",
-            ThemeColorScheme.Secondary => "border-(--theme-secondary-six)",
-            ThemeColorScheme.Success => "border-(--theme-success-seven)",
-            ThemeColorScheme.Alert => "border-(--theme-alert-seven)",
-            ThemeColorScheme.Warning => "border-(--theme-warning-seven)",
-            ThemeColorScheme.Info => "border-(--theme-info-six)",
-            ThemeColorScheme.Dark => "border-(--theme-dark-eight)",
-            ThemeColorScheme.Light => "border-(--theme-light-six)",
-            _ => "border-(--theme-default-seven)"
-        };
-    }
-
-    private string GetCheckedHoverColor()
-    {
-        return ThemeColorScheme switch
-        {
-            ThemeColorScheme.Primary => "hover:bg-(--theme-primary-nine) hover:border-(--theme-primary-nine)",
-            ThemeColorScheme.Secondary => "hover:bg-(--theme-secondary-seven) hover:border-(--theme-secondary-seven)",
-            ThemeColorScheme.Success => "hover:bg-(--theme-success-eight) hover:border-(--theme-success-eight)",
-            ThemeColorScheme.Alert => "hover:bg-(--theme-alert-eight) hover:border-(--theme-alert-eight)",
-            ThemeColorScheme.Warning => "hover:bg-(--theme-warning-eight) hover:border-(--theme-warning-eight)",
-            ThemeColorScheme.Info => "hover:bg-(--theme-info-seven) hover:border-(--theme-info-seven)",
-            ThemeColorScheme.Dark => "hover:bg-(--theme-dark-nine) hover:border-(--theme-dark-nine)",
-            ThemeColorScheme.Light => "hover:bg-(--theme-light-seven) hover:border-(--theme-light-seven)",
-            _ => "hover:bg-(--theme-default-eight) hover:border-(--theme-default-eight)"
-        };
-    }
-
-    private string GetFocusRingColor()
-    {
-        return ThemeColorScheme switch
-        {
-            ThemeColorScheme.Primary => "peer-focus-visible:ring-(--theme-primary-six)",
-            ThemeColorScheme.Secondary => "peer-focus-visible:ring-(--theme-secondary-six)",
-            ThemeColorScheme.Success => "peer-focus-visible:ring-(--theme-success-seven)",
-            ThemeColorScheme.Alert => "peer-focus-visible:ring-(--theme-alert-seven)",
-            ThemeColorScheme.Warning => "peer-focus-visible:ring-(--theme-warning-seven)",
-            ThemeColorScheme.Info => "peer-focus-visible:ring-(--theme-info-six)",
-            ThemeColorScheme.Dark => "peer-focus-visible:ring-(--theme-dark-eight)",
-            ThemeColorScheme.Light => "peer-focus-visible:ring-(--theme-light-six)",
-            _ => "peer-focus-visible:ring-(--theme-default-seven)"
-        };
-    }
 
     private string GetCheckIconStateClass()
     {

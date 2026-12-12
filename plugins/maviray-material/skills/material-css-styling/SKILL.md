@@ -65,19 +65,38 @@ loaded at runtime with the library's stylesheet. Reference them; don't redefine.
 | Status | `success` (green), `info` (light blue), `warning` (orange), `alert` (red) |
 | Neutral | `default` (gray), `light`, `dark` |
 
-**Shade-pairing conventions** (for legible contrast):
+**Role tokens — reach for these first.** Each role also has six semantic
+tokens that point at the right shades; the components take their colors from
+them, and a unit test checks that every pair meets WCAG AA contrast (text 4.5:1):
 
-| Usage | Shade |
-|-------|-------|
-| Solid/filled surface bg | six–eight, with white / `light-one` text |
-| Tonal/subtle bg (badges, hover, nav) | one–two, with `nine`/`ten` text |
-| Body/label text on light bg | eight–ten |
-| Borders (outlined variants) | five–seven |
-| Hover on solid surface | one step darker; on tonal surface, one/two bg |
+| Token | Use |
+|-------|-----|
+| `--theme-{role}-fill` | Background of filled elements |
+| `--theme-{role}-fill-hover` | That background on hover/active |
+| `--theme-on-{role}` | Text and icons on the fill |
+| `--theme-{role}-text` | Role-colored text, icons and borders on white |
+| `--theme-{role}-tonal` | Subtle background (tonal badges, alerts, hover tints) |
+| `--theme-on-{role}-tonal` | Text on the tonal background |
 
-Exception: pale fills (`warning`, `light`) take dark text (`dark-nine`/`ten`).
+The on colors are white, except dark text (`dark-nine`) on the accent, warning
+and light fills. The accent and warning text tokens are two added darker colors
+(`#7A4F00`, `#8A3A00`) rather than shades of their ramps.
 
-**Other tokens:** fonts `--font-ui` (Lato, body/UI), `--font-heading`
+**How the components use them** (follow the same rules in custom markup):
+
+| Usage | Tokens |
+|-------|--------|
+| Filled (buttons, chips, filled alerts/cards/toasts, `MaviBadge` pills) | `fill` + `on`; `fill-hover` on hover |
+| Outlined | `text` for text and border; `tonal` background on hover |
+| Text variant, links, selected tab and its indicator | `text`; `tonal` background on hover (buttons) |
+| Subtle (tonal badges, `Text`-variant alerts and toasts) | `tonal` + `on-…-tonal`; card, panel and accordion borders use `tonal` alone |
+| Checkbox, radio, switch | unchecked: 2px `default-eight` border; checked: the role's `fill` |
+| Text fields | rest 1px `default-eight`, hover `default-ten`, focus 2px in the role's `text` token; error `alert-text` |
+
+Use the raw shades (`--theme-{role}-{one..ten}`) for neutral surfaces, borders
+and decorative tints; check contrast yourself when you pair them.
+
+**Other tokens:** fonts `--font-ui` (Inter, body/UI), `--font-heading`
 (Montserrat, titles), `--font-display` (Oswald, hero), `--font-serif` (Roboto
 Serif); `--font-sans`, the fallback stack for text without one of those fonts
 (the library pins Tailwind 4.1's system stack); elevation `--mui-shadows-2/4/8`;
@@ -88,11 +107,39 @@ host page loads them (see the `maviray-blazor-components` setup).
 state variants as normal prefixes:
 
 ```
-bg-(--theme-primary-eight)      text-(--theme-alert-nine)
-border-(--theme-primary-six)    ring-(--theme-primary-seven)
-hover:bg-(--theme-primary-one)  active:text-(--theme-primary-nine)
-font-ui  font-heading           (font tokens work as utilities)
+bg-(--theme-primary-fill)           text-(--theme-on-primary)
+hover:bg-(--theme-primary-fill-hover)
+text-(--theme-alert-text)           border-(--theme-primary-text)
+bg-(--theme-success-tonal)          text-(--theme-on-success-tonal)
+border-(--theme-default-three)      bg-(--theme-default-one)
+font-ui  font-heading               (font tokens work as utilities)
 ```
+
+**Focus outline.** The library's stylesheet draws one keyboard focus indicator
+for every focusable element on the page, your own markup included:
+
+```css
+:focus-visible {
+    outline: 2px solid var(--mavi-focus-color, var(--mavi-focus-default));
+    outline-offset: 2px;
+}
+```
+
+`--mavi-focus-default` is `primary-ten` (set on `:root`). On a dark surface, set
+`--mavi-focus-color` on the container so the outline stays visible there:
+`[--mavi-focus-color:var(--theme-light-one)]` (`MaviMenuVertical` does this in
+`DarkMode`). Don't add `outline-none`/`focus:outline-none`, and don't replace
+the outline with a per-role `focus:ring-*`. A custom control that hides its
+native input (`sr-only peer`) draws the outline on its visible part with
+`peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2
+peer-focus-visible:outline-(--mavi-focus-color,var(--mavi-focus-default))`.
+
+**Reduced motion.** Under `prefers-reduced-motion: reduce` the stylesheet cuts
+every animation and transition on the page to 0.01ms (one iteration) and makes
+scrolling instant. An element whose motion carries meaning (the progress
+indicators) opts out with `data-mavi-motion="essential"` and slows down with a
+`motion-reduce:` variant instead. Add `motion-reduce:transition-none` to your
+own transitions too.
 
 ## The Tailwind Constants (`Tailwind.Theme.*`)
 
@@ -107,6 +154,13 @@ class string** for themeable properties. Namespace:
 | …`.{Hover,Focus,Active}` (nested) | append state, e.g. `THEME_PRIMARY_SIX_BG_HOVER` → `hover:bg-(--theme-primary-six)` |
 | `Theme.Typography.*` | Material type scale (below) |
 | `Theme.Button` `.NavLink` `.Badge` `.Dialog` `.ZIndex` | pre-composed recipes / z-index steps |
+
+The color constants cover the raw shades only; there are no constants for the
+role tokens, so write those as `(--theme-…)` class strings. The `Button` and
+`Badge` recipes are built on the role tokens: `BUTTON_{FILLED,OUTLINED,TEXT}_{ROLE}`
+for the nine original roles, and `Badge.{ROLE}` (tonal) and `Badge.{ROLE}_DARK`
+(fill) for all twelve. Button sizes: `BUTTON_SMALL` `h-8`, `BUTTON_REGULAR`
+`h-10`, `BUTTON_LARGE` `h-12`.
 
 `{SHADE}` is the word form: `ONE`…`TEN`. `{ROLE}` is `DEFAULT`, `PRIMARY`,
 `SECONDARY`, `TERTIARY`, `ACCENT`, `HIGHLIGHT`, `SUCCESS`, `INFO`, `WARNING`,
@@ -127,7 +181,7 @@ each token bundles size + weight + tracking + leading + the right font.
 | Headline | `HEADLINE_LARGE/MEDIUM/SMALL` | heading |
 | Title | `TITLE_LARGE/MEDIUM/SMALL` | heading |
 | Body | `BODY_LARGE/MEDIUM/SMALL` | ui |
-| Label (buttons, chips) | `LABEL_LARGE/MEDIUM/SMALL` (+`LABEL_XL`) | ui |
+| Label (buttons, chips) | `LABEL_LARGE/MEDIUM/SMALL` (+`LABEL_XL`), semibold | ui |
 
 ## Component Usage Patterns
 
@@ -135,11 +189,12 @@ Most `Mavi*` components take some subset of these enums (namespace
 `Maviray.Blazor.Components.Core.Enums`):
 
 - **`ThemeColorScheme`**: Default, Primary, Secondary, Success, Alert, Warning,
-  Info, Dark, Light. (Subset of the CSS roles — no Tertiary/Accent/Highlight.)
+  Info, Dark, Light, Tertiary, Accent, Highlight — all twelve CSS roles, and
+  every component that takes a scheme accepts all twelve.
 - **`ElementVariant`**: Filled, Outlined, Text.
 - **`ElementSize`**: Regular, Large, Small.
-- **`TextTransform`**: Normal, UpperCase, LowerCase, Capitalize (buttons default
-  to UpperCase, per Material).
+- **`TextTransform`**: Normal, UpperCase, LowerCase, Capitalize (default
+  `Normal`: button labels keep the case you write).
 
 **Extension seam:** `MaviComponentBase` gives every component `Id`, `Class`,
 `Style`, `Title`. Pass extra utilities via **`Class`** — components append it to
@@ -161,25 +216,28 @@ parameters / IntelliSense.)
 Compose in this order so the result matches the library:
 
 1. **Structure/layout** — `inline-flex items-center gap-2 rounded-sm …`
-2. **Color** via theme vars — `bg-(--theme-primary-eight) text-(--theme-default-one)`
-3. **States** — `hover:bg-(--theme-primary-nine) focus-visible:ring-2
-   focus-visible:ring-(--theme-primary-seven) active:bg-(--theme-primary-four)`
+2. **Color** via role tokens — `bg-(--theme-primary-fill) text-(--theme-on-primary)`
+3. **States** — `hover:bg-(--theme-primary-fill-hover)` (filled) or
+   `hover:bg-(--theme-primary-tonal)` (outlined/text), `disabled:opacity-40`,
+   `transition-colors motion-reduce:transition-none`
 4. **Typography** — a Material label/body token
 5. **Elevation** — `shadow-lg` / a `--mui-shadows-*` var for raised surfaces
 
-Include `focus-visible` rings for accessibility. If the markup is reusable in
-your app, promote it to your own component driven by the enums above, mapping
-each `ThemeColorScheme` to constants with a `switch`.
+Use real `<button>`/`<a>` elements so the keyboard reaches them, and leave the
+library's focus outline alone (see Focus outline above). If the markup is
+reusable in your app, promote it to your own component driven by the enums
+above, mapping each `ThemeColorScheme` to role-token class strings with a
+`switch` (write each class literally so Tailwind finds it).
 
 ## Setup in a Consuming App (Tailwind 4 + NuGet RCL)
 
 - **Load the library stylesheet** in your host page, served from the RCL at
   `_content/Maviray.Blazor.Components.Material/css/maviray.material.min.css`
-  (the full `<head>` wiring, fonts and icon font included, is in the
-  `maviray-blazor-components` setup). It defines all 120 `--theme-*` vars and
+  (the full `<head>` wiring, fonts included, is in the
+  `maviray-blazor-components` setup). It defines all the `--theme-*` vars and
   ships the `Mavi*` component classes **and every class a `Tailwind.Theme.*`
   constant produces** — so constants work without any Tailwind build of your own.
-- **Raw class strings you write** (`gap-4`, `bg-(--theme-primary-eight)` typed in
+- **Raw class strings you write** (`gap-4`, `bg-(--theme-primary-fill)` typed in
   your markup) need **your own Tailwind 4 build** over *your* app's markup, using
   Tailwind 4.3 or later (the library CSS is built with 4.3.5). A source CSS:
   ```css
@@ -199,14 +257,16 @@ each `ThemeColorScheme` to constants with a `switch`.
   Compile with the Tailwind CLI (e.g. `npx @tailwindcss/cli -i in.css -o
   out.min.css --minify`) and link the output after the library stylesheet.
 - The `(--theme-*)` vars resolve **at runtime** from the loaded library CSS, so
-  your `bg-(--theme-primary-eight)` classes work without redefining the palette
+  your `bg-(--theme-primary-fill)` classes work without redefining the palette
   in your build.
 
 ## Do / Don't
 
 | Do | Don't |
 |----|-------|
-| `bg-(--theme-primary-eight)` / `THEME_PRIMARY_EIGHT_BG` | `bg-blue-700`, `bg-[#1976D2]`, inline `style="color:#…"` |
+| `bg-(--theme-primary-fill)` + `text-(--theme-on-primary)` (or a shade / `THEME_PRIMARY_EIGHT_BG`) | `bg-blue-700`, `bg-[#1976D2]`, inline `style="color:#…"` |
+| Role-token pairs (`fill`/`on`, `tonal`/`on-…-tonal`, `text` on white) | hand-picked shade pairs for text you haven't contrast-checked |
+| The shared focus outline; `--mavi-focus-color` on dark surfaces | `outline-none`, `focus:outline-none`, per-role `focus:ring-*` |
 | Material type tokens (`BODY_MEDIUM`, `TITLE_LARGE`) | ad-hoc `text-sm font-semibold` piles for headings/body |
 | Reuse/configure a `Mavi*` component; extend via `Class` | rebuild an existing component from scratch |
 | Neutral roles (`default`/`light`/`dark`) for surfaces & text | stock `gray-*`/`slate-*` for themed surfaces |

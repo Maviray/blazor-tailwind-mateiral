@@ -3,7 +3,6 @@
 @using Maviray.Blazor.Components.Material.Components.Feedback
 @using Maviray.Blazor.Components.Material.Components.Inputs
 @using Maviray.Blazor.Components.Material.Components.Menus
-@using Maviray.Blazor.Components.Material.Components.Spinner
 @using Maviray.Blazor.Components.Material.Constants
 @inherits MaviInMemoryTableBase
 
@@ -14,7 +13,7 @@
                   CloseOnBackdropClick="false"
                   InitiallyActive="_backdropInitialState"
                   CenterContent="true">
-        <MaviSpinnerStarRotate ThemeColorScheme="ThemeColorScheme.Default" ElementSize="ElementSize.Regular"/>
+        <MaviProgressCircular ThemeColorScheme="ThemeColorScheme.Default" ElementSize="ElementSize.Regular"/>
     </MaviBackdrop>
 
     @if (Collection != null && Collection.Rows.Any())

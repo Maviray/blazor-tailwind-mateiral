@@ -15,8 +15,8 @@ Titled container card.
 | `Title` | `string?` | — | Header text (base `Title`). |
 | `ChildContent` | `RenderFragment?` | — | Body (padded). |
 | `Width` | `string?` | `"w-96"` | Width class. |
-| `ElementVariant` | `ElementVariant` | `Filled` | `Filled` (colored header/body), `Outlined`, `Text` (bordered light). |
-| `ThemeColorScheme` | `ThemeColorScheme` | `Default` | Color. |
+| `ElementVariant` | `ElementVariant` | `Filled` | `Filled` (the role's fill with its on color, a darker title band), `Outlined` (light body, the role's tonal border and text token), `Text` (bordered light). |
+| `ThemeColorScheme` | `ThemeColorScheme` | `Default` | Color role (any of the twelve). |
 
 ### MaviPanel  (`MaviComponentBase`)
 
@@ -27,12 +27,15 @@ Bordered panel with a floating "fieldset-legend" style title.
 | `Title` | `string?` | — | Floating label at the top-left. |
 | `ChildContent` | `RenderFragment?` | — | Body. |
 | `ChildContentContainerCss` | `string?` | — | Classes for the body wrapper. |
-| `ThemeColorScheme` | `ThemeColorScheme` | `Default` | Border/label color. |
+| `ThemeColorScheme` | `ThemeColorScheme` | `Default` | Border (the role's tonal color) and label (its text token). |
 
 ### MaviAccordion + MaviAccordionItem
 
 `MaviAccordion` owns expand/collapse state and cascades itself to its items.
-`MaviAccordionItem` must be nested inside a `MaviAccordion`.
+`MaviAccordionItem` must be nested inside a `MaviAccordion`. Each item's header is
+an `<h3>` holding a button with `aria-expanded` and `aria-controls`; the open
+body is a `role="region"` labelled by it. Borders and dividers use the role's
+tonal color.
 
 **`MaviAccordion`** (`MaviComponentBase`):
 
@@ -74,6 +77,17 @@ Bordered panel with a floating "fieldset-legend" style title.
 Compose `MaviTabNavBar` (owns the shared `MaviTabContext`, cascaded) with
 `MaviTab` buttons, and pair each tab with a `MaviTabContent` panel keyed by tab id.
 
+The tabs follow the WAI-ARIA APG tabs pattern with automatic activation:
+`MaviTabNavBar` is a `role="tablist"`, each `MaviTab` a
+`<button type="button" role="tab">` (so it never submits a form) with
+`aria-selected`, `aria-controls` and a roving `tabindex`, and `MaviTabContent`
+a `role="tabpanel"` labelled by its tab. The list is one tab stop; Left/Right
+move to and select the previous/next enabled tab (wrapping), Home/End the
+first/last; disabled tabs are skipped. The selected tab's text and its 2px
+indicator use the role's text token, and the bar scrolls sideways when its
+tabs don't fit. Element ids: the tab button is `{NavBarId}-tab-{Id}` and the
+panel `{NavBarId}-panel-{Id}`; the tab's `Id` stays its key.
+
 **`MaviTabNavBar`** (`MaviComponentBase`):
 
 | Parameter | Type | Default | Purpose |
@@ -82,7 +96,7 @@ Compose `MaviTabNavBar` (owns the shared `MaviTabContext`, cascaded) with
 | `InitialActiveTabId` | `string?` | — | Tab selected on first render. |
 | `ElementSize` | `ElementSize` | `Regular` | Cascaded to tabs. |
 | `ThemeColorScheme` | `ThemeColorScheme` | `Default` | Cascaded accent. |
-| `OnTabClick` | `EventCallback<TabClickEventArgs>` | — | Fires once per tab click with the selected tab id (parent re-renders don't add duplicate calls). |
+| `OnTabClick` | `EventCallback<TabClickEventArgs>` | — | Fires once per tab click or arrow-key move with the selected tab id (parent re-renders don't add duplicate calls). |
 
 **`MaviTab`** (`MaviComponentBase`): a tab button.
 
@@ -92,7 +106,7 @@ Compose `MaviTabNavBar` (owns the shared `MaviTabContext`, cascaded) with
 | `Icon` | `string?` | — | Leading icon CSS class. |
 | `Disabled` | `bool` | `false` | |
 | `ShowTitleOnBreakpoint` | `ScreenSizeBreakpoint` | (always) | Hide the title below this breakpoint (icon-only on small screens). |
-| `Id` | `string?` | GUID | The tab's id — reference it from `MaviTabContent.BoundToTabId` and `InitialActiveTabId`. |
+| `Id` | `string?` | GUID | The tab's key — reference it from `MaviTabContent.BoundToTabId` and `InitialActiveTabId`. The button's element id is `{NavBarId}-tab-{Id}`. |
 
 **`MaviTabContent`** (`MaviComponentBase`): shows its `ChildContent` only when its
 tab is active.
@@ -125,6 +139,17 @@ Collapsible vertical sidebar menu. Items are pulled from a delegate and may be
 flat items or expandable groups. Collapses/expands in response to a
 `CircuitStateService` button event (`ElementConstants.Button.TOGGLE_SIDE_NAV_BAR`).
 
+It is navigation: a `<nav id="{Id}" aria-label="{AriaLabel}">` holding a list.
+An item with `NavigateTo` is a real link (`<a href>`) that navigates by itself;
+any other item is a `<button type="button">`, and a group is a button with
+`aria-expanded` and `aria-controls` naming its sub-list. The active link
+carries `aria-current="page"`: the item with `Selected` set, or, while none is,
+the link whose path matches the current page (it follows
+`NavigationManager.LocationChanged`). Items are ordinary tab stops (no arrow
+keys). When collapsed, each item's text stays in the DOM as `sr-only`, so
+items keep their names. In `DarkMode` it sets `--mavi-focus-color` to
+light-one, so the focus outline stays visible on its dark surface.
+
 It injects `ICircuitStateService` (`Maviray.Blazor.Components.Core.Services`),
 which `AddMaviComponents()` does **not** register; without it rendering throws
 `Cannot provide a value for property 'CircuitStateService'`. Register it in each
@@ -143,17 +168,21 @@ inject the same service and call
 |-----------|------|---------|---------|
 | `PullMenuItems` | `Func<Task<IEnumerable<IMenuItem>>>?` | — | Async source of menu items. |
 | `ElementSize` | `ElementSize` | `Regular` | Icon/label sizing. |
-| `DarkMode` | `bool` | `false` | Dark palette. |
+| `DarkMode` | `bool` | `false` | Dark palette (and a light focus outline). |
+| `AriaLabel` | `string` | `"Main"` | Names the `<nav>`; give each menu on a page its own. |
 | `HighLightColorHex` | `string?` | — | Highlight color for the selected item (hex). |
-| `ItemClicked` | `EventCallback<MenuItem>` | — | Fires when a (non-group) item is clicked. |
+| `ItemClicked` | `EventCallback<MenuItem>` | — | Fires when a (non-group) item is clicked, links included. A link navigates by itself, so the handler must not call `NavigationManager.NavigateTo` for an item with `NavigateTo` (it would navigate twice). |
 
 **Method:** `Task Refresh()` — re-pull items and re-render.
 
 Item model (`…Components.Menus`): `MenuItem : MenuItemBase : IMenuItem` with
 `Title, Icon, Key, Guid, Disabled, Selected, NavigateTo, RequireFullPageReload,
 BadgeText, BadgeColor (ThemeColorScheme), Hidden`. `MenuItemGroup : MenuItemBase`
-adds `Expanded` and `List<MenuItem> Items` for nested groups. Selection is tracked
-via `MarkActive(guid)`.
+adds `Expanded` and `List<MenuItem> Items` for nested groups. The menu follows
+`RequireFullPageReload` itself (a forced-load navigation). Clicking a link
+doesn't set `Selected` (the address decides which link is current); items
+without `NavigateTo` are marked `Selected` when clicked. Count pills
+(`BadgeText`) use the role's tonal pair, or the fill pair in `DarkMode`.
 
 ### MaviDropDownMenu  (`MenuBase` : `MaviComponentBase`)
 
@@ -190,7 +219,10 @@ apps can use directly with a list of `MenuPopupItem` (`Text`, `Href`,
 
 ## TopNavBar  (`…Components.NavBars`, `NavBarBase` : `MaviComponentBase`)
 
-A three-slot top app bar (left / center / right).
+A three-slot top app bar (left / center / right). It has no background of its
+own: give it one with `Class`. On a dark bar, also set
+`[--mavi-focus-color:var(--theme-light-one)]` so the shared focus outline stays
+visible on it.
 
 | Parameter | Type | Purpose |
 |-----------|------|---------|
@@ -198,7 +230,7 @@ A three-slot top app bar (left / center / right).
 | `Class`, `Style`, `Id` | | As base. |
 
 ```razor
-<TopNavBar>
+<TopNavBar Class="h-14 px-4 bg-(--theme-dark-nine) text-(--theme-light-one) [--mavi-focus-color:var(--theme-light-one)]">
     <LeftContent><span class="font-heading">MyApp</span></LeftContent>
     <RightContent><MaviButtonIcon Icon="lni lni-user-4" /></RightContent>
 </TopNavBar>
@@ -209,8 +241,8 @@ A three-slot top app bar (left / center / right).
 ## MaviErrorHandler  (`…Components.ErrorHandlers`, inherits `ErrorBoundary`)
 
 A root error boundary. Wrap the app's routed content in it: on an unhandled
-exception it logs the error and shows a friendly message plus a **Home** button
-that recovers and navigates to `/`. Use in the layout/`Routes` around
+exception it logs the error and shows a friendly message plus a primary **Home**
+button that recovers and navigates to `/`. Use in the layout/`Routes` around
 `@Body`/`RouteView`.
 
 | Member | Purpose |

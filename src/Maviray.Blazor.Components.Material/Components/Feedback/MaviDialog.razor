@@ -1,5 +1,4 @@
 ﻿@using Maviray.Blazor.Components.Material.Components.Inputs
-@using Maviray.Blazor.Components.Material.Components.Spinner
 @using Maviray.Blazor.Components.Material.Constants
 @using Microsoft.Extensions.Logging
 @inherits MaviDialogBase
@@ -51,7 +50,7 @@
                                   CloseOnBackdropClick="false"
                                   CenterContent="true"
                                   Visible="Busy">
-                        <MaviSpinnerStarRotate ThemeColorScheme="MaviDialogBaseParameters.ThemeColorScheme" ElementSize="MaviDialogBaseParameters.SpinnerSize" />
+                        <MaviProgressCircular ThemeColorScheme="MaviDialogBaseParameters.ThemeColorScheme" ElementSize="MaviDialogBaseParameters.SpinnerSize" />
                     </MaviBackdrop>
                     @ChildContent
                 </div>

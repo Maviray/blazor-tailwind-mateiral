@@ -47,7 +47,7 @@ public class LoggingTests : ComponentTestBase
     public static TheoryData<string> TracingComponents =>
     [
         "InputStringConvertEmptyToNull", "InputNumber", "InputNumberLong", "InputNumberShort", "TextArea", "InputDate", "InputDateNullable",
-        "Checkbox", "Switch", "Toggle", "RadioButton", "Dropdown", "MultiSelect", "AutoComplete", "Button",
+        "Checkbox", "Switch", "Dropdown", "MultiSelect", "AutoComplete", "Button",
         "ButtonGroup", "Icon", "Backdrop", "TabNavBar", "Toastr", "DropDownMenu",
         "MenuVertical", "InMemoryTable"
     ];
@@ -140,13 +140,7 @@ public class LoggingTests : ComponentTestBase
                 Render<MaviCheckbox>(p => p.Bind(x => x.Value, false, _ => { })).Find("input").Change(true);
                 break;
             case "Switch":
-                ClickHandlerOf(Render<MaviSwitch>(p => p.Bind(x => x.Value, false, _ => { }))).Click();
-                break;
-            case "Toggle":
-                ClickHandlerOf(Render<MaviToggle>(p => p.Bind(x => x.Value, false, _ => { }))).Click();
-                break;
-            case "RadioButton":
-                Render<MaviRadioButton>(p => p.Bind(x => x.Value, false, _ => { })).Find("input").Change(true);
+                Render<MaviSwitch>(p => p.Bind(x => x.Value, false, _ => { })).Find("input").Change(true);
                 break;
             case "Dropdown":
                 Render<MaviDropdown<string, string>>(p => p

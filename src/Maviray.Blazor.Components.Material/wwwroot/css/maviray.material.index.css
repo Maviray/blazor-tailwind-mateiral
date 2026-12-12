@@ -22,12 +22,19 @@
     --font-montserrat: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-oswald: "Oswald", system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-roboto-serif: "Roboto Serif", Georgia, "Times New Roman", serif;   
+    --mavi-focus-default: var(--theme-primary-ten);
 }
 
 /* Every focusable control gets the same keyboard focus outline. A dark container sets --mavi-focus-color. */
 :focus-visible {
-    outline: 2px solid var(--mavi-focus-color, var(--theme-primary-ten));
+    outline: 2px solid var(--mavi-focus-color, var(--mavi-focus-default));
     outline-offset: 2px;
+}
+
+/* The indeterminate linear progress bar slides across its track. */
+@keyframes mavi-progress-slide {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(250%); }
 }
 
 /* Elements that carry meaning in their motion opt out with data-mavi-motion="essential". */

@@ -1,13 +1,14 @@
 # Inputs & Forms
 
 All components here live in `Maviray.Blazor.Components.Material.Components.Inputs`
-(except `MaviSwitch`/`MaviToggle` → `…Components`). They share the form-input
+(except `MaviSwitch` → `…Components`). The text fields share the form-input
 base surface documented in `SKILL.md` (`Label`, `HelperText`, `DisplayHelperText`,
 `Required`, `Disabled`, `Readonly`, `ThemeColorScheme`, `ElementSize`, `Width`,
 `StartIcon`, `EndIcon`, `EndIconAlternative`, `OnEndIconClick`, `EndIconDisabled`,
-`ButtonLabel`, `InferFromModelAttributes`, `Immediate`, `Class`, `Style`, `Title`,
-`Id`), the `SetError`/`ClearError` methods, and `@bind-Value` + `EditForm`
-validation. Only the **component-specific** additions are listed below.
+`ButtonLabel`, `ShowErrorText`, `InferFromModelAttributes`, `Immediate`, `Class`,
+`Style`, `Title`, `Id`), the `SetError`/`ClearError` methods, and `@bind-Value` +
+`EditForm` validation. Only the **component-specific** additions are listed below.
+The keys each widget handles are in `SKILL.md` ("Keyboard behavior").
 
 **When the bound value updates.** Text, number, date and textarea inputs update
 `@bind-Value` when the user commits the value: when they leave the field, or
@@ -19,16 +20,20 @@ keystroke is then a server call in Blazor Server, still without validating.
 always searches as the user types. Dropdowns, multi-selects, checkboxes and
 other click-driven inputs update on selection and ignore `Immediate`.
 
-All render a Material floating-label outlined text field (label floats on focus /
-when it has a value; helper text below; asterisk when required; alert-colored
-border + message on validation error). `Small`/`Regular`/`Large` map to heights
-40/48/56px.
+All render a Material floating-label outlined text field, drawn by the shared
+`MaviFieldShell`: the label floats on focus / when it has a value; helper text
+below; an asterisk when required. The outline rests at 1px default-eight,
+darkens on hover and turns 2px in the role's text color on focus. On a
+validation error the outline turns alert-colored and the messages replace the
+helper text, with an error icon (`{Id}-error`); the field sets `aria-invalid`.
+Hovering anywhere on the field reaches the control. `Small`/`Regular`/`Large`
+map to heights 40/48/56px.
 
 ---
 
 ## Text inputs
 
-### MaviInputString  (`TValue = string`) · MaviInputStringNullable (`string?`)
+### MaviInputString  (`TValue = string`)
 
 Single-line text field.
 
@@ -37,8 +42,7 @@ Single-line text field.
 | `MaxLength` | `int` | 3000 (`FormatConstants.DEFAULT_MAX_STRING_INPUT_LIMIT`) | Max characters. Inferred from `[MaxLength]`/`[StringLength]`. |
 | `StringInputType` | `StringInputType` | `Text` | `Text, Password, Email, Tel, Url, Search` → HTML input type. Inferred from `[DataType]`. |
 | `TogglePasswordOnClick` | `bool` | `false` | With `Password`, the end icon toggles visibility (pair with `EndIcon`/`EndIconAlternative`). |
-
-The `Nullable` variant maps empty/whitespace input to `null`.
+| `ConvertEmptyToNull` | `bool` | `false` | Empty or whitespace-only text binds `null` instead of `""`. Use it for a `string?` property. |
 
 ```razor
 <MaviInputString @bind-Value="_model.Email"
@@ -66,68 +70,77 @@ Multi-line text.
 
 ---
 
-## Numeric inputs
+## Numeric input
 
-Family sharing `MaviNumericInputBase<TValue>`. Each is a floating-label field
-with numeric input mode. All add:
+### MaviInputNumber  (`@typeparam TValue`, inferred from `@bind-Value`)
+
+One floating-label numeric field for `short`, `int`, `long`, `float`, `double`
+and `decimal`, and their nullables. Any other `TValue` throws
+`InvalidOperationException` on first render.
 
 | Parameter | Type | Default | Purpose |
 |-----------|------|---------|---------|
-| `Min` / `Max` | `TValue?` | — | Bounds (inferred from `[Range]`). |
-| `Step` | `TValue` | `1` (`0.01` for decimal) | Increment. |
-| `FormatCulture` | `CultureInfo?` | `CultureInfo.CurrentCulture` | Parse/format culture (decimal separator, grouping, `FormatMask` output). |
+| `Min` / `Max` | `decimal?` | — | Bounds for every type; a model property's `[Range]` supplies the ones left unset. Write fractions with the m suffix: `Min="0.5m"`. |
+| `Step` | `decimal?` | `1` for the integer types | Increment of the native number field; the fractional types ignore it. |
+| `FormatCulture` | `CultureInfo?` | `CultureInfo.CurrentCulture` | Parse/format culture (decimal separator, grouping, `FormatMask` output, the bounds in messages). |
 | `FormatMask` | `string?` | — | .NET numeric format (e.g. `"N2"`, `"C"`, `"F4"`, `"X"`). |
 | `ShowFormattedWhileFocused` | `bool` | `false` | Show formatted value even while editing (default shows raw number when focused). |
+| `DecimalPlaces` | `int?` | — | `float`, `double`, `decimal`: rounding and display places. The integer types ignore it. |
+| `AllowScientificNotation` | `bool` | `false` | `float`, `double`, `decimal`: accept `1.5e3`. Without it, very small or large values show every digit. |
 
-| Component | `TValue` | Notes |
-|-----------|----------|-------|
-| `MaviInputInteger` | `int` | `Step` default 1. |
-| `MaviInputIntegerNullable` | `int?` | Nullable variant. |
-| `MaviInputLong` | `long` | |
-| `MaviInputShort` | `short` | |
-| `MaviInputFloat` | `float` | |
-| `MaviInputDouble` | `double` | |
-| `MaviInputDoubleNullable` | `double?` | |
-| `MaviInputDecimal` | `decimal` | `Step` default `0.01`; adds `DecimalPlaces` (`int?`) for rounding/format. Validates against `Min`/`Max`. |
+**Field type.** The integer types render a native number field
+(`type="number"`) unless `FormatMask` needs text; the browser shows and sends
+that value culture-invariant (`-12`, no grouping), so a negative number
+displays in every culture. `float`, `double` and `decimal` are text fields that
+parse and format with `FormatCulture` (e.g. `1 234,5` in `sv-SE`).
 
-**Field type.** `MaviInputInteger`, `…IntegerNullable`, `…Long` and `…Short` render
-a native number field (`type="number"`) unless `FormatMask` needs text; the
-browser shows and sends that value culture-invariant (`-12`, no grouping), so a
-negative number displays in every culture. `MaviInputFloat`, `…Double`,
-`…DoubleNullable` and `…Decimal` are text fields that parse and format with
-`FormatCulture` (e.g. `1 234,5` in `sv-SE`).
+**Values and validation.** A non-nullable number shows `0` for 0; a nullable
+one shows an empty field for `null`. A value outside `Min`/`Max`, or text that
+isn't a number, fails validation when committed ("The Price field must not
+exceed 100."): the text stays in the field with its error after blur, and the
+model keeps its last valid value until a valid value is committed, `Value`
+changes from outside, or `ClearError()` is called.
 
 ```razor
-<MaviInputDecimal @bind-Value="_model.Price"
-                  Label="Price" FormatMask="C" DecimalPlaces="2"
-                  Min="0" Width="w-64" />
+<MaviInputNumber @bind-Value="_model.Price"
+                 Label="Price" FormatMask="C" DecimalPlaces="2"
+                 Min="0" Width="w-64" />
 ```
 
 ---
 
 ## Boolean inputs
 
+`MaviCheckbox` and `MaviSwitch` derive from `MaviInputBase<bool>`: they take
+`Label`, `HelperText`, `DisplayHelperText`, `Required`, `Disabled`, `Readonly`,
+`ThemeColorScheme` (default `Primary`), `ElementSize`, `Width`, and bind with
+`@bind-Value`. `ValueChanged` (`EventCallback<bool>`) is their only change
+callback; run code after a change with `@bind-Value:after`. Each is one native
+input (one tab stop; Space toggles), visually hidden behind a drawn box or
+track that shows the focus outline. Validation messages replace the helper
+text (`{Id}-error`), and `aria-describedby` names whichever is shown.
+
 ### MaviCheckbox  (`TValue = bool`)
 
 | Parameter | Type | Default | Purpose |
 |-----------|------|---------|---------|
 | `Indeterminate` | `bool` | `false` | Show the indeterminate dash state. |
-| `CheckBoxStatusChange` | `EventCallback<ValueChangedCallbackParameters<bool>>` | — | Fires on change with `{ElementId, Value}` (in addition to `@bind-Value`). |
 
-### MaviSwitch · MaviToggle  (`TValue = bool`, namespace `…Components`)
+Unchecked: a 2px default-eight border. Checked: the role's fill with its on
+color for the check mark.
 
-iOS-style switch (`MaviSwitch` has a hover halo; `MaviToggle` is the plainer
-variant). Both support keyboard (Space/Enter), `Label`, `Required`, `HelperText`,
-validation.
+### MaviSwitch  (`TValue = bool`, namespace `…Components`)
 
-| Parameter | Type | Purpose |
-|-----------|------|---------|
-| `SwitchStatusChange` / `ToggleStatusChange` | `EventCallback<ValueChangedCallbackParameters<bool>>` | Change callback with source id. |
+Material 3 switch: one `<input type="checkbox" role="switch">` with a
+`<label for>`. Off is a white track with a 2px default-eight border; on is the
+role's fill. Tracks are `w-9 h-5` (Small), `w-11 h-6` (Regular) and `w-14 h-8`
+(Large). Enter doesn't toggle it, as for any checkbox.
 
-### MaviRadioButton  (`TValue = bool`)
-
-Standalone boolean radio with `Label`. Change callback:
-`RadioStatusChange : EventCallback<ValueChangedCallbackParameters<bool>>`.
+```razor
+<MaviSwitch @bind-Value="_model.Notifications"
+            @bind-Value:after="SaveSettingsAsync"
+            Label="Email notifications" />
+```
 
 ---
 
@@ -135,14 +148,17 @@ Standalone boolean radio with `Label`. Change callback:
 
 Compose `MaviRadioGroup` (cascades context) with `MaviRadioGroupItem` children.
 `MaviRadioGroupItem` inherits size/scheme/disabled/value from the group, or can
-run standalone.
+run standalone. Each item is a native radio input sharing the group's `name`,
+so the group is one tab stop and the arrow keys move the selection. An
+unselected ring is a 2px default-eight border; the selected ring and dot take
+the role's fill.
 
 **`MaviRadioGroup<TValue>`** (`MaviComponentBase`, not a form input):
 
 | Parameter | Type | Default | Purpose |
 |-----------|------|---------|---------|
-| `Value` / `@bind-Value` | `TValue?` | — | Selected value. |
-| `ValueChanged` | `EventCallback<ValueChangedCallbackParameters<TValue?>>` | — | Selection change with source id. |
+| `Value` / `@bind-Value` | `TValue?` | — | Selected value. The group never writes it: it shows the clicked item until its parent renders again. |
+| `ValueChanged` | `EventCallback<TValue?>` | — | The new value; `@bind-Value` uses it (`@bind-Value:after` to run code after a change). |
 | `Disabled`, `Readonly` | `bool` | | Group state (cascaded). |
 | `ElementSize` | `ElementSize` | `Regular` | Cascaded. |
 | `ThemeColorScheme` | `ThemeColorScheme` | `Default` | Cascaded. |
@@ -154,9 +170,9 @@ plus standalone `Value`/`ValueChanged`/`Disabled`/`ElementSize`/`ThemeColorSchem
 when used outside a group.
 
 ```razor
-<MaviRadioGroup @bind-Value="_model.Plan" ThemeColorScheme="ThemeColorScheme.Primary">
-    <MaviRadioGroupItem OptionValue="@("free")" Label="Free" />
-    <MaviRadioGroupItem OptionValue="@("pro")"  Label="Pro" />
+<MaviRadioGroup TValue="string" @bind-Value="_model.Plan" ThemeColorScheme="ThemeColorScheme.Primary">
+    <MaviRadioGroupItem TValue="string" OptionValue="@("free")" Label="Free" />
+    <MaviRadioGroupItem TValue="string" OptionValue="@("pro")"  Label="Pro" />
 </MaviRadioGroup>
 ```
 
@@ -166,9 +182,11 @@ when used outside a group.
 
 ### MaviDropdown  (`@typeparam TItem, TValue`, `TValue = @bind-Value` type)
 
-Custom single-select dropdown (closes on outside click via JS interop). Enum
-`TValue` auto-populates `Items` from the enum's values (and honors `[Display]`
-names).
+Select-only combobox (WAI-ARIA APG): a focusable trigger `div` with
+`role="combobox"`, named by the label (`aria-labelledby`), and a `role="listbox"`
+of options `{Id}-option-{index}`. A click outside closes the list. Enum `TValue` auto-populates `Items` from the enum's
+values (and honors `[Display]` names). `AdditionalAttributes` land on the
+trigger `div`, so input-only attributes (`name`, `placeholder`) have no effect.
 
 | Parameter | Type | Default | Purpose |
 |-----------|------|---------|---------|
@@ -177,18 +195,20 @@ names).
 | `TextSelector` | `Func<TItem, string>?` | — | Extract display text (else `ToString()` / enum `[Display]`). |
 | `PlaceholderText` | `string` | `"Select an option..."` | Empty-state text. |
 | `ShowPlaceholderOption` | `bool` | `true` | Render a placeholder row (unless `Required`). |
-| `DropdownIcon` | `string` | `"lni lni-chevron-down"` | Arrow icon. |
-| `MaxDropdownHeight` | `string` | `"max-h-60"` | Options list max height; longer lists scroll with a thin gray scrollbar. |
+| `EmptyText` | `string` | `"No options"` | Row an open list with no items shows; not selectable. |
+| `DropdownIcon` | `string?` | `null` | Your own icon font classes for the arrow; unset draws the bundled chevron. |
+| `MaxDropdownHeight` | `string` | `"max-h-60"` | Options list max height; longer lists scroll with a thin scrollbar. |
 | `OnSelectionChanged` | `EventCallback<ValueChangedCallbackParameters<TValue>>` | — | Selection change with source id. |
 
 ### MaviMultiSelect  (`@typeparam TItem, TValue`; `@bind-Value` is `List<TValue>`)
 
-Multi-select with chips + Select-All/Clear-All. Same `Items`/`ValueSelector`/
-`TextSelector`/`DropdownIcon`/`MaxDropdownHeight` as dropdown, plus:
+Multi-select combobox with chips + Select-All/Clear-All (`aria-multiselectable`
+on the listbox). Same `Items`/`ValueSelector`/`TextSelector`/`EmptyText`/
+`DropdownIcon`/`MaxDropdownHeight` as dropdown, plus:
 
 | Parameter | Type | Default | Purpose |
 |-----------|------|---------|---------|
-| `ShowSelectAllOption` | `bool` | `true` | Show Select-All/Clear-All actions. |
+| `ShowSelectAllOption` | `bool` | `true` | Show Select-All/Clear-All (pointer shortcuts) and enable Control+A in the open list. |
 | `MaxVisibleChips` | `int` | 3 | Chips shown before overflow (0 = unlimited). |
 | `OnSelectionChanged` | `EventCallback<ValueChangedCallbackParameters<List<TValue>>>` | — | Selection change. |
 
@@ -206,8 +226,10 @@ Multi-select with chips + Select-All/Clear-All. Same `Items`/`ValueSelector`/
 
 ### MaviAutoComplete  (`@typeparam TItem`; `@bind-Value` is `TItem`)
 
-Async type-ahead with debounce, keyboard navigation, loading state, and a
-templated dropdown.
+Editable combobox with list autocomplete (WAI-ARIA APG): async type-ahead with
+debounce, keyboard navigation, loading state, and a templated dropdown. A
+visually hidden `role="status"` region announces "{n} results", "1 result" or
+"No results" after each search.
 
 | Parameter | Type | Default | Purpose |
 |-----------|------|---------|---------|
@@ -230,31 +252,42 @@ templated dropdown.
   selection/display (edit scenarios loaded after render).
 - `void Reset()` — clear selection, text, and bound value (cascading resets).
 
-Default end icon is search; becomes a clear (✕) icon when there is text.
+With no `EndIcon`, the end button draws the bundled search icon, and a clear
+(✕) icon while there is text; its name is "Search" or "Clear" unless
+`ButtonLabel` is set. An `EndIcon` string of your own renders as
+`<i class="…">`.
 
 ---
 
 ## Date & time
 
-### MaviInputDate (`DateTime`) · MaviInputDateNullable (`DateTime?`)
+### MaviInputDate  (`@typeparam TValue`: `DateTime` or `DateTime?`, inferred from `@bind-Value`)
 
-Floating-label date field that by default opens a custom calendar picker.
+Floating-label date field that by default opens a custom calendar picker. Any
+other `TValue` throws `InvalidOperationException` on first render.
 
 | Parameter | Type | Default | Purpose |
 |-----------|------|---------|---------|
-| `DateInputType` | `DateInputType` | `Date` | `Date, DateTime, Time, Month, Week`. Inferred from `[DataType]`. |
-| `Min` / `Max` | `DateTime?` | — | Selectable range (inferred from `[Range]`). |
+| `DateInputType` | `DateInputType` | `Date` | `Date, DateTime, Time, Month, Week`. Inferred from `[DataType]` while left at `Date`. |
+| `Min` / `Max` | `DateTime?` | — | Selectable range (inferred from `[Range]` while unset). |
 | `DisplayFormat` | `string?` | culture default | e.g. `"dd/MM/yyyy"`, `"yyyy-MM-dd"`. |
-| `FormatCulture` | `CultureInfo?` | `CultureInfo.CurrentCulture` | Parse/format culture of the typed and displayed date. |
+| `FormatCulture` | `CultureInfo?` | `CultureInfo.CurrentCulture` | The one culture for parsing, display and the calendar. |
 | `UseCalendarPicker` | `bool` | `true` | Use the custom calendar; `false` = plain text input with parsing. |
+| `ShowClearButton` | `bool` | `true` | A `DateTime?` field with a value shows a clear button (never for `DateTime`). |
 
-Parses many common date formats; shows a calendar button ("Choose date", in the tab order,
-with `aria-expanded`) that toggles the picker. A click in the field is for typing and closes
-an open calendar; only a field whose own `EndIcon` replaces the calendar button opens it on a
-click. On a `Disabled` or `Readonly` field the button is disabled and the calendar does not
-open (a field that turns locked closes it). When the calendar closes itself, focus goes back
-to the calendar button (or the field). The script loads on first open; if it fails, a warning
-is logged and the calendar keeps working.
+A field that accepts typed text shows its expected format as helper text
+(`Format: dd.MM.yyyy`) when `HelperText` is empty. Text that isn't a date stays
+in the field with its error after blur; the model keeps its last valid value.
+
+Parses many common date formats (the culture's short format first); shows a calendar button
+("Choose date", in the tab order, with `aria-expanded`) that toggles the picker. A click in the
+field is for typing and closes an open calendar; only a field whose own `EndIcon` replaces the
+calendar button opens it on a click. Because the calendar is modal and takes focus, a mouse
+user then types in such a field after Escape or a second click in the field. On a `Disabled`
+or `Readonly` field the button is disabled and the calendar does not open (a field that turns
+locked closes it). When the calendar closes itself, focus goes back to the calendar button (or
+the field). The script loads on first open; if it fails, a warning is logged and the calendar
+keeps working.
 
 ### MaviDatePicker  (standalone calendar; `MaviComponentBase`)
 
@@ -280,7 +313,10 @@ Also renders Today/Clear/OK actions.
 
 ## MaviSlider  (`MaviComponentBase`)
 
-Range slider (track + progress + thumb), themed by color.
+Range slider (a native `<input type="range">` with a drawn track and thumb),
+themed by color: the inactive track is default-seven, the active track and
+thumb the role's fill. Unmatched attributes (`name`, `aria-describedby`, …) are
+passed to the range input.
 
 | Parameter | Type | Default | Purpose |
 |-----------|------|---------|---------|
@@ -289,10 +325,10 @@ Range slider (track + progress + thumb), themed by color.
 | `Step` | `double` | 1 | Increment. |
 | `ElementSize` | `ElementSize` | `Regular` | Track/thumb size. |
 | `ThemeColorScheme` | `ThemeColorScheme` | `Primary` | Track/thumb color. |
-| `Label` | `string?` | — | Accessible name (a `<label for>`). |
-| `ValueText` | `Func<double, string>?` | — | Sets `aria-valuetext`. |
+| `Label` | `string?` | — | Visible label and accessible name (a `<label for>`). |
+| `ValueText` | `Func<double, string>?` | — | Sets `aria-valuetext`, e.g. `v => $"{v} %"`. |
 | `Disabled` | `bool` | `false` | |
-| `ValueChanged` | `EventCallback<double>` | — | Standard bind callback. |
+| `ValueChanged` | `EventCallback<double>` | — | The only change callback; `@bind-Value` uses it. |
 
 > Note: `MaviSlider` is **not** an `EditForm` input — it binds via `@bind-Value` only.
 

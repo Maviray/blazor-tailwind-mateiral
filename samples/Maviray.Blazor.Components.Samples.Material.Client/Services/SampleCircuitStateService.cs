@@ -51,9 +51,9 @@ public class SampleCircuitStateService : CircuitStateService
                     },
                     new()
                     {
-                        Title = "Spinners",
+                        Title = "Progress",
                         Icon = "lni lni-thumbs-up-3",
-                        NavigateTo = "PageMaviSpinners"
+                        NavigateTo = "PageMaviProgress"
                     }
                 ]
             },
@@ -188,12 +188,6 @@ public class SampleCircuitStateService : CircuitStateService
                     },
                     new()
                     {
-                        Title = "Toggle",
-                        Icon = "lni lni-thumbs-up-3",
-                        NavigateTo = "PageMaviToggle"
-                    },
-                    new()
-                    {
                         Title = "Switch",
                         Icon = "lni lni-thumbs-up-3",
                         NavigateTo = "PageMaviSwitch"
@@ -209,12 +203,6 @@ public class SampleCircuitStateService : CircuitStateService
                         Title = "Slider",
                         Icon = "lni lni-thumbs-up-3",
                         NavigateTo = "PageMaviSlider"
-                    },
-                    new()
-                    {
-                        Title = "Radio Button",
-                        Icon = "lni lni-thumbs-up-3",
-                        NavigateTo = "PageRadioButton"
                     },
                     new()
                     {

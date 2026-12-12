@@ -265,9 +265,7 @@ public class RoleColorTests : ComponentTestBase
         var dialog = Render<MaviDialog>();
         dialog.InvokeAsync(() => dialog.Instance.Display(new MaviDialogBaseParameters { Title = "Dialog", ThemeColorScheme = scheme }));
 
-        // The busy spinner inside the dialog is not part of this conversion.
-        var markup = Regex.Replace(dialog.Markup, "class=\"inline-block relative w-20 h-20[^\"]*\"", "class=\"\"");
-        RoleShadeGuard.ShouldUseRoleTokensOnly(markup);
+        RoleShadeGuard.ShouldUseRoleTokensOnly(dialog.Markup);
     }
 
     [Theory]

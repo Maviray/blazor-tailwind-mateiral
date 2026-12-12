@@ -11,9 +11,21 @@ context menus. They share **identical API** (both inherit
 
 - **`MaviInMemoryTable`** — semantic HTML `<table>`.
 - **`MaviCssGridTable`** — CSS-grid layout (`grid-template-columns`), better for
-  custom cell layouts.
+  custom cell layouts. It carries the table roles (`table`, `rowgroup`, `row`,
+  `columnheader`, `cell`) and scrolls sideways inside a focusable
+  `role="region"` named by `Title` (default "Table").
 
-Both show a loading backdrop+spinner while data is (re)fetched.
+Both show a loading overlay (`MaviBackdrop` with a `MaviProgressCircular`) while
+data is (re)fetched.
+
+**Keyboard and screen readers.** Each column header holds a button with the
+column title; activating it sorts by that column (again to reverse), and the
+header carries `aria-sort` (`none`, `ascending` or `descending`). The sorted
+column shows an up arrow that turns for descending. When `OnRowClick` is set,
+each cell's content is a button, so cells are tab stops. Pagination is a
+`<nav aria-label="Pagination">` with four buttons named "First page",
+"Previous page", "Next page" and "Last page" (fixed English names), disabled
+at the ends. The menus are covered under Context-menu models below.
 
 ## Parameters (both components)
 
@@ -39,16 +51,17 @@ Both show a loading backdrop+spinner while data is (re)fetched.
 |----------|---------|---------|
 | `EnableFilters` | `false` | Show a per-column filter row (debounced ~300ms, contains-match). |
 | `TableRowContextMenuDisplayStyle` | `DropDown` | `DropDown` (meatballs → menu button) or `Icons` (inline action icons). |
-| `DisplaySelectColumn` | `false` | Reserve a selection column. |
+| `DisplaySelectColumn` | `false` | Currently has no effect. |
 | `PaginationHorizontalAlignment` | `Right` | `Left/Center/Right`. |
-| `Striped` | `false` | Zebra rows. |
-| `Condensed` | `false` | Tighter rows. |
+| `Striped` | `false` | Zebra rows (`MaviCssGridTable` only). |
+| `Condensed` | `false` | Tighter rows (`MaviCssGridTable` only). |
 | `MaxCellCharsToDisplay` | 0 | Truncate cell text with "…" (0 = no limit). |
-| `SortOrder` | `Ascending` | Initial sort direction. |
-| `BackdropOpacity` / `ZIndex` | `Lighten` / `Forty` | Loading overlay. |
+| `SortOrder` | `Ascending` | Currently has no effect (the collection's `SortOrder` holds the direction). |
+| `BackdropOpacity` / `ZIndex` | `Lighten` / `Forty` | Currently have no effect: the loading overlay is always `Lighten` at z-index 50. |
 | `ContentMenuTitle` | `"Actions"` | Name (`aria-label`) and title of the menu buttons. |
 | `NoDataAvailableTitle` | `"No data available to display"` | Empty state. |
-| `RowsPerPageText`, `SelectNumberOfRowsToDisplayText`, `GoToPreviousPageText`, `GoToNextPageText`, `FilterPlaceholderText` | (English defaults) | Pagination/filter localization strings. |
+| `RowsPerPageText`, `SelectNumberOfRowsToDisplayText`, `FilterPlaceholderText` | (English defaults) | Pagination/filter localization strings. |
+| `GoToPreviousPageText`, `GoToNextPageText` | (English defaults) | Currently have no effect: the pagination buttons have fixed names. |
 
 ## The data model: `TableDataCollection`
 
