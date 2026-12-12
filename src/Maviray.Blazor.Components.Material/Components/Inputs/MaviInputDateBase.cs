@@ -35,6 +35,7 @@ public abstract class MaviInputDateBase<TValue,
     private protected ElementReference InputRef;
 
     private readonly OutsideClickListener _outsideClick = new();
+    private readonly GregorianDateFormat _gregorianFormat = new();
     private DatePickerScript? _script;
     private bool _returnFocusAfterRender;
     private bool _disposed;
@@ -42,6 +43,12 @@ public abstract class MaviInputDateBase<TValue,
     #region Protected Properties
 
     protected CultureInfo CurrentCulture => FormatCulture ?? CultureInfo.CurrentCulture;
+
+    /// <summary>
+    ///     The format the field writes and reads its text with: <see cref="CurrentCulture" /> in the Gregorian calendar,
+    ///     like the date picker, also for a culture whose default calendar is another one (ar-SA, th-TH, fa-IR).
+    /// </summary>
+    protected DateTimeFormatInfo TextFormat => _gregorianFormat.For(CurrentCulture);
 
     /// <summary>
     ///     The calendar opens only on a field the user can edit, so a disabled or read-only field offers no way to

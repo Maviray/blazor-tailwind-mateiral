@@ -271,7 +271,7 @@ other `TValue` throws `InvalidOperationException` on first render.
 | `DateInputType` | `DateInputType` | `Date` | `Date, DateTime, Time, Month, Week`. Inferred from `[DataType]` while left at `Date`. |
 | `Min` / `Max` | `DateTime?` | — | Selectable range (inferred from `[Range]` while unset). |
 | `DisplayFormat` | `string?` | culture default | e.g. `"dd/MM/yyyy"`, `"yyyy-MM-dd"`. |
-| `FormatCulture` | `CultureInfo?` | `CultureInfo.CurrentCulture` | The one culture for parsing, display and the calendar. |
+| `FormatCulture` | `CultureInfo?` | `CultureInfo.CurrentCulture` | The one culture for parsing, display and the calendar. Dates are Gregorian in the culture's language, also when its default calendar is another one (ar-SA, th-TH, fa-IR). |
 | `UseCalendarPicker` | `bool` | `true` | Use the custom calendar; `false` = plain text input with parsing. |
 | `ShowClearButton` | `bool` | `true` | A `DateTime?` field with a value shows a clear button (never for `DateTime`). |
 

@@ -55,6 +55,37 @@ public class InputCultureTests : ComponentTestBase
         cut.Find("input").GetAttribute("value").Should().Be("09.03.2026");
     }
 
+    // ar-SA formats with the Um Al-Qura calendar by default, which ends in November 2077. The field's text uses the
+    // Gregorian calendar in the culture's language, like its date picker.
+    [Fact]
+    public void Date_InACultureWithAnotherDefaultCalendar_IsGregorianLikeThePicker()
+    {
+        using var _ = new CultureScope("ar-SA", "ar-SA");
+        var value = new DateTime(2026, 12, 8);
+
+        var cut = Render<MaviInputDate<DateTime>>(p => p.Bind(x => x.Value, value, v => value = v));
+
+        cut.Find("input").GetAttribute("value").Should().Contain("2026").And.NotContain("1448");
+
+        cut.Find("button[aria-label='Choose date']").Click();
+        cut.Find("select[aria-label='Year']").GetAttribute("value").Should().Be("2026");
+    }
+
+    [Fact]
+    public void Date_PastTheEndOfTheCulturesDefaultCalendar_RendersAndParses()
+    {
+        using var _ = new CultureScope("ar-SA", "ar-SA");
+        var value = new DateTime(2080, 1, 15);
+
+        var cut = Render<MaviInputDate<DateTime>>(p => p.Bind(x => x.Value, value, v => value = v));
+
+        cut.Find("input").GetAttribute("value").Should().Contain("2080");
+
+        cut.Find("input").Change("20/2/2081");
+
+        value.Should().Be(new DateTime(2081, 2, 20));
+    }
+
     [Fact]
     public void Integer_NegativeValue_IsBrowserParsable()
     {

@@ -190,8 +190,7 @@
     private bool _keysAttached;
     private TimeProvider? _timeProvider;
     private ILogger? _logger;
-    private CultureInfo? _dateFormatCulture;
-    private DateTimeFormatInfo? _dateFormat;
+    private readonly GregorianDateFormat _gregorianFormat = new();
 
     [Parameter]
     public DateTime? Value { get; set; }
@@ -223,22 +222,8 @@
     private DayOfWeek FirstDayOfWeek => CurrentCulture.DateTimeFormat.FirstDayOfWeek;
 
     // The grid is Gregorian, so the names of its days and months, and its heading, are Gregorian too, in the
-    // culture's language. Worked out once per culture.
-    private DateTimeFormatInfo DateFormat
-    {
-        get
-        {
-            var culture = CurrentCulture;
-
-            if (_dateFormat is null || !ReferenceEquals(culture, _dateFormatCulture))
-            {
-                _dateFormatCulture = culture;
-                _dateFormat = GregorianFormat(culture);
-            }
-
-            return _dateFormat;
-        }
-    }
+    // culture's language.
+    private DateTimeFormatInfo DateFormat => _gregorianFormat.For(CurrentCulture);
 
     // The app's TimeProvider when it registers one, so "today" can be fixed in tests.
     private TimeProvider Time => _timeProvider ??= Services.GetService<TimeProvider>() ?? TimeProvider.System;
@@ -362,28 +347,6 @@
             day = last;
 
         return day < first ? first : day;
-    }
-
-    // A culture whose default calendar isn't Gregorian (ar-SA, th-TH, fa-IR) would name the grid's dates in that
-    // calendar, and its range can end before the grid's (Um Al-Qura ends in 2077). Its own Gregorian calendar keeps
-    // the names localized; a culture without one falls back to the invariant format.
-    private static DateTimeFormatInfo GregorianFormat(CultureInfo culture)
-    {
-        if (culture.DateTimeFormat.Calendar is GregorianCalendar)
-            return culture.DateTimeFormat;
-
-        var gregorian = culture.OptionalCalendars
-            .OfType<GregorianCalendar>()
-            .OrderBy(calendar => calendar.CalendarType == GregorianCalendarTypes.Localized ? 0 : 1)
-            .FirstOrDefault();
-
-        if (gregorian is null)
-            return CultureInfo.InvariantCulture.DateTimeFormat;
-
-        var format = (DateTimeFormatInfo)culture.DateTimeFormat.Clone();
-        format.Calendar = gregorian;
-
-        return format;
     }
 
     private static DateTime Later(DateTime a, DateTime b) => a > b ? a : b;

@@ -166,14 +166,14 @@
 
         foreach (var format in GetParseFormats())
         {
-            if (DateTime.TryParseExact(text, format, CurrentCulture, DateTimeStyles.None, out var parsed))
+            if (DateTime.TryParseExact(text, format, TextFormat, DateTimeStyles.None, out var parsed))
             {
                 result = FromDate(parsed)!;
                 return true;
             }
         }
 
-        if (DateTime.TryParse(text, CurrentCulture, DateTimeStyles.None, out var fallback))
+        if (DateTime.TryParse(text, TextFormat, DateTimeStyles.None, out var fallback))
         {
             result = FromDate(fallback)!;
             return true;
@@ -320,7 +320,7 @@
             return string.Empty;
         }
 
-        return date.ToString(GetDisplayFormat(), CurrentCulture);
+        return date.ToString(GetDisplayFormat(), TextFormat);
     }
 
     // The hint matches what GetDisplayFormat shows: a custom format, else the culture's pattern for the field's kind.
@@ -331,7 +331,7 @@
             return DisplayFormat;
         }
 
-        var formats = CurrentCulture.DateTimeFormat;
+        var formats = TextFormat;
 
         return EffectiveDateInputType switch
         {
