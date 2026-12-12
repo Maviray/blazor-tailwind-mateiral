@@ -1,4 +1,4 @@
-using Maviray.Blazor.Components.Core.Enums;
+﻿using Maviray.Blazor.Components.Core.Enums;
 
 namespace Maviray.Blazor.Components.Material.Tests.Components.Inputs;
 
@@ -23,7 +23,7 @@ public class FieldStylingTests : ComponentTestBase
         var field = kind switch
         {
             "string" => RenderString().Find("input"),
-            "nullable-string" => Render<MaviInputStringNullable>(p => p.Bind(x => x.Value, (string?)null, _ => { })).Find("input"),
+            "nullable-string" => Render<MaviInputString>(p => p.Bind(x => x.Value, (string?)null, _ => { }).Add(x => x.ConvertEmptyToNull, true)).Find("input"),
             _ => Render<MaviTextArea>(p => p.Bind(x => x.Value, string.Empty, _ => { })).Find("textarea")
         };
 
@@ -32,10 +32,14 @@ public class FieldStylingTests : ComponentTestBase
         focusing.Should().Throw<MissingEventHandlerException>();
     }
 
-    [Fact]
-    public void Label_FloatsThroughCss()
+    [Theory]
+    [InlineData("string")]
+    [InlineData("number")]
+    public void Label_FloatsThroughCss(string kind)
     {
-        var cut = RenderString(p => p.Add(x => x.Label, "Name"));
+        IRenderedComponent<IComponent> cut = kind == "string"
+            ? RenderString(p => p.Add(x => x.Label, "Name"))
+            : Render<MaviInputNumber<int>>(p => p.Bind(x => x.Value, 0, _ => { }).Add(x => x.Label, "Count"));
 
         var input = cut.Find("input");
         input.ClassList.Should().Contain("peer");
@@ -48,9 +52,11 @@ public class FieldStylingTests : ComponentTestBase
     {
         var cut = RenderString(p => p.Add(x => x.Label, "Name").Add(x => x.Disabled, true));
 
+        // A disabled label floats at the same place as a focused one: it no longer draws its own outlined box.
         var label = cut.Find("label");
-        label.ClassList.Should().Contain("top-[5px]");
+        label.ClassList.Should().Contain("top-[4px]");
         label.ClassList.Should().NotContain("peer-focus:top-[4px]");
+        label.ClassList.Should().NotContain("border");
     }
 
     [Fact]
@@ -62,9 +68,11 @@ public class FieldStylingTests : ComponentTestBase
             .Add(x => x.Readonly, true)
             .Add(x => x.StartIcon, "lni lni-user"));
 
+        // The outline carries no gray fill any more, so there is no fill to drop on focus.
         cut.Find("label").ClassList.Should().Contain("peer-focus:text-(--mavi-field-text-focus)");
         cut.Find("fieldset").ClassList.Should().Contain(
-            ["peer-focus:border-2", "peer-focus:border-(--mavi-field-border-focus)", "peer-focus:bg-transparent"]);
+            ["peer-focus:border-2", "peer-focus:border-(--mavi-field-border-focus)"]);
+        cut.Find("fieldset").GetAttribute("class").Should().NotContain("bg-");
         cut.Find("i.lni-user").ParentElement!.ClassList.Should().Contain("peer-focus:text-(--mavi-field-text-focus)");
     }
 
@@ -81,7 +89,7 @@ public class FieldStylingTests : ComponentTestBase
         await cut.InvokeAsync(() => cut.Instance.SetError("Required"));
 
         var label = cut.Find("label");
-        label.ClassList.Should().Contain("text-(--theme-alert-eight)");
+        label.ClassList.Should().Contain("text-(--theme-alert-text)");
         label.ClassList.Should().NotContain("peer-focus:text-(--mavi-field-text-focus)");
     }
 
@@ -112,8 +120,8 @@ public class FieldStylingTests : ComponentTestBase
     }
 
     [Theory]
-    [InlineData(ThemeColorScheme.Success, "--mavi-field-text-focus: var(--theme-success-nine)")]
-    [InlineData(ThemeColorScheme.Light, "--mavi-field-border: var(--theme-light-three)")]
+    [InlineData(ThemeColorScheme.Success, "--mavi-field-text-focus:var(--theme-success-text)")]
+    [InlineData(ThemeColorScheme.Light, "--mavi-field-border-focus:var(--theme-light-text)")]
     public void ThemeColors_AreCssVariables(ThemeColorScheme scheme, string expectedDeclaration)
     {
         var cut = RenderString(p => p.Add(x => x.ThemeColorScheme, scheme));

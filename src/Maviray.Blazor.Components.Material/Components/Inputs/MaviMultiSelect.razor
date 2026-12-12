@@ -3,160 +3,134 @@
 @using System.Diagnostics.CodeAnalysis
 @using System.Reflection
 @using Maviray.Blazor.Components.Core.Models
+@using Maviray.Blazor.Components.Material.Constants
 @inherits MaviMaterialInputBase<List<TValue>>
 @inject IJSRuntime JsRuntime
 
 <div class="@CssManager.Combine(Width, "relative")" @ref="_containerRef">
-    <!-- Floating Label Multi-Select Container -->
-    <div class="@GetContainerClass()" style="@FieldThemeStyle">
-        <!-- Multi-Select Display Area -->
-        <div class="@BuildMultiSelectClass()"
-             @onclick="ToggleDropdown"
-             @onfocus="OnFocus"
-             @onblur="OnBlur"
-             id="@Id"
-             tabindex="@(Disabled ? "-1" : "0")"
-             role="combobox"
-             aria-describedby="@GetAriaDescribedByString()"
-             aria-invalid="@GetAreaInvalidValue()"
-             aria-label="@Label"
-             aria-required="@Required.ToString().ToLowerInvariant()"
-             aria-expanded="@_isOpen.ToString().ToLowerInvariant()"
-             aria-haspopup="listbox"
-             aria-multiselectable="true"
-             @attributes="AdditionalAttributes">
+    <MaviFieldShell Field="this">
+        <ChildContent>
+            <!-- Multi-Select Display Area -->
+            <div class="@BuildMultiSelectClass()"
+                 @onclick="ToggleDropdown"
+                 @onfocus="OnFocus"
+                 @onblur="OnBlur"
+                 id="@Id"
+                 tabindex="@(Disabled ? "-1" : "0")"
+                 role="combobox"
+                 aria-describedby="@FieldDescribedBy"
+                 aria-invalid="@GetAreaInvalidValue()"
+                 aria-label="@EffectiveLabel"
+                 aria-required="@EffectiveRequired.ToString().ToLowerInvariant()"
+                 aria-expanded="@_isOpen.ToString().ToLowerInvariant()"
+                 aria-haspopup="listbox"
+                 aria-multiselectable="true"
+                 @attributes="AdditionalAttributes">
 
-            @if (HasValue && CurrentValue != null && CurrentValue.Any())
+                @if (HasValue && CurrentValue != null && CurrentValue.Any())
+                {
+                    <!-- Selected Items as Chips -->
+                    <div class="@GetChipsContainerClass()">
+                        @foreach (var selectedValue in CurrentValue)
+                        {
+                            var displayText = GetDisplayTextForValue(selectedValue);
+                            <div class="@GetChipClass()">
+                                <span class="@GetChipTextClass()">@displayText</span>
+                                @if (!Disabled && !Readonly)
+                                {
+                                    <button type="button"
+                                            class="@GetChipRemoveButtonClass()"
+                                            @onclick="async e => await RemoveSelection(selectedValue, e)"
+                                            @onclick:stopPropagation="true"
+                                            aria-label="Remove @displayText">
+                                        <MaviIcon Name="IconName.XMark" Size="IconSize.ExtraSmall"/>
+                                    </button>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </ChildContent>
+        <EndContent>
+            <!-- Dropdown Arrow Icon: the pointer goes through it to the trigger, which opens the list -->
+            <div class="@GetEndAdornmentClass()" aria-hidden="true">
+                @if (!string.IsNullOrEmpty(DropdownIcon))
+                {
+                    <i class="@CssManager.Combine(DropdownIcon, "text-xl", "transition-transform duration-200", _isOpen ? "rotate-180" : "")"></i>
+                }
+                else
+                {
+                    <MaviIcon Name="IconName.ChevronDown" Size="IconSize.Small" Class="@(_isOpen ? "transition-transform duration-200 rotate-180" : "transition-transform duration-200")"/>
+                }
+            </div>
+        </EndContent>
+        <PopupContent>
+            <!-- Dropdown Options Overlay -->
+            @if (_isOpen && !Disabled && !Readonly)
             {
-                <!-- Selected Items as Chips -->
-                <div class="@GetChipsContainerClass()">
-                    @foreach (var selectedValue in CurrentValue)
+                <div class="@GetDropdownOverlayClass()"
+                     role="listbox"
+                     aria-label="@EffectiveLabel"
+                     aria-multiselectable="true"
+                     @onclick:stopPropagation="true">
+
+                    <!-- Select All / Clear All Actions -->
+                    @if (ShowSelectAllOption && EffectiveItems != null && EffectiveItems.Any())
                     {
-                        var displayText = GetDisplayTextForValue(selectedValue);
-                        <div class="@GetChipClass()">
-                            <span class="@GetChipTextClass()">@displayText</span>
-                            @if (!Disabled && !Readonly)
+                        <div class="@GetSelectAllContainerClass()">
+                            <button type="button"
+                                    class="@GetSelectAllButtonClass()"
+                                    @onclick="SelectAll"
+                                    @onclick:stopPropagation="true">
+                                Select All
+                            </button>
+                            @if (HasValue && CurrentValue != null && CurrentValue.Any())
                             {
                                 <button type="button"
-                                        class="@GetChipRemoveButtonClass()"
-                                        @onclick="async e => await RemoveSelection(selectedValue, e)"
-                                        @onclick:stopPropagation="true"
-                                        aria-label="Remove @displayText">
-                                    <i class="lni lni-xmark text-xs"></i>
+                                        class="@GetSelectAllButtonClass()"
+                                        @onclick="ClearAll"
+                                        @onclick:stopPropagation="true">
+                                    Clear All
                                 </button>
                             }
                         </div>
                     }
+
+                    <!-- Options List Container with Scrolling -->
+                    <div class="@GetOptionsContainerClass()">
+                        <!-- Options from Items -->
+                        @if (EffectiveItems != null)
+                        {
+                            @foreach (var item in EffectiveItems)
+                            {
+                                var value = GetItemValue(item);
+                                var text = GetItemText(item);
+                                var isSelected = IsSelected(value);
+
+                                <div class="@GetOptionClass(isSelected)"
+                                     role="option"
+                                     aria-selected="@isSelected.ToString().ToLowerInvariant()"
+                                     @onclick="() => ToggleSelection(value)"
+                                     @onclick:stopPropagation="true">
+
+                                    <!-- Checkbox -->
+                                    <div class="@GetCheckboxClass(isSelected)">
+                                        @if (isSelected)
+                                        {
+                                            <MaviIcon Name="IconName.Check" Size="IconSize.ExtraSmall"/>
+                                        }
+                                    </div>
+
+                                    <span class="block truncate flex-1">@text</span>
+                                </div>
+                            }
+                        }
+                    </div>
                 </div>
             }
-        </div>
-
-        <!-- Floating Label -->
-        @if (!string.IsNullOrEmpty(Label))
-        {
-            <label for="@Id"
-                   class="@BuildLabelClass()"
-                   title="@Title">
-                @Label
-                @if (Required && !Disabled && !Readonly)
-                {
-                    <span class="@BuildRequiredAsteriskClass()">*</span>
-                }
-            </label>
-        }
-
-        <!-- Start Icon -->
-        @if (!string.IsNullOrEmpty(StartIcon))
-        {
-            <div class="@GetStartIconClass()">
-                <i class="@StartIcon text-xl"></i>
-            </div>
-        }
-
-        <!-- Dropdown Arrow Icon -->
-        <div class="@GetDropdownArrowClass()" @onclick="ToggleDropdown">
-            <i class="@CssManager.Combine(DropdownIcon, "text-xl", "transition-transform duration-200", _isOpen ? "rotate-180" : "")"></i>
-        </div>
-
-        <!-- Fieldset for Outlined Border -->
-        <fieldset aria-hidden="true" class="@BuildFieldsetClass()">
-            <legend class="@BuildLegendClass()">
-                <span class="@(string.IsNullOrEmpty(Label) || Disabled || Readonly ? "" : "px-2")">@Label@(Required && !Disabled && !Readonly ? " *" : "")</span>
-            </legend>
-        </fieldset>
-    </div>
-
-    <!-- Dropdown Options Overlay -->
-    @if (_isOpen && !Disabled && !Readonly)
-    {
-        <div class="@GetDropdownOverlayClass()"
-             role="listbox"
-             aria-label="@Label"
-             aria-multiselectable="true"
-             @onclick:stopPropagation="true">
-
-            <!-- Select All / Clear All Actions -->
-            @if (ShowSelectAllOption && Items != null && Items.Any())
-            {
-                <div class="@GetSelectAllContainerClass()">
-                    <button type="button"
-                            class="@GetSelectAllButtonClass()"
-                            @onclick="SelectAll"
-                            @onclick:stopPropagation="true">
-                        Select All
-                    </button>
-                    @if (HasValue && CurrentValue != null && CurrentValue.Any())
-                    {
-                        <button type="button"
-                                class="@GetSelectAllButtonClass()"
-                                @onclick="ClearAll"
-                                @onclick:stopPropagation="true">
-                            Clear All
-                        </button>
-                    }
-                </div>
-            }
-
-            <!-- Options List Container with Scrolling -->
-            <div class="@GetOptionsContainerClass()">
-                <!-- Options from Items -->
-                @if (Items != null)
-                {
-                    @foreach (var item in Items)
-                    {
-                        var value = GetItemValue(item);
-                        var text = GetItemText(item);
-                        var isSelected = IsSelected(value);
-
-                        <div class="@GetOptionClass(isSelected)"
-                             role="option"
-                             aria-selected="@isSelected.ToString().ToLowerInvariant()"
-                             @onclick="() => ToggleSelection(value)"
-                             @onclick:stopPropagation="true">
-
-                            <!-- Checkbox -->
-                            <div class="@GetCheckboxClass(isSelected)">
-                                @if (isSelected)
-                                {
-                                    <i class="lni lni-check text-xs"></i>
-                                }
-                            </div>
-
-                            <span class="block truncate flex-1">@text</span>
-                        </div>
-                    }
-                }
-            </div>
-        </div>
-    }
-
-    <!-- Helper Text -->
-    @if (DisplayHelperText && !string.IsNullOrEmpty(HelperText))
-    {
-        <div class="mt-1.5 px-3.5 text-xs leading-tight text-black/60" id="@($"{Id}-helper")">
-            @HelperText
-        </div>
-    }
+        </PopupContent>
+    </MaviFieldShell>
 </div>
 
 @code {
@@ -165,6 +139,9 @@
     private DotNetObjectReference<MaviMultiSelect<TItem, TValue>>? _dotNetRef;
     private IJSObjectReference? _jsModule;
     private readonly OutsideClickListener _outsideClick = new();
+
+    // An enum TValue's values, listed while Items is unset. The component never writes Items.
+    private List<TItem>? _enumItems;
 
     #region MultiSelect-Specific Parameters
 
@@ -196,10 +173,10 @@
     public bool ShowSelectAllOption { get; set; } = true;
 
     /// <summary>
-    ///     Custom icon for the dropdown arrow. Default is a down chevron icon.
+    ///     Icon font classes for the dropdown arrow. When it is empty, the bundled chevron is drawn.
     /// </summary>
     [Parameter]
-    public string DropdownIcon { get; set; } = "lni lni-chevron-down";
+    public string? DropdownIcon { get; set; }
 
     /// <summary>
     ///     Maximum height for the dropdown options list. Default is "max-h-60".
@@ -235,10 +212,12 @@
 
     private string _optionClass = string.Empty;
     private string _selectedOptionClass = string.Empty;
+    private ThemeRoleClassSet _roleClasses = ThemeRoleClasses.For(ThemeColorScheme.Primary);
 
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
+        _roleClasses = ThemeRoleClasses.For(ThemeColorScheme);
         BuildOptionClasses();
     }
 
@@ -268,21 +247,20 @@
         // Not used for multi-select
         Task.CompletedTask;
 
+    private IEnumerable<TItem>? EffectiveItems => Items ?? _enumItems;
+
+    // An enum or nullable enum TValue lists its values while Items is unset.
     protected override void InferTypeSpecificAttributes(PropertyInfo propertyInfo)
     {
-        // Auto-populate enum values if TValue is an enum or nullable enum
-        if (Items != null) return;
-
         var underlyingType = Nullable.GetUnderlyingType(typeof(TValue));
         var enumType = underlyingType ?? typeof(TValue);
 
         if (!enumType.IsEnum) return;
 
-        var enumValues = Enum.GetValues(enumType)
+        _enumItems = Enum.GetValues(enumType)
             .Cast<object>()
             .Select(e => (TItem)(object)(TValue)e)
             .ToList();
-        Items = enumValues;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -381,10 +359,10 @@
 
     private async Task SelectAll()
     {
-        if (Disabled || Readonly || Items == null)
+        if (Disabled || Readonly || EffectiveItems == null)
             return;
 
-        CurrentValue = Items.Select(GetItemValue).ToList();
+        CurrentValue = EffectiveItems.Select(GetItemValue).ToList();
         await NotifySelectionChanged();
     }
 
@@ -421,10 +399,10 @@
 
     private string GetDisplayTextForValue(TValue value)
     {
-        if (Items == null)
+        if (EffectiveItems == null)
             return value?.ToString() ?? string.Empty;
 
-        foreach (var item in Items)
+        foreach (var item in EffectiveItems)
         {
             var itemValue = GetItemValue(item);
             if (EqualityComparer<TValue>.Default.Equals(itemValue, value))
@@ -442,67 +420,25 @@
 
     private string BuildMultiSelectClass()
     {
-        var classes = new List<string>
-        {
-            CssManager.Combine(
-                "peer block w-full bg-transparent border-0 outline-none rounded",
-                "transition-all duration-200",
-                "flex items-center gap-1.5", // Changed from flex-wrap to keep single line
-                "overflow-hidden" // Hide overflow chips
-            )
-        };
+        // The list opens on click, so an editable trigger shows the pointer cursor.
+        var cursor = Disabled || Readonly ? string.Empty : "cursor-pointer";
 
-        // Cursor
-        if (Disabled)
-        {
-            classes.Add("cursor-not-allowed");
-        }
-        else if (Readonly)
-        {
-            classes.Add("cursor-default");
-        }
-        else
-        {
-            classes.Add("cursor-pointer");
-        }
-
-        // Focus
-        classes.Add("focus:outline-none focus:ring-0");
-
-        // Padding and font size for each size
+        // A single line of chips; chips that don't fit are hidden. The trigger fills the field's fixed-height
+        // box, so a click anywhere on it, the arrow and label included, lands on the trigger.
         var (padding, fontSize) = ElementSize switch
         {
-            ElementSize.Small => GetMultiSelectSizePadding(
-                "px-3 py-2", // Simplified padding for single line
-                "pl-[36px] pr-8 py-2",
-                "text-sm"
-            ),
-            ElementSize.Large => GetMultiSelectSizePadding(
-                "px-4 py-3",
-                "pl-[38px] pr-10 py-3",
-                "text-lg"
-            ),
-            _ => GetMultiSelectSizePadding(
-                "px-3.5 py-2.5",
-                "pl-[36px] pr-9 py-2.5",
-                "text-base"
-            )
+            ElementSize.Small => (HasStartIcon ? "pl-[36px] pr-8 py-2" : "px-3 py-2", "text-sm"),
+            ElementSize.Large => (HasStartIcon ? "pl-[38px] pr-10 py-3" : "px-4 py-3", "text-lg"),
+            _ => (HasStartIcon ? "pl-[36px] pr-9 py-2.5" : "px-3.5 py-2.5", "text-base")
         };
 
-        classes.Add(padding);
-        classes.Add(fontSize);
-
-        return CssManager.Combine(classes.ToArray());
-    }
-
-    private (string padding, string fontSize) GetMultiSelectSizePadding(
-        string defaultPadding,
-        string iconPadding,
-        string fontSize)
-    {
-        var hasStartIcon = !string.IsNullOrEmpty(StartIcon);
-        var padding = hasStartIcon ? iconPadding : defaultPadding;
-        return (padding, fontSize);
+        return CssManager.Combine(
+            "peer flex w-full h-full items-center gap-1.5 overflow-hidden bg-transparent border-0 outline-none rounded transition-all duration-200",
+            cursor,
+            GetControlTextClass(),
+            "focus:outline-none focus:ring-0",
+            padding,
+            fontSize);
     }
 
     private string GetChipsContainerClass() =>
@@ -511,10 +447,12 @@
             "overflow-hidden" // Prevent wrapping and hide overflow
         );
 
+    // Chips use the role's tonal pair; a disabled field's chips are neutral and lighter.
     private string GetChipClass()
     {
-        var bgColor = Disabled ? "bg-gray-50" : "bg-gray-100";
-        var textColor = Disabled ? "text-black/[0.38]" : ThemeTextDarkColor;
+        var colors = Disabled
+            ? "bg-(--theme-default-one) text-(--theme-default-six)"
+            : $"{_roleClasses.Tonal} {_roleClasses.OnTonal}";
 
         var size = ElementSize switch
         {
@@ -526,8 +464,7 @@
         return CssManager.Combine(
             "inline-flex items-center gap-1.5 rounded-full",
             "flex-shrink-0", // Prevent chips from shrinking
-            bgColor,
-            textColor,
+            colors,
             size,
             "max-w-[200px]" // Optional: set max width for individual chips
         );
@@ -538,46 +475,11 @@
     private string GetChipRemoveButtonClass() =>
         CssManager.Combine(
             "flex-shrink-0 rounded-full",
-            "hover:bg-black/[0.08] active:bg-black/[0.12]",
+            "hover:bg-(--theme-default-three) active:bg-(--theme-default-four)",
             "transition-colors duration-150",
             "w-4 h-4 flex items-center justify-center",
             "focus-visible:ring-0"
         );
-
-    private string GetDropdownArrowClass()
-    {
-        var classes = new List<string>
-        {
-            CssManager.Combine(
-                $"absolute {GetIconTopOffset()} -translate-y-1/2 right-2",
-                "transition-colors duration-200 z-10 cursor-pointer"
-            )
-        };
-
-        // Icon color based on state
-        if (HasError)
-        {
-            classes.Add(TextAlertColor);
-        }
-        else if (IsFocused || _isOpen)
-        {
-            classes.Add(ThemeTextDarkColor);
-        }
-        else if (Disabled)
-        {
-            classes.Add("text-black/[0.23]");
-        }
-        else if (Readonly)
-        {
-            classes.Add("text-black/[0.38]");
-        }
-        else
-        {
-            classes.Add(ThemeTextLightColor);
-        }
-
-        return CssManager.Combine(classes.ToArray());
-    }
 
     private string GetDropdownOverlayClass()
     {

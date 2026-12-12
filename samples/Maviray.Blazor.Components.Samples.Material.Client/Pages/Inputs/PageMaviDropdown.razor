@@ -35,7 +35,6 @@
                               ElementSize="ElementSize.Small"
                               StartIcon="lni lni-gears-3"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Country)"/>
             </div>
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">
@@ -59,7 +58,6 @@
                               ElementSize="ElementSize.Regular"
                               StartIcon="lni lni-gears-3"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.State)"/>
             </div>
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">
@@ -83,7 +81,6 @@
                               ElementSize="ElementSize.Large"
                               StartIcon="lni lni-gears-3"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.City)"/>
             </div>
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">
@@ -118,7 +115,6 @@
                               Disabled="true"
                               StartIcon="lni lni-gears-3"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Department)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     User cannot interact with disabled dropdowns
                 </span>
@@ -141,7 +137,6 @@
                               Readonly="true"
                               StartIcon="lni lni-gears-3"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.JobRole)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Value is visible but not changeable
                 </span>
@@ -163,7 +158,6 @@
                               ElementSize="ElementSize.Small"
                               StartIcon="lni lni-gears-3"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Language)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Fully interactive dropdown
                 </span>
@@ -195,7 +189,6 @@
                               ElementSize="ElementSize.Small"
                               StartIcon="lni lni-gears-3"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.SkillLevel)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Nullable enum binding
                 </span>
@@ -219,7 +212,6 @@
                               StartIcon="lni lni-gears-3"
                               ShowPlaceholderOption="false"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Priority)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Non-nullable enum (no placeholder)
                 </span>
@@ -242,7 +234,6 @@
                               ElementSize="ElementSize.Small"
                               StartIcon="lni lni-gears-3"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Status)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Status enum with placeholder
                 </span>
@@ -264,7 +255,6 @@
                               ElementSize="ElementSize.Small"
                               StartIcon="lni lni-gears-3"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Category)"/>
             </div>
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">
@@ -283,7 +273,6 @@
                               ElementSize="ElementSize.Small"
                               StartIcon="lni lni-gears-3"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.ProductSize)"/>
             </div>
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">
@@ -314,7 +303,6 @@
                               ElementSize="ElementSize.Regular"
                               StartIcon="lni lni-gears-3"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Country)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Selected Code: @(_formSampleModel.Country ?? "None")
                 </span>
@@ -341,7 +329,6 @@
                               ElementSize="ElementSize.Regular"
                               StartIcon="lni lni-gears-3"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Department)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Displays combined text with description
                 </span>
@@ -367,7 +354,6 @@
                               ElementSize="ElementSize.Regular"
                               StartIcon="lni lni-gears-3"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.ExperienceLevel)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Selected Years: @(_formSampleModel.ExperienceLevel?.ToString() ?? "None")
                 </span>
@@ -402,7 +388,6 @@
                               PlaceholderText="Choose your currency..."
                               StartIcon="lni lni-gears-3"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Currency)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Custom placeholder text
                 </span>
@@ -425,7 +410,6 @@
                               HelperText="Select your local timezone for scheduling"
                               StartIcon="lni lni-gears-3"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Timezone)"/>
             </div>
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">
@@ -445,7 +429,6 @@
                               OnSelectionChanged="HandleThemeChange"
                               StartIcon="lni lni-gears-3"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.ColorTheme)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Last selection: @_lastThemeChange
                 </span>
@@ -468,7 +451,6 @@
                               InferFromModelAttributes="true"
                               StartIcon="lni lni-gears-3"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Country)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Label, Required auto-inferred from model
                 </span>
@@ -825,6 +807,14 @@
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">bool</td>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">true</td>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">Auto-infer properties from model attributes</td>
+            </tr>
+            <tr>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">
+                    <code>ShowErrorText</code>
+                </td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">bool</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">true</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">Shows the validation messages below the field, in place of the helper text</td>
             </tr>
             </tbody>
         </table>

@@ -79,40 +79,33 @@ public abstract class MaviInputDateBase<TValue,
 
     #region Attribute Inference
 
-    protected override void InferTypeSpecificAttributes(PropertyInfo propertyInfo)
+    // Inferred from the model property's attributes. Parameters always win, and the component never writes them.
+    protected DateTime? InferredMin;
+    protected DateTime? InferredMax;
+    protected DateInputType? InferredDateInputType;
+
+    protected DateTime? EffectiveMin => Min ?? InferredMin;
+
+    protected DateTime? EffectiveMax => Max ?? InferredMax;
+
+    // The parameter's default is Date, so only that value yields to an inferred type.
+    protected DateInputType EffectiveDateInputType =>
+        DateInputType == DateInputType.Date ? InferredDateInputType ?? DateInputType.Date : DateInputType;
+
+    protected void InferDateAttributes(PropertyInfo propertyInfo)
     {
-        // Infer Min date if available
-        if (!Min.HasValue)
-        {
-            var minDateAttr = propertyInfo.GetCustomAttribute<RangeAttribute>();
-            if (minDateAttr?.Minimum is DateTime minDateTime)
-            {
-                Min = minDateTime;
-            }
-        }
+        var range = propertyInfo.GetCustomAttribute<RangeAttribute>();
 
-        // Infer Max date if available
-        if (!Max.HasValue)
-        {
-            var maxDateAttr = propertyInfo.GetCustomAttribute<RangeAttribute>();
-            if (maxDateAttr?.Maximum is DateTime maxDateTime)
-            {
-                Max = maxDateTime;
-            }
-        }
+        InferredMin = range?.Minimum as DateTime?;
+        InferredMax = range?.Maximum as DateTime?;
 
-        // Infer DateInputType from DataType attribute
-        var dataTypeAttr = propertyInfo.GetCustomAttribute<DataTypeAttribute>();
-        if (dataTypeAttr != null)
+        InferredDateInputType = propertyInfo.GetCustomAttribute<DataTypeAttribute>()?.DataType switch
         {
-            DateInputType = dataTypeAttr.DataType switch
-            {
-                DataType.Date => DateInputType.Date,
-                DataType.DateTime => DateInputType.DateTime,
-                DataType.Time => DateInputType.Time,
-                _ => DateInputType.Date
-            };
-        }
+            null => null,
+            DataType.DateTime => DateInputType.DateTime,
+            DataType.Time => DateInputType.Time,
+            _ => DateInputType.Date
+        };
     }
 
     #endregion
@@ -203,31 +196,6 @@ public abstract class MaviInputDateBase<TValue,
 
     #region Input Handling
 
-    protected override Task HandleInput(ChangeEventArgs e)
-    {
-        if (EnableLifeCycleLogging)
-        {
-            Logger?.LogDebugLifeCycle(Id, GetType());
-        }
-
-        // Don't update value for disabled/readonly fields
-        if (Disabled || Readonly)
-        {
-            return Task.CompletedTask;
-        }
-
-        var inputValue = e.Value?.ToString();
-        _rawInputValue = inputValue;
-
-        // Try to parse and update the current value
-        if (TryParseValueFromString(inputValue, out var parsedValue, out _))
-        {
-            SetValueWhileTyping(parsedValue);
-        }
-
-        return Task.CompletedTask;
-    }
-
     protected void HandleInputClick()
     {
         if (EnableLifeCycleLogging)
@@ -249,18 +217,6 @@ public abstract class MaviInputDateBase<TValue,
         }
     }
 
-    protected override void OnBlur()
-    {
-        if (EnableLifeCycleLogging)
-        {
-            Logger?.LogDebugLifeCycle(Id, GetType());
-        }
-
-        base.OnBlur();
-        // Clear raw input value on blur - will show formatted value
-        _rawInputValue = null;
-    }
-
     #endregion
 
     #region Date Formatting and Parsing
@@ -275,7 +231,7 @@ public abstract class MaviInputDateBase<TValue,
             return DisplayFormat;
         }
 
-        return DateInputType switch
+        return EffectiveDateInputType switch
         {
             DateInputType.Date => "d", // Short date pattern from culture
             DateInputType.DateTime => "g", // Short date/time pattern
@@ -310,10 +266,11 @@ public abstract class MaviInputDateBase<TValue,
     /// </summary>
     protected string[] GetCommonFormatsForType()
     {
-        return DateInputType switch
+        return EffectiveDateInputType switch
         {
             DateInputType.Date =>
             [
+                "d", // Culture short date, first so an ambiguous 11/12/2026 reads the way the field shows it
                 "yyyy-MM-dd", // ISO 8601
                 "dd/MM/yyyy", // Common format
                 "MM/dd/yyyy", // US format
@@ -325,11 +282,12 @@ public abstract class MaviInputDateBase<TValue,
                 "dd-MM-yyyy", // Dashed format
                 "MM-dd-yyyy", // Dashed US
                 "yyyyMMdd", // Compact format
-                "d", // Culture short date
                 "D" // Culture long date
             ],
             DateInputType.DateTime =>
             [
+                "g", // Culture general date/time, first so an ambiguous date reads the way the field shows it
+                "G", // Culture general date/time with seconds
                 "yyyy-MM-ddTHH:mm", // ISO 8601
                 "yyyy-MM-ddTHH:mm:ss", // ISO 8601 with seconds
                 "yyyy-MM-dd HH:mm", // Space separated
@@ -338,18 +296,16 @@ public abstract class MaviInputDateBase<TValue,
                 "MM/dd/yyyy HH:mm",
                 "dd.MM.yyyy HH:mm:ss",
                 "dd/MM/yyyy HH:mm:ss",
-                "MM/dd/yyyy HH:mm:ss",
-                "g", // Culture general date/time
-                "G" // Culture general date/time with seconds
+                "MM/dd/yyyy HH:mm:ss"
             ],
             DateInputType.Time =>
             [
+                "t", // Culture short time
                 "HH:mm", // 24-hour
                 "HH:mm:ss", // 24-hour with seconds
                 "h:mm tt", // 12-hour with AM/PM
                 "h:mm:ss tt", // 12-hour with seconds
                 "hh:mm tt",
-                "t", // Culture short time
                 "T" // Culture long time
             ],
             DateInputType.Month =>

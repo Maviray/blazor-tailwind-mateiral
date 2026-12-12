@@ -118,54 +118,9 @@
         // ---- Theme (from context, fallback Default) ----
         var theme = Context?.ThemeColorScheme ?? ThemeColorScheme.Default;
 
-        // Selected (indicator + text) uses the "eight" shade as base accent.
-        var accentText = theme switch
-        {
-            ThemeColorScheme.Primary => "text-[color:var(--theme-primary-eight)]",
-            ThemeColorScheme.Secondary => "text-[color:var(--theme-secondary-eight)]",
-            ThemeColorScheme.Success => "text-[color:var(--theme-success-eight)]",
-            ThemeColorScheme.Alert => "text-[color:var(--theme-alert-eight)]",
-            ThemeColorScheme.Warning => "text-[color:var(--theme-warning-nine)]",
-            ThemeColorScheme.Info => "text-[color:var(--theme-info-eight)]",
-            ThemeColorScheme.Dark => "text-[color:var(--theme-dark-eight)]",
-            ThemeColorScheme.Light => "text-[color:var(--theme-light-ten)]",
-            _ => "text-[color:var(--theme-default-ten)]"
-        };
+        var set = ThemeRoleClasses.For(theme);
 
-        var accentBgHover = theme switch
-        {
-            ThemeColorScheme.Primary => "hover:bg-[color:var(--theme-primary-one)]",
-            ThemeColorScheme.Secondary => "hover:bg-[color:var(--theme-secondary-one)]",
-            ThemeColorScheme.Success => "hover:bg-[color:var(--theme-success-one)]",
-            ThemeColorScheme.Alert => "hover:bg-[color:var(--theme-alert-one)]",
-            ThemeColorScheme.Warning => "hover:bg-[color:var(--theme-warning-one)]",
-            ThemeColorScheme.Info => "hover:bg-[color:var(--theme-info-one)]",
-            ThemeColorScheme.Dark => "hover:bg-[color:var(--theme-dark-one)]",
-            ThemeColorScheme.Light => "hover:bg-[color:var(--theme-light-two)]",
-            _ => "hover:bg-[color:var(--theme-default-two)]"
-        };
-
-        var accentRing = theme switch
-        {
-            ThemeColorScheme.Primary => "focus-visible:ring-[color:var(--theme-primary-four)]",
-            ThemeColorScheme.Secondary => "focus-visible:ring-[color:var(--theme-secondary-four)]",
-            ThemeColorScheme.Success => "focus-visible:ring-[color:var(--theme-success-four)]",
-            ThemeColorScheme.Alert => "focus-visible:ring-[color:var(--theme-alert-four)]",
-            ThemeColorScheme.Warning => "focus-visible:ring-[color:var(--theme-warning-four)]",
-            ThemeColorScheme.Info => "focus-visible:ring-[color:var(--theme-info-four)]",
-            ThemeColorScheme.Dark => "focus-visible:ring-[color:var(--theme-dark-six)]",
-            ThemeColorScheme.Light => "focus-visible:ring-[color:var(--theme-light-six)]",
-            _ => "focus-visible:ring-[color:var(--theme-default-six)]"
-        };
-
-        var ringOffset = theme switch
-        {
-            ThemeColorScheme.Dark => "focus-visible:ring-offset-[color:var(--theme-dark-one)]",
-            ThemeColorScheme.Light => "focus-visible:ring-offset-[color:var(--theme-light-one)]",
-            _ => "focus-visible:ring-offset-[color:var(--theme-default-one)]"
-        };
-
-        // Non-selected text
+        // Non-selected text stays neutral.
         var idleText = theme switch
         {
             ThemeColorScheme.Dark => "text-[color:var(--theme-dark-eight)]",
@@ -173,40 +128,18 @@
             _ => "text-[color:var(--theme-default-eight)]"
         };
 
-        // Indicator (underline) color follows accent
-        var indicator = theme switch
-        {
-            ThemeColorScheme.Primary => "after:bg-[color:var(--theme-primary-eight)]",
-            ThemeColorScheme.Secondary => "after:bg-[color:var(--theme-secondary-eight)]",
-            ThemeColorScheme.Success => "after:bg-[color:var(--theme-success-eight)]",
-            ThemeColorScheme.Alert => "after:bg-[color:var(--theme-alert-eight)]",
-            ThemeColorScheme.Warning => "after:bg-[color:var(--theme-warning-nine)]",
-            ThemeColorScheme.Info => "after:bg-[color:var(--theme-info-eight)]",
-            ThemeColorScheme.Dark => "after:bg-[color:var(--theme-dark-eight)]",
-            ThemeColorScheme.Light => "after:bg-[color:var(--theme-light-ten)]",
-            _ => "after:bg-[color:var(--theme-default-ten)]"
-        };
-
         // ---- State ----
+        // Selected: role text color and a 2px role-colored indicator along the bottom edge.
         var stateCss = Selected
-            ? $@"
-        {accentText}
-                after:content-['']
-                after:absolute after:left-0 after:right-0 after:bottom-0
-                after:h-[2px]
-        {indicator}
-            "
-            : $@"
-        {idleText}
-        {accentBgHover}
-            ";
+            ? $"{set.Text} border-b-2 {set.Border}"
+            : $"{idleText} border-b-2 border-transparent {set.TonalHover}";
 
         // ---- Disabled ----
         var disabledCss = Disabled
             ? "opacity-50 pointer-events-none"
             : string.Empty;
 
-        return $"{baseCss} {accentRing} {ringOffset} {dimensions} {fontSize} {stateCss} {disabledCss}";
+        return $"{baseCss} {dimensions} {fontSize} {stateCss} {disabledCss}";
     }
 
     private string GetIconSizeCss()

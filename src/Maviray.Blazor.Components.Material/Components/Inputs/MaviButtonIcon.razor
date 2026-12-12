@@ -1,14 +1,38 @@
-﻿@inherits MaviButtonBase
+﻿@using Maviray.Blazor.Components.Material.Constants
+@inherits MaviButtonBase
 
 <button id="@Id" class="@GetClasses()" style="@Style" @onclick="@HandleButtonClick" disabled="@Disabled" type="@Role" role="@Role" title="@Title" @attributes="AdditionalAttributes">
-    @* Flex lets the icon font's ::before glyph size the box; as a plain block it sits on the text baseline, above center *@
-    <i class="@Icon inline-flex items-center justify-center"></i>
+    @if (!string.IsNullOrEmpty(Icon))
+    {
+        @* Flex lets the icon font's ::before glyph size the box; as a plain block it sits on the text baseline, above center *@
+        <i class="@Icon inline-flex items-center justify-center"></i>
+    }
+    else if (Name.HasValue)
+    {
+        <MaviIcon Name="Name.Value" Size="GetIconSize()"/>
+    }
 </button>
 
 @code {
 
+    /// <summary>
+    ///     An app's own icon font classes. When it is empty, <see cref="Name" /> draws a bundled icon.
+    /// </summary>
     [Parameter]
     public string? Icon { get; set; }
+
+    /// <summary>
+    ///     The bundled icon drawn when <see cref="Icon" /> is empty.
+    /// </summary>
+    [Parameter]
+    public IconName? Name { get; set; }
+
+    private IconSize GetIconSize() => ElementSize switch
+    {
+        ElementSize.Small => IconSize.ExtraSmall,
+        ElementSize.Large => IconSize.Medium,
+        _ => IconSize.Small
+    };
 
     private string GetClasses()
     {
@@ -70,88 +94,26 @@
 
     private string GetFilledClasses()
     {
-        var baseClasses = "border-transparent shadow-md";
-        var hoverClasses = Disabled ? "" : "hover:shadow-lg";
-        var activeClasses = Disabled ? "" : "active:shadow-sm";
+        var set = ThemeRoleClasses.For(ThemeColorScheme);
+        var interaction = Disabled ? "" : $"{set.FillHover} hover:shadow-lg active:shadow-sm";
 
-        var typeClasses = ThemeColorScheme switch
-        {
-            ThemeColorScheme.Primary => $"bg-(--theme-primary-six) text-white {(Disabled ? "" : "hover:bg-(--theme-primary-seven) active:bg-(--theme-primary-eight) active:ring-(--theme-primary-six)")}",
-
-            ThemeColorScheme.Secondary => $"bg-(--theme-secondary-six) text-white {(Disabled ? "" : "hover:bg-(--theme-secondary-seven) active:bg-(--theme-secondary-eight) active:ring-(--theme-secondary-six)")}",
-
-            ThemeColorScheme.Success => $"bg-(--theme-success-seven) text-white {(Disabled ? "" : "hover:bg-(--theme-success-eight) active:bg-(--theme-success-nine) active:ring-(--theme-success-seven)")}",
-
-            ThemeColorScheme.Alert => $"bg-(--theme-alert-seven) text-white {(Disabled ? "" : "hover:bg-(--theme-alert-eight) active:bg-(--theme-alert-nine) active:ring-(--theme-alert-seven)")}",
-
-            ThemeColorScheme.Warning => $"bg-(--theme-warning-seven) text-white {(Disabled ? "" : "hover:bg-(--theme-warning-eight) active:bg-(--theme-warning-nine) active:ring-(--theme-warning-seven)")}",
-
-            ThemeColorScheme.Info => $"bg-(--theme-info-seven) text-white {(Disabled ? "" : "hover:bg-(--theme-info-eight) active:bg-(--theme-info-nine) active:ring-(--theme-info-seven)")}",
-
-            ThemeColorScheme.Dark => $"bg-(--theme-dark-eight) text-white {(Disabled ? "" : "hover:bg-(--theme-dark-nine) active:bg-(--theme-dark-ten) active:ring-(--theme-dark-eight)")}",
-
-            ThemeColorScheme.Light => $"bg-(--theme-light-four) text-(--theme-dark-nine) {(Disabled ? "" : "hover:bg-(--theme-light-five) active:bg-(--theme-light-six) active:ring-(--theme-light-four)")}",
-
-            _ => $"bg-(--theme-light-four) text-(--theme-dark-nine) {(Disabled ? "" : "hover:bg-(--theme-light-five) active:bg-(--theme-light-six) active:ring-(--theme-light-four)")}" // Default
-        };
-
-        return $"{baseClasses} {hoverClasses} {activeClasses} {typeClasses}";
+        return $"border-transparent shadow-md {set.Fill} {set.OnFill} {interaction}";
     }
 
     private string GetOutlinedClasses()
     {
-        var baseClasses = "bg-transparent border-2";
+        var set = ThemeRoleClasses.For(ThemeColorScheme);
+        var interaction = Disabled ? "" : set.TonalHover;
 
-        var typeClasses = ThemeColorScheme switch
-        {
-            ThemeColorScheme.Primary => $"text-(--theme-primary-seven) border-(--theme-primary-six) {(Disabled ? "" : "hover:bg-(--theme-primary-one) active:bg-(--theme-primary-two) active:ring-(--theme-primary-six)")}",
-
-            ThemeColorScheme.Secondary => $"text-(--theme-secondary-seven) border-(--theme-secondary-six) {(Disabled ? "" : "hover:bg-(--theme-secondary-one) active:bg-(--theme-secondary-two) active:ring-(--theme-secondary-six)")}",
-
-            ThemeColorScheme.Success => $"text-(--theme-success-eight) border-(--theme-success-seven) {(Disabled ? "" : "hover:bg-(--theme-success-one) active:bg-(--theme-success-two) active:ring-(--theme-success-seven)")}",
-
-            ThemeColorScheme.Alert => $"text-(--theme-alert-eight) border-(--theme-alert-seven) {(Disabled ? "" : "hover:bg-(--theme-alert-one) active:bg-(--theme-alert-two) active:ring-(--theme-alert-seven)")}",
-
-            ThemeColorScheme.Warning => $"text-(--theme-warning-eight) border-(--theme-warning-seven) {(Disabled ? "" : "hover:bg-(--theme-warning-one) active:bg-(--theme-warning-two) active:ring-(--theme-warning-seven)")}",
-
-            ThemeColorScheme.Info => $"text-(--theme-info-eight) border-(--theme-info-seven) {(Disabled ? "" : "hover:bg-(--theme-info-one) active:bg-(--theme-info-two) active:ring-(--theme-info-seven)")}",
-
-            ThemeColorScheme.Dark => $"text-(--theme-dark-nine) border-(--theme-dark-eight) {(Disabled ? "" : "hover:bg-(--theme-dark-one) active:bg-(--theme-dark-two) active:ring-(--theme-dark-eight)")}",
-
-            ThemeColorScheme.Light => $"text-(--theme-dark-eight) border-(--theme-light-six) {(Disabled ? "" : "hover:bg-(--theme-light-two) active:bg-(--theme-light-three) active:ring-(--theme-light-six)")}",
-
-            _ => $"text-(--theme-dark-eight) border-(--theme-light-six) {(Disabled ? "" : "hover:bg-(--theme-light-two) active:bg-(--theme-light-three) active:ring-(--theme-light-six)")}" // Default
-        };
-
-        return $"{baseClasses} {typeClasses}";
+        return $"bg-transparent border-2 {set.Text} {set.Border} {interaction}";
     }
 
     private string GetTextClasses()
     {
-        var baseClasses = "bg-transparent border-transparent";
+        var set = ThemeRoleClasses.For(ThemeColorScheme);
+        var interaction = Disabled ? "" : set.TonalHover;
 
-        var typeClasses = ThemeColorScheme switch
-        {
-            ThemeColorScheme.Primary => $"text-(--theme-primary-seven) {(Disabled ? "" : "hover:bg-(--theme-primary-one) active:bg-(--theme-primary-two) active:ring-(--theme-primary-six)")}",
-
-            ThemeColorScheme.Secondary => $"text-(--theme-secondary-seven) {(Disabled ? "" : "hover:bg-(--theme-secondary-one) active:bg-(--theme-secondary-two) active:ring-(--theme-secondary-six)")}",
-
-            ThemeColorScheme.Success => $"text-(--theme-success-eight) {(Disabled ? "" : "hover:bg-(--theme-success-one) active:bg-(--theme-success-two) active:ring-(--theme-success-seven)")}",
-
-            ThemeColorScheme.Alert => $"text-(--theme-alert-eight) {(Disabled ? "" : "hover:bg-(--theme-alert-one) active:bg-(--theme-alert-two) active:ring-(--theme-alert-seven)")}",
-
-            ThemeColorScheme.Warning => $"text-(--theme-warning-eight) {(Disabled ? "" : "hover:bg-(--theme-warning-one) active:bg-(--theme-warning-two) active:ring-(--theme-warning-seven)")}",
-
-            ThemeColorScheme.Info => $"text-(--theme-info-eight) {(Disabled ? "" : "hover:bg-(--theme-info-one) active:bg-(--theme-info-two) active:ring-(--theme-info-seven)")}",
-
-            ThemeColorScheme.Dark => $"text-(--theme-dark-nine) {(Disabled ? "" : "hover:bg-(--theme-dark-one) active:bg-(--theme-dark-two) active:ring-(--theme-dark-eight)")}",
-
-            ThemeColorScheme.Light => $"text-(--theme-dark-eight) {(Disabled ? "" : "hover:bg-(--theme-light-two) active:bg-(--theme-light-three) active:ring-(--theme-light-six)")}",
-
-            _ => $"text-(--theme-dark-eight) {(Disabled ? "" : "hover:bg-(--theme-light-two) active:bg-(--theme-light-three) active:ring-(--theme-light-six)")}" // Default
-        };
-
-        return $"{baseClasses} {typeClasses}";
+        return $"bg-transparent border-transparent {set.Text} {interaction}";
     }
 
 }

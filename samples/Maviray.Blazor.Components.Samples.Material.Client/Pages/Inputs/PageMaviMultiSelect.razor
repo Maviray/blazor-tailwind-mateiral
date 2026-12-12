@@ -35,7 +35,6 @@
                                  ElementSize="ElementSize.Small"
                                  StartIcon="lni lni-world"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Countries)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Selected: @(_formSampleModel.Countries?.Count ?? 0) countries
                 </span>
@@ -62,7 +61,6 @@
                                  ElementSize="ElementSize.Regular"
                                  StartIcon="lni lni-map"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.States)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Selected: @(_formSampleModel.States?.Count ?? 0) states
                 </span>
@@ -89,7 +87,6 @@
                                  ElementSize="ElementSize.Large"
                                  StartIcon="lni lni-home"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Cities)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Selected: @(_formSampleModel.Cities?.Count ?? 0) cities
                 </span>
@@ -127,7 +124,6 @@
                                  Disabled="true"
                                  StartIcon="lni lni-briefcase"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Departments)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     User cannot interact with disabled multi-select
                 </span>
@@ -150,7 +146,6 @@
                                  Readonly="true"
                                  StartIcon="lni lni-user"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.JobRoles)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Values are visible but not changeable
                 </span>
@@ -172,7 +167,6 @@
                                  ElementSize="ElementSize.Small"
                                  StartIcon="lni lni-comments"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Languages)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Fully interactive multi-select
                 </span>
@@ -204,7 +198,6 @@
                                  ElementSize="ElementSize.Small"
                                  StartIcon="lni lni-bar-chart"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.SkillLevels)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Selected @(_formSampleModel.SkillLevels?.Count ?? 0) skill levels
                 </span>
@@ -227,7 +220,6 @@
                                  ElementSize="ElementSize.Small"
                                  StartIcon="lni lni-checkmark-circle"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Statuses)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Multiple status selection
                 </span>
@@ -249,7 +241,6 @@
                                  ElementSize="ElementSize.Small"
                                  StartIcon="lni lni-tag"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Categories)"/>
             </div>
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">
@@ -280,7 +271,6 @@
                                  ElementSize="ElementSize.Regular"
                                  StartIcon="lni lni-world"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.CountryCodes)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Selected Codes: @(string.Join(", ", _formSampleModel.CountryCodes ?? new List<string>()))
                 </span>
@@ -307,7 +297,6 @@
                                  ElementSize="ElementSize.Regular"
                                  StartIcon="lni lni-briefcase"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.DepartmentNames)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Displays combined text with description
                 </span>
@@ -342,7 +331,6 @@
                                  PlaceholderText="Choose your currencies..."
                                  StartIcon="lni lni-money-protection"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Currencies)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Custom placeholder text
                 </span>
@@ -365,7 +353,6 @@
                                  HelperText="Select all applicable timezones"
                                  StartIcon="lni lni-timer"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Timezones)"/>
             </div>
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">
@@ -385,7 +372,6 @@
                                  OnSelectionChanged="HandleThemeChange"
                                  StartIcon="lni lni-paint-bucket"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.ColorThemes)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Last change: @_lastThemeChange
                 </span>
@@ -408,7 +394,6 @@
                                  ShowSelectAllOption="false"
                                  StartIcon="lni lni-cog"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Skills)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Select All button hidden
                 </span>

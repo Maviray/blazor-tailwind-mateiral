@@ -20,13 +20,13 @@ public class DateInputCalendarButtonTests : ComponentTestBase
 
     public static TheoryData<Type, string> LockedFields => new()
     {
-        { typeof(MaviInputDate), nameof(MaviInputDate.Readonly) },
-        { typeof(MaviInputDate), nameof(MaviInputDate.Disabled) },
-        { typeof(MaviInputDateNullable), nameof(MaviInputDateNullable.Readonly) },
-        { typeof(MaviInputDateNullable), nameof(MaviInputDateNullable.Disabled) }
+        { typeof(MaviInputDate<DateTime>), nameof(MaviInputDate<DateTime>.Readonly) },
+        { typeof(MaviInputDate<DateTime>), nameof(MaviInputDate<DateTime>.Disabled) },
+        { typeof(MaviInputDate<DateTime?>), nameof(MaviInputDate<DateTime?>.Readonly) },
+        { typeof(MaviInputDate<DateTime?>), nameof(MaviInputDate<DateTime?>.Disabled) }
     };
 
-    public static TheoryData<Type> DateInputs => [typeof(MaviInputDate), typeof(MaviInputDateNullable)];
+    public static TheoryData<Type> DateInputs => [typeof(MaviInputDate<DateTime>), typeof(MaviInputDate<DateTime?>)];
 
     [Theory]
     [MemberData(nameof(LockedFields))]
@@ -44,7 +44,7 @@ public class DateInputCalendarButtonTests : ComponentTestBase
     [MemberData(nameof(DateInputs))]
     public void ReadonlyField_ClickingTheFieldOrItsButton_LeavesTheCalendarClosed(Type inputType)
     {
-        var cut = RenderDateInput(inputType, nameof(MaviInputDate.Readonly));
+        var cut = RenderDateInput(inputType, nameof(MaviInputDate<DateTime>.Readonly));
 
         cut.Find("input").Click();
         cut.Find(CALENDAR_BUTTON).Click();
@@ -71,7 +71,7 @@ public class DateInputCalendarButtonTests : ComponentTestBase
     {
         var date = new DateTime(2026, 11, 8);
 
-        return inputType == typeof(MaviInputDateNullable)
+        return inputType == typeof(MaviInputDate<DateTime?>)
             ? RenderDateInput<DateTime?>(inputType, date, lockingParameter)
             : RenderDateInput(inputType, date, lockingParameter);
     }
@@ -80,8 +80,8 @@ public class DateInputCalendarButtonTests : ComponentTestBase
         Render(builder =>
         {
             builder.OpenComponent(0, inputType);
-            builder.AddAttribute(1, nameof(MaviInputDate.Value), value);
-            builder.AddAttribute(2, nameof(MaviInputDate.ValueExpression), (Expression<Func<TValue>>)(() => value));
+            builder.AddAttribute(1, nameof(MaviInputDate<DateTime>.Value), value);
+            builder.AddAttribute(2, nameof(MaviInputDate<DateTime>.ValueExpression), (Expression<Func<TValue>>)(() => value));
 
             if (lockingParameter != null)
             {

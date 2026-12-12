@@ -1,4 +1,4 @@
-using Maviray.Blazor.Components.Material.Tests.TestUtilities;
+﻿using Maviray.Blazor.Components.Material.Tests.TestUtilities;
 using Microsoft.JSInterop;
 
 namespace Maviray.Blazor.Components.Material.Tests.Components.Inputs;
@@ -35,6 +35,19 @@ public class InputDisposalTests : ComponentTestBase
     }
 
     [Fact]
+    public async Task NumberInput_DetachesFromEditContext_WhenDisposed()
+    {
+        Render<MaviInputNumber<int>>(p => p
+            .AddCascadingValue(_editContext)
+            .Add(x => x.Value, _model.Count)
+            .Add(x => x.ValueExpression, () => _model.Count));
+
+        await DisposeComponentsAsync();
+
+        AssertNoEditContextHandlers();
+    }
+
+    [Fact]
     public async Task Dropdown_DetachesFromEditContext_WhenDisposed()
     {
         Render<MaviDropdown<string, string>>(p => p
@@ -51,7 +64,7 @@ public class InputDisposalTests : ComponentTestBase
     [Fact]
     public async Task DateInput_DetachesFromEditContext_WhenDisposed()
     {
-        Render<MaviInputDate>(p => p
+        Render<MaviInputDate<DateTime>>(p => p
             .AddCascadingValue(_editContext)
             .Add(x => x.Value, _model.Date)
             .Add(x => x.ValueExpression, () => _model.Date));
@@ -67,7 +80,7 @@ public class InputDisposalTests : ComponentTestBase
         var module = JSInterop.SetupModule(DATE_PICKER_MODULE);
         module.SetupVoid("disposeDatePicker", _ => true).SetException(new JSDisconnectedException("Circuit is gone."));
 
-        var cut = Render<MaviInputDate>(p => p
+        var cut = Render<MaviInputDate<DateTime>>(p => p
             .AddCascadingValue(_editContext)
             .Add(x => x.Value, _model.Date)
             .Add(x => x.ValueExpression, () => _model.Date));
@@ -93,5 +106,6 @@ public class InputDisposalTests : ComponentTestBase
     {
         public string Name { get; } = string.Empty;
         public DateTime Date { get; }
+        public int Count { get; }
     }
 }

@@ -1,4 +1,5 @@
-﻿@inherits MaviComponentBase
+﻿@using Maviray.Blazor.Components.Material.Constants
+@inherits MaviComponentBase
 
 @if (OnClick.HasDelegate)
 {
@@ -16,7 +17,10 @@ else
 @code {
 
     private RenderFragment BadgeContent => @<text>
-        <span class="sr-only">@Title@(" ")</span>
+        @if (!string.IsNullOrWhiteSpace(Title))
+        {
+            <span class="sr-only">@Title@(" ")</span>
+        }
         <i class="@Icon" aria-hidden="true"></i>
         @if (!string.IsNullOrWhiteSpace(Text))
         {
@@ -29,6 +33,9 @@ else
 
     [Parameter]
     public string? Text { get; set; }
+
+    [Parameter]
+    public ThemeColorScheme ThemeColorScheme { get; set; }
 
     [Parameter]
     public ElementSize ElementSize { get; set; }
@@ -44,10 +51,15 @@ else
     }
 
     private string GetContainerCss(bool clickable) => clickable
-        ? $"relative inline-block mx-px p-1.5 cursor-pointer rounded-full hover:bg-neutral-50 {Class} {GetContainerTextSize()}"
+        ? $"relative inline-block mx-px p-1.5 cursor-pointer rounded-full hover:bg-(--theme-default-tonal) {Class} {GetContainerTextSize()}"
         : $"relative inline-block mx-px p-1.5 rounded-full {Class} {GetContainerTextSize()}";
 
-    private string GetSideTextCss() => "absolute -top-0.5 -right-1 inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full text-xs font-semibold leading-5";
+    private string GetSideTextCss()
+    {
+        var set = ThemeRoleClasses.For(ThemeColorScheme);
+
+        return $"absolute -top-0.5 -right-1 inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full text-xs font-semibold leading-5 {set.Fill} {set.OnFill}";
+    }
 
     private string GetContainerTextSize()
     {

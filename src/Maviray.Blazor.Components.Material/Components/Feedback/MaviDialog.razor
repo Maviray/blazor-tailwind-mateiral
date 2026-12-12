@@ -16,7 +16,7 @@
                     {
                         <div>
 
-                            <MaviButtonIcon Icon="lni lni-xmark"
+                            <MaviButtonIcon Name="IconName.XMark"
                                             ElementVariant="ElementVariant.Text"
                                             ThemeColorScheme="MaviDialogBaseParameters.ThemeColorScheme"
                                             ElementSize="ElementSize.Regular"
@@ -91,19 +91,7 @@
             return "hidden";
         }
 
-        var borderColorClass = MaviDialogBaseParameters.ThemeColorScheme switch
-        {
-            ThemeColorScheme.Default => Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER,
-            ThemeColorScheme.Primary => Tailwind.Theme.Colors.Border.THEME_PRIMARY_TWO_BORDER,
-            ThemeColorScheme.Secondary => Tailwind.Theme.Colors.Border.THEME_SECONDARY_TWO_BORDER,
-            ThemeColorScheme.Success => Tailwind.Theme.Colors.Border.THEME_SUCCESS_TWO_BORDER,
-            ThemeColorScheme.Alert => Tailwind.Theme.Colors.Border.THEME_ALERT_TWO_BORDER,
-            ThemeColorScheme.Warning => Tailwind.Theme.Colors.Border.THEME_WARNING_TWO_BORDER,
-            ThemeColorScheme.Info => Tailwind.Theme.Colors.Border.THEME_INFO_TWO_BORDER,
-            ThemeColorScheme.Dark => Tailwind.Theme.Colors.Border.THEME_DARK_TWO_BORDER,
-            ThemeColorScheme.Light => Tailwind.Theme.Colors.Border.THEME_LIGHT_TWO_BORDER,
-            _ => Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER
-        };
+        var borderColorClass = ThemeRoleClasses.For(MaviDialogBaseParameters.ThemeColorScheme).TonalBorder;
 
         var hideOverflow = MaviDialogBaseParameters.HideOverflow ? "overflow-hidden" : string.Empty;
 
@@ -112,19 +100,7 @@
 
     private string GetDivideCssClasses()
     {
-        var divideColorClass = MaviDialogBaseParameters.ThemeColorScheme switch
-        {
-            ThemeColorScheme.Default => Tailwind.Theme.Colors.Divide.THEME_DEFAULT_ONE_DIVIDE,
-            ThemeColorScheme.Primary => Tailwind.Theme.Colors.Divide.THEME_PRIMARY_ONE_DIVIDE,
-            ThemeColorScheme.Secondary => Tailwind.Theme.Colors.Divide.THEME_SECONDARY_ONE_DIVIDE,
-            ThemeColorScheme.Success => Tailwind.Theme.Colors.Divide.THEME_SUCCESS_ONE_DIVIDE,
-            ThemeColorScheme.Alert => Tailwind.Theme.Colors.Divide.THEME_ALERT_ONE_DIVIDE,
-            ThemeColorScheme.Warning => Tailwind.Theme.Colors.Divide.THEME_WARNING_ONE_DIVIDE,
-            ThemeColorScheme.Info => Tailwind.Theme.Colors.Divide.THEME_INFO_ONE_DIVIDE,
-            ThemeColorScheme.Dark => Tailwind.Theme.Colors.Divide.THEME_DARK_ONE_DIVIDE,
-            ThemeColorScheme.Light => Tailwind.Theme.Colors.Divide.THEME_LIGHT_ONE_DIVIDE,
-            _ => Tailwind.Theme.Colors.Divide.THEME_DEFAULT_ONE_DIVIDE
-        };
+        var divideColorClass = ThemeRoleClasses.For(MaviDialogBaseParameters.ThemeColorScheme).TonalDivide;
 
         return $"divide-y {divideColorClass}";
     }

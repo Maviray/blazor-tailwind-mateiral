@@ -1,4 +1,5 @@
-﻿@inherits MaviComponentBase
+﻿@using Maviray.Blazor.Components.Material.Constants
+@inherits MaviComponentBase
 
 <div id="@Id" class="@ItemFrameClass">
     <h3 class="m-0">
@@ -106,57 +107,44 @@
     private string ItemFrameClass
         => Owner?.GetItemFrameClasses(IsFirst, IsLast) ?? "overflow-hidden";
 
+    private ThemeRoleClassSet RoleSet => Owner?.RoleSet ?? ThemeRoleClasses.For(ThemeColorScheme.Default);
+
     private string SummaryButtonClass
     {
         get
         {
-            var tokens = Owner?.GetSchemeTokens()
-                         ?? ("bg-[var(--theme-default-one)]", "hover:bg-[var(--theme-default-two)]", "text-[var(--theme-default-ten)]",
-                             "border-[var(--theme-default-four)]", "bg-[var(--theme-default-one)]", "text-[var(--theme-default-eight)]",
-                             "focus-visible:ring-[var(--theme-default-six)]");
+            var set = RoleSet;
 
             var disabled = Disabled
                 ? "opacity-50 cursor-not-allowed"
                 : "cursor-pointer";
 
-            // Material-ish spacing + interaction states
+            // Material-ish spacing + interaction states; focus outline comes from the global :focus-visible rule
             return string.Join(" ", new[]
             {
                 "w-full",
                 "flex items-center gap-3",
                 "px-4 py-3",
                 "select-none",
-                tokens.summaryBg,
-                !Disabled ? tokens.summaryHoverBg : "",
-                tokens.summaryText,
+                set.Tonal,
+                !Disabled ? "hover:brightness-95" : "",
+                set.OnTonal,
                 "transition-colors",
-                // focus outline comes from the global :focus-visible rule
-                tokens.focusRing,
                 disabled
             }.Where(s => !string.IsNullOrWhiteSpace(s)));
         }
     }
 
     private string IconClass
-    {
-        get
+        => string.Join(" ", new[]
         {
-            var tokens = Owner?.GetSchemeTokens()
-                         ?? ("", "", "", "", "", "text-[var(--theme-default-eight)]", "");
-
-            var backgroundOnHover = Owner?.GetBackgroundOnHoverClass();
-            var backgroundActive = Owner?.GetBackgroundActiveClass();
-            return string.Join(" ", new[]
-            {
-                "shrink-0",
-                "rounded-full",
-                backgroundOnHover,
-                backgroundActive,
-                tokens.iconText,
-                "transition-transform"
-            });
-        }
-    }
+            "shrink-0",
+            "rounded-full",
+            "hover:bg-black/5",
+            "active:bg-black/10",
+            RoleSet.Text,
+            "transition-transform"
+        });
 
     private string ChevronClass
         => string.Join(" ", new[]
@@ -168,23 +156,15 @@
 
     // Smooth expand/collapse without JS: grid-rows trick.
     private string DetailsContainerClass
-    {
-        get
+        => string.Join(" ", new[]
         {
-            var tokens = Owner?.GetSchemeTokens()
-                         ?? ("", "", "", "", "bg-[var(--theme-default-one)]", "", "");
-
-            return string.Join(" ", new[]
-            {
-                "grid",
-                "transition-[grid-template-rows] duration-200 ease-out",
-                IsExpanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-                tokens.detailsBg,
-                "border-t",
-                Owner is not null ? tokens.border : "border-[var(--theme-default-four)]"
-            });
-        }
-    }
+            "grid",
+            "transition-[grid-template-rows] duration-200 ease-out",
+            IsExpanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+            "bg-(--theme-light-one)",
+            "border-t",
+            RoleSet.TonalBorder
+        });
 
     private string DetailsInnerClass
         => string.Join(" ", new[]
@@ -195,19 +175,11 @@
         });
 
     private string ExpandedDetailsClass
-    {
-        get
+        => string.Join(" ", new[]
         {
-            var tokens = Owner?.GetSchemeTokens()
-                         ?? ("", "", "", "", "bg-[var(--theme-default-one)]", "", "");
-
-            return string.Join(" ", new[]
-            {
-                tokens.detailsBg,
-                "border-t",
-                Owner is not null ? tokens.border : "border-[var(--theme-default-four)]"
-            }.Where(s => !string.IsNullOrWhiteSpace(s)));
-        }
-    }
+            "bg-(--theme-light-one)",
+            "border-t",
+            RoleSet.TonalBorder
+        });
 
 }

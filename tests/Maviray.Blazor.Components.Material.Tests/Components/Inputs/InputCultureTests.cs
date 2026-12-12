@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Maviray.Blazor.Components.Material.Tests.TestUtilities;
 
 namespace Maviray.Blazor.Components.Material.Tests.Components.Inputs;
@@ -23,11 +23,25 @@ public class InputCultureTests : ComponentTestBase
         using var _ = new CultureScope("de-DE", "en-US");
         var value = 1234.5;
 
-        var cut = Render<MaviInputDouble>(p => p
+        var cut = Render<MaviInputNumber<double>>(p => p
             .Bind(x => x.Value, value, v => value = v)
             .Add(x => x.FormatMask, "N2"));
 
         cut.Find("input").GetAttribute("value").Should().Be("1.234,50");
+    }
+
+    [Fact]
+    public void FractionalNumber_ParsesWithFormatCulture()
+    {
+        var value = 0m;
+
+        var cut = Render<MaviInputNumber<decimal>>(p => p
+            .Bind(x => x.Value, value, v => value = v)
+            .Add(x => x.FormatCulture, new CultureInfo("de-DE")));
+
+        cut.Find("input").Change("1,5");
+
+        value.Should().Be(1.5m);
     }
 
     [Fact]
@@ -36,7 +50,7 @@ public class InputCultureTests : ComponentTestBase
         using var _ = new CultureScope("de-DE", "en-US");
         var value = new DateTime(2026, 3, 9);
 
-        var cut = Render<MaviInputDate>(p => p.Bind(x => x.Value, value, v => value = v));
+        var cut = Render<MaviInputDate<DateTime>>(p => p.Bind(x => x.Value, value, v => value = v));
 
         cut.Find("input").GetAttribute("value").Should().Be("09.03.2026");
     }
@@ -46,7 +60,7 @@ public class InputCultureTests : ComponentTestBase
     {
         var value = -5;
 
-        var cut = Render<MaviInputInteger>(p => p
+        var cut = Render<MaviInputNumber<int>>(p => p
             .Bind(x => x.Value, value, v => value = v)
             .Add(x => x.FormatCulture, Swedish));
 
@@ -60,7 +74,7 @@ public class InputCultureTests : ComponentTestBase
     {
         int? value = -5;
 
-        var cut = Render<MaviInputIntegerNullable>(p => p
+        var cut = Render<MaviInputNumber<int?>>(p => p
             .Bind(x => x.Value, value, v => value = v)
             .Add(x => x.FormatCulture, Swedish));
 
@@ -74,7 +88,7 @@ public class InputCultureTests : ComponentTestBase
     {
         var value = -5L;
 
-        var cut = Render<MaviInputLong>(p => p
+        var cut = Render<MaviInputNumber<long>>(p => p
             .Bind(x => x.Value, value, v => value = v)
             .Add(x => x.FormatCulture, Swedish));
 
@@ -88,7 +102,7 @@ public class InputCultureTests : ComponentTestBase
     {
         short value = -5;
 
-        var cut = Render<MaviInputShort>(p => p
+        var cut = Render<MaviInputNumber<short>>(p => p
             .Bind(x => x.Value, value, v => value = v)
             .Add(x => x.FormatCulture, Swedish));
 

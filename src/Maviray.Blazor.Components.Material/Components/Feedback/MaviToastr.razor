@@ -301,29 +301,13 @@
 
     private static string GetColorClasses(ThemeColorScheme scheme, ElementVariant variant)
     {
+        var set = ThemeRoleClasses.For(scheme);
+
         return variant switch
         {
-            ElementVariant.Filled => Combine(
-                "border",
-                GetFilledBackground(scheme),
-                GetFilledText(scheme),
-                GetFilledBorder(scheme)
-            ),
-
-            ElementVariant.Outlined => Combine(
-                "border bg-neutral-50",
-                GetOutlinedBorder(scheme),
-                GetOutlinedText(scheme)
-            ),
-
-            ElementVariant.Text => Combine(
-                "border",
-                GetTextVariantBackgroundTint(scheme),
-                GetTextVariantDarkText(scheme),
-                GetTextVariantSubtleBorder(scheme)
-            ),
-
-            _ => "border bg-white text-black"
+            ElementVariant.Filled => $"border border-transparent {set.Fill} {set.OnFill}",
+            ElementVariant.Outlined => $"border bg-(--color-white) {set.Border} {set.Text}",
+            _ => $"border {set.Tonal} {set.OnTonal} {set.TonalBorder}"
         };
     }
 
@@ -331,12 +315,8 @@
     {
         const string baseClass = "flex items-center justify-center rounded-full p-2 transition-colors cursor-pointer";
 
-        if (scheme == ThemeColorScheme.Dark && variant == ElementVariant.Filled)
-        {
-            return $"hover:bg-white/5 text-current {baseClass} {GetCloseButtonSize(size)}";
-        }
-
-        return $"hover:bg-black/5 text-current {baseClass} {GetCloseButtonSize(size)}";
+        // The hover tint follows the toast's text color, so it works on filled and outlined toasts alike.
+        return $"hover:bg-current/10 text-current {baseClass} {GetCloseButtonSize(size)}";
     }
 
     private static string GetCloseButtonSize(ElementSize size)
@@ -351,151 +331,8 @@
 
     private static string GetProgressBarClasses(ThemeColorScheme scheme, ElementVariant variant)
     {
-        return variant switch
-        {
-            ElementVariant.Filled => GetProgressAccentFilled(scheme),
-            ElementVariant.Outlined => GetProgressAccentOutlined(scheme),
-            _ => GetProgressAccentText(scheme)
-        };
+        // On a filled toast the bar takes the text color, so it always contrasts with the fill.
+        return variant == ElementVariant.Filled ? "bg-current" : ThemeRoleClasses.For(scheme).Fill;
     }
-
-    private static string Combine(params string?[] classes)
-        => string.Join(" ", classes.Where(s => !string.IsNullOrWhiteSpace(s)));
-
-    private static string GetFilledBackground(ThemeColorScheme scheme) => scheme switch
-    {
-        ThemeColorScheme.Primary => "bg-(--theme-primary-six)",
-        ThemeColorScheme.Secondary => "bg-(--theme-secondary-six)",
-        ThemeColorScheme.Success => "bg-(--theme-success-six)",
-        ThemeColorScheme.Alert => "bg-(--theme-alert-six)",
-        ThemeColorScheme.Warning => "bg-(--theme-warning-six)",
-        ThemeColorScheme.Info => "bg-(--theme-info-six)",
-        ThemeColorScheme.Dark => "bg-(--theme-dark-nine)",
-        ThemeColorScheme.Light => "bg-(--theme-light-one)",
-        _ => "bg-(--theme-default-nine)"
-    };
-
-    private static string GetFilledText(ThemeColorScheme scheme) => scheme switch
-    {
-        ThemeColorScheme.Light => "text-(--theme-dark-nine)",
-        _ => "text-white"
-    };
-
-    private static string GetFilledBorder(ThemeColorScheme scheme) => scheme switch
-    {
-        ThemeColorScheme.Primary => "border-(--theme-primary-seven)",
-        ThemeColorScheme.Secondary => "border-(--theme-secondary-seven)",
-        ThemeColorScheme.Success => "border-(--theme-success-seven)",
-        ThemeColorScheme.Alert => "border-(--theme-alert-seven)",
-        ThemeColorScheme.Warning => "border-(--theme-warning-seven)",
-        ThemeColorScheme.Info => "border-(--theme-info-seven)",
-        ThemeColorScheme.Dark => "border-(--theme-dark-seven)",
-        ThemeColorScheme.Light => "border-(--theme-light-seven)",
-        _ => "border-(--theme-default-seven)"
-    };
-
-    private static string GetOutlinedBorder(ThemeColorScheme scheme) => scheme switch
-    {
-        ThemeColorScheme.Primary => "border-(--theme-primary-six)",
-        ThemeColorScheme.Secondary => "border-(--theme-secondary-six)",
-        ThemeColorScheme.Success => "border-(--theme-success-six)",
-        ThemeColorScheme.Alert => "border-(--theme-alert-six)",
-        ThemeColorScheme.Warning => "border-(--theme-warning-six)",
-        ThemeColorScheme.Info => "border-(--theme-info-six)",
-        ThemeColorScheme.Dark => "border-(--theme-dark-six)",
-        ThemeColorScheme.Light => "border-(--theme-light-four)",
-        _ => "border-(--theme-default-four)"
-    };
-
-    private static string GetOutlinedText(ThemeColorScheme scheme) => scheme switch
-    {
-        ThemeColorScheme.Primary => "text-(--theme-primary-nine)",
-        ThemeColorScheme.Secondary => "text-(--theme-secondary-nine)",
-        ThemeColorScheme.Success => "text-(--theme-success-nine)",
-        ThemeColorScheme.Alert => "text-(--theme-alert-nine)",
-        ThemeColorScheme.Warning => "text-(--theme-warning-nine)",
-        ThemeColorScheme.Info => "text-(--theme-info-nine)",
-        ThemeColorScheme.Dark => "text-(--theme-dark-nine)",
-        ThemeColorScheme.Light => "text-(--theme-light-nine)",
-        _ => "text-(--theme-default-nine)"
-    };
-
-    private static string GetTextVariantBackgroundTint(ThemeColorScheme scheme) => scheme switch
-    {
-        ThemeColorScheme.Primary => "bg-(--theme-primary-one)",
-        ThemeColorScheme.Secondary => "bg-(--theme-secondary-one)",
-        ThemeColorScheme.Success => "bg-(--theme-success-one)",
-        ThemeColorScheme.Alert => "bg-(--theme-alert-one)",
-        ThemeColorScheme.Warning => "bg-(--theme-warning-one)",
-        ThemeColorScheme.Info => "bg-(--theme-info-one)",
-        ThemeColorScheme.Dark => "bg-(--theme-dark-one)",
-        ThemeColorScheme.Light => "bg-(--theme-light-one)",
-        _ => "bg-(--theme-default-one)"
-    };
-
-    private static string GetTextVariantDarkText(ThemeColorScheme scheme) => scheme switch
-    {
-        ThemeColorScheme.Primary => "text-(--theme-primary-nine)",
-        ThemeColorScheme.Secondary => "text-(--theme-secondary-nine)",
-        ThemeColorScheme.Success => "text-(--theme-success-nine)",
-        ThemeColorScheme.Alert => "text-(--theme-alert-nine)",
-        ThemeColorScheme.Warning => "text-(--theme-warning-nine)",
-        ThemeColorScheme.Info => "text-(--theme-info-nine)",
-        ThemeColorScheme.Dark => "text-(--theme-dark-nine)",
-        ThemeColorScheme.Light => "text-(--theme-light-nine)",
-        _ => "text-(--theme-default-nine)"
-    };
-
-    private static string GetTextVariantSubtleBorder(ThemeColorScheme scheme) => scheme switch
-    {
-        ThemeColorScheme.Primary => "border-(--theme-primary-two)",
-        ThemeColorScheme.Secondary => "border-(--theme-secondary-two)",
-        ThemeColorScheme.Success => "border-(--theme-success-two)",
-        ThemeColorScheme.Alert => "border-(--theme-alert-two)",
-        ThemeColorScheme.Warning => "border-(--theme-warning-two)",
-        ThemeColorScheme.Info => "border-(--theme-info-two)",
-        ThemeColorScheme.Dark => "border-(--theme-dark-two)",
-        ThemeColorScheme.Light => "border-(--theme-light-two)",
-        _ => "border-(--theme-default-two)"
-    };
-
-    private static string GetProgressAccentFilled(ThemeColorScheme scheme) => scheme switch
-    {
-        ThemeColorScheme.Primary => "bg-(--theme-primary-two)",
-        ThemeColorScheme.Secondary => "bg-(--theme-secondary-two)",
-        ThemeColorScheme.Success => "bg-(--theme-success-two)",
-        ThemeColorScheme.Alert => "bg-(--theme-alert-two)",
-        ThemeColorScheme.Warning => "bg-(--theme-warning-two)",
-        ThemeColorScheme.Info => "bg-(--theme-info-two)",
-        ThemeColorScheme.Dark => "bg-(--theme-dark-two)",
-        ThemeColorScheme.Light => "bg-(--theme-dark-nine)",
-        _ => "bg-(--theme-default-two)"
-    };
-
-    private static string GetProgressAccentOutlined(ThemeColorScheme scheme) => scheme switch
-    {
-        ThemeColorScheme.Primary => "bg-(--theme-primary-six)",
-        ThemeColorScheme.Secondary => "bg-(--theme-secondary-six)",
-        ThemeColorScheme.Success => "bg-(--theme-success-six)",
-        ThemeColorScheme.Alert => "bg-(--theme-alert-six)",
-        ThemeColorScheme.Warning => "bg-(--theme-warning-six)",
-        ThemeColorScheme.Info => "bg-(--theme-info-six)",
-        ThemeColorScheme.Dark => "bg-(--theme-dark-six)",
-        ThemeColorScheme.Light => "bg-(--theme-dark-six)",
-        _ => "bg-(--theme-default-six)"
-    };
-
-    private static string GetProgressAccentText(ThemeColorScheme scheme) => scheme switch
-    {
-        ThemeColorScheme.Primary => "bg-(--theme-primary-six)",
-        ThemeColorScheme.Secondary => "bg-(--theme-secondary-six)",
-        ThemeColorScheme.Success => "bg-(--theme-success-six)",
-        ThemeColorScheme.Alert => "bg-(--theme-alert-six)",
-        ThemeColorScheme.Warning => "bg-(--theme-warning-six)",
-        ThemeColorScheme.Info => "bg-(--theme-info-six)",
-        ThemeColorScheme.Dark => "bg-(--theme-dark-six)",
-        ThemeColorScheme.Light => "bg-(--theme-dark-six)",
-        _ => "bg-(--theme-default-six)"
-    };
 
 }

@@ -74,4 +74,13 @@ public class SampleDateModel
 
     [Display(Name = "Alert Theme")]
     public DateTime DateTwentyOne { get; set; } = DateTime.Today;
+
+    [Display(Name = "Optional Date")]
+    public DateTime? DateTwentyTwo { get; set; } = null;
+
+    [Display(Name = "Optional Date Without Clear Button")]
+    public DateTime? DateTwentyThree { get; set; } = null;
+
+    [Display(Name = "Empty Optional Date")]
+    public DateTime? DateTwentyFour { get; set; } = null;
 }

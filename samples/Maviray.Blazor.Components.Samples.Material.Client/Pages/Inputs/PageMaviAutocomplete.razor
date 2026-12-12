@@ -37,7 +37,6 @@
                                   ElementSize="ElementSize.Small"
                                   StartIcon="lni lni-gears-3"
                                   Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Country)"/>
             </div>
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">
@@ -57,7 +56,6 @@
                                   ElementSize="ElementSize.Regular"
                                   StartIcon="lni lni-gears-3"
                                   Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.City)"/>
             </div>
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">
@@ -77,7 +75,6 @@
                                   ElementSize="ElementSize.Large"
                                   StartIcon="lni lni-gears-3"
                                   Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Language)"/>
             </div>
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">
@@ -458,7 +455,6 @@
                                   Required="true"
                                   StartIcon="lni lni-gears-3"
                                   Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Country)"/>
             </div>
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">
@@ -856,6 +852,14 @@
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">string</td>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">null</td>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">Helper text below input</td>
+            </tr>
+            <tr class="@Tailwind.Theme.Colors.Background.THEME_LIGHT_ONE_BG">
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">
+                    <code>ShowErrorText</code>
+                </td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">bool</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">true</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">Shows the validation messages below the field, in place of the helper text</td>
             </tr>
             </tbody>
         </table>

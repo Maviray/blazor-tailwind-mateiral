@@ -62,7 +62,7 @@ public class OutsideClickListenerTests : ComponentTestBase
     {
         var module = JSInterop.SetupModule(DATE_PICKER_MODULE);
         var value = new DateTime(2026, 3, 9);
-        var cut = Render<MaviInputDate>(p => p.Bind(x => x.Value, value, v => value = v));
+        var cut = Render<MaviInputDate<DateTime>>(p => p.Bind(x => x.Value, value, v => value = v));
 
         module.Invocations["initializeDatePicker"].Should().BeEmpty();
 

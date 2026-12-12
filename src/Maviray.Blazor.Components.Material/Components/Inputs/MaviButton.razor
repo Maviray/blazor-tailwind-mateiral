@@ -60,70 +60,14 @@
 
     private static string GetButtonClass(ElementVariant elementVariant, ThemeColorScheme buttonType)
     {
+        var set = ThemeRoleClasses.For(buttonType);
+
         return elementVariant switch
         {
-            ElementVariant.Filled => GetFilledButtonClass(buttonType),
-            ElementVariant.Outlined => GetOutlinedButtonClass(buttonType),
-            ElementVariant.Text => GetTextButtonClass(buttonType),
-            _ => GetFilledButtonClass(buttonType)
+            ElementVariant.Outlined => $"{Tailwind.Theme.Button.BUTTON_OUTLINED} {set.Text} {set.Border} {set.TonalHover}",
+            ElementVariant.Text => $"{Tailwind.Theme.Button.BUTTON_TEXT} {set.Text} {set.TonalHover}",
+            _ => $"{Tailwind.Theme.Button.BUTTON_FILLED} {set.Fill} {set.FillHover} {set.OnFill} hover:shadow-lg"
         };
-    }
-
-    private static string GetFilledButtonClass(ThemeColorScheme buttonType)
-    {
-        var elementVariant = buttonType switch
-        {
-            ThemeColorScheme.Default => Tailwind.Theme.Button.BUTTON_FILLED_DEFAULT,
-            ThemeColorScheme.Primary => Tailwind.Theme.Button.BUTTON_FILLED_PRIMARY,
-            ThemeColorScheme.Secondary => Tailwind.Theme.Button.BUTTON_FILLED_SECONDARY,
-            ThemeColorScheme.Success => Tailwind.Theme.Button.BUTTON_FILLED_SUCCESS,
-            ThemeColorScheme.Alert => Tailwind.Theme.Button.BUTTON_FILLED_ALERT,
-            ThemeColorScheme.Warning => Tailwind.Theme.Button.BUTTON_FILLED_WARNING,
-            ThemeColorScheme.Info => Tailwind.Theme.Button.BUTTON_FILLED_INFO,
-            ThemeColorScheme.Dark => Tailwind.Theme.Button.BUTTON_FILLED_DARK,
-            ThemeColorScheme.Light => Tailwind.Theme.Button.BUTTON_FILLED_LIGHT,
-            _ => Tailwind.Theme.Button.BUTTON_FILLED_DEFAULT
-        };
-
-        return $"{Tailwind.Theme.Button.BUTTON_FILLED} {elementVariant}";
-    }
-
-    private static string GetTextButtonClass(ThemeColorScheme buttonType)
-    {
-        var elementVariant = buttonType switch
-        {
-            ThemeColorScheme.Default => Tailwind.Theme.Button.BUTTON_TEXT_DEFAULT,
-            ThemeColorScheme.Primary => Tailwind.Theme.Button.BUTTON_TEXT_PRIMARY,
-            ThemeColorScheme.Secondary => Tailwind.Theme.Button.BUTTON_TEXT_SECONDARY,
-            ThemeColorScheme.Success => Tailwind.Theme.Button.BUTTON_TEXT_SUCCESS,
-            ThemeColorScheme.Alert => Tailwind.Theme.Button.BUTTON_TEXT_ALERT,
-            ThemeColorScheme.Warning => Tailwind.Theme.Button.BUTTON_TEXT_WARNING,
-            ThemeColorScheme.Info => Tailwind.Theme.Button.BUTTON_TEXT_INFO,
-            ThemeColorScheme.Dark => Tailwind.Theme.Button.BUTTON_TEXT_DARK,
-            ThemeColorScheme.Light => Tailwind.Theme.Button.BUTTON_TEXT_LIGHT,
-            _ => Tailwind.Theme.Button.BUTTON_TEXT_DEFAULT
-        };
-
-        return $"{Tailwind.Theme.Button.BUTTON_TEXT} {elementVariant}";
-    }
-
-    private static string GetOutlinedButtonClass(ThemeColorScheme buttonType)
-    {
-        var elementVariant = buttonType switch
-        {
-            ThemeColorScheme.Default => Tailwind.Theme.Button.BUTTON_OUTLINED_DEFAULT,
-            ThemeColorScheme.Primary => Tailwind.Theme.Button.BUTTON_OUTLINED_PRIMARY,
-            ThemeColorScheme.Secondary => Tailwind.Theme.Button.BUTTON_OUTLINED_SECONDARY,
-            ThemeColorScheme.Success => Tailwind.Theme.Button.BUTTON_OUTLINED_SUCCESS,
-            ThemeColorScheme.Alert => Tailwind.Theme.Button.BUTTON_OUTLINED_ALERT,
-            ThemeColorScheme.Warning => Tailwind.Theme.Button.BUTTON_OUTLINED_WARNING,
-            ThemeColorScheme.Info => Tailwind.Theme.Button.BUTTON_OUTLINED_INFO,
-            ThemeColorScheme.Dark => Tailwind.Theme.Button.BUTTON_OUTLINED_DARK,
-            ThemeColorScheme.Light => Tailwind.Theme.Button.BUTTON_OUTLINED_LIGHT,
-            _ => Tailwind.Theme.Button.BUTTON_OUTLINED_DEFAULT
-        };
-
-        return $"{Tailwind.Theme.Button.BUTTON_OUTLINED} {elementVariant}";
     }
 
     private static string GetTextTransformClass(TextTransform textTransform)

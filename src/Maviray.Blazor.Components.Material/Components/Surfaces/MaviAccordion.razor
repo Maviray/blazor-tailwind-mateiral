@@ -1,4 +1,5 @@
-﻿@inherits MaviComponentBase
+﻿@using Maviray.Blazor.Components.Material.Constants
+@inherits MaviComponentBase
 
 <CascadingValue Value="this" IsFixed="true">
     <div id="@Id" class="@RootClass" role="presentation">
@@ -52,121 +53,14 @@
 
     internal string GetItemFrameClasses(bool isFirst, bool isLast)
     {
-        // // Material-ish: subtle rounding on the whole stack
-        // var rounding = (isFirst, isLast) switch
-        // {
-        //     (true, true) => "rounded-sm",
-        //     (true, false) => "rounded-t-sm",
-        //     (false, true) => "rounded-b-sm",
-        //     _ => "rounded-none"
-        // };
-
-        var border = Dividers ? $"border-b {GetDividerBorderClass()}" : "";
+        var border = Dividers ? $"border-b {RoleSet.TonalBorder}" : "";
         if (isLast) border = ""; // no divider on last
 
         return $"overflow-hidden {border}";
     }
 
-    internal (string summaryBg, string summaryHoverBg, string summaryText, string border, string detailsBg, string iconText, string focusRing)
-        GetSchemeTokens()
-        => ColorScheme switch
-        {
-            ThemeColorScheme.Primary => (
-                    "bg-[var(--theme-primary-two)]",
-                    "hover:bg-[var(--theme-primary-three)]",
-                    "text-[var(--theme-primary-ten)]",
-                    "border-[var(--theme-primary-three)]",
-                    "bg-[var(--theme-primary-one)]",
-                    "text-[var(--theme-primary-eight)]",
-                    "focus-visible:ring-[var(--theme-primary-six)]"
-                ),
-            ThemeColorScheme.Secondary => (
-                    "bg-[var(--theme-secondary-two)]",
-                    "hover:bg-[var(--theme-secondary-three)]",
-                    "text-[var(--theme-secondary-ten)]",
-                    "border-[var(--theme-secondary-three)]",
-                    "bg-[var(--theme-secondary-one)]",
-                    "text-[var(--theme-secondary-eight)]",
-                    "focus-visible:ring-[var(--theme-secondary-six)]"
-                ),
-            ThemeColorScheme.Success => (
-                    "bg-[var(--theme-success-two)]",
-                    "hover:bg-[var(--theme-success-three)]",
-                    "text-[var(--theme-success-ten)]",
-                    "border-[var(--theme-success-three)]",
-                    "bg-[var(--theme-success-one)]",
-                    "text-[var(--theme-success-eight)]",
-                    "focus-visible:ring-[var(--theme-success-six)]"
-                ),
-            ThemeColorScheme.Alert => (
-                    "bg-[var(--theme-alert-two)]",
-                    "hover:bg-[var(--theme-alert-three)]",
-                    "text-[var(--theme-alert-ten)]",
-                    "border-[var(--theme-alert-three)]",
-                    "bg-[var(--theme-alert-one)]",
-                    "text-[var(--theme-alert-eight)]",
-                    "focus-visible:ring-[var(--theme-alert-six)]"
-                ),
-            ThemeColorScheme.Warning => (
-                    "bg-[var(--theme-warning-two)]",
-                    "hover:bg-[var(--theme-warning-three)]",
-                    "text-[var(--theme-warning-ten)]",
-                    "border-[var(--theme-warning-three)]",
-                    "bg-[var(--theme-warning-one)]",
-                    "text-[var(--theme-warning-nine)]",
-                    "focus-visible:ring-[var(--theme-warning-six)]"
-                ),
-            ThemeColorScheme.Info => (
-                    "bg-[var(--theme-info-two)]",
-                    "hover:bg-[var(--theme-info-three)]",
-                    "text-[var(--theme-info-ten)]",
-                    "border-[var(--theme-info-three)]",
-                    "bg-[var(--theme-info-one)]",
-                    "text-[var(--theme-info-eight)]",
-                    "focus-visible:ring-[var(--theme-info-six)]"
-                ),
-            ThemeColorScheme.Dark => (
-                    "bg-[var(--theme-dark-eight)]",
-                    "hover:bg-[var(--theme-dark-nine)]",
-                    "text-[var(--theme-dark-one)]",
-                    "border-[var(--theme-dark-six)]",
-                    "bg-[var(--theme-dark-seven)]",
-                    "text-[var(--theme-dark-two)]",
-                    "focus-visible:ring-[var(--theme-dark-four)]"
-                ),
-            ThemeColorScheme.Light => (
-                    "bg-[var(--theme-light-two)]",
-                    "hover:bg-[var(--theme-light-three)]",
-                    "text-[var(--theme-light-ten)]",
-                    "border-[var(--theme-light-four)]",
-                    "bg-[var(--theme-light-one)]",
-                    "text-[var(--theme-light-eight)]",
-                    "focus-visible:ring-[var(--theme-light-six)]"
-                ),
-            _ => ( // Default
-                    "bg-[var(--theme-default-two)]",
-                    "hover:bg-[var(--theme-default-three)]",
-                    "text-[var(--theme-default-ten)]",
-                    "border-[var(--theme-default-four)]",
-                    "bg-[var(--theme-default-one)]",
-                    "text-[var(--theme-default-eight)]",
-                    "focus-visible:ring-[var(--theme-default-six)]"
-                )
-        };
-
-    private string GetDividerBorderClass()
-        => ColorScheme switch
-        {
-            ThemeColorScheme.Primary => "border-[var(--theme-primary-three)]",
-            ThemeColorScheme.Secondary => "border-[var(--theme-secondary-three)]",
-            ThemeColorScheme.Success => "border-[var(--theme-success-three)]",
-            ThemeColorScheme.Alert => "border-[var(--theme-alert-three)]",
-            ThemeColorScheme.Warning => "border-[var(--theme-warning-three)]",
-            ThemeColorScheme.Info => "border-[var(--theme-info-three)]",
-            ThemeColorScheme.Dark => "border-[var(--theme-dark-six)]",
-            ThemeColorScheme.Light => "border-[var(--theme-light-four)]",
-            _ => "border-[var(--theme-default-four)]"
-        };
+    /// <summary>The role classes of <see cref="ColorScheme" />.</summary>
+    internal ThemeRoleClassSet RoleSet => ThemeRoleClasses.For(ColorScheme);
 
     private string RootClass
         => string.Join(" ", new[]
@@ -174,38 +68,10 @@
             "w-full",
             "rounded-sm",
             "border",
-            GetDividerBorderClass(),
+            RoleSet.TonalBorder,
             "shadow-sm", // Material-ish elevation 1
             "overflow-hidden",
             Class
         }.Where(s => !string.IsNullOrWhiteSpace(s)));
-
-    internal string GetBackgroundOnHoverClass()
-        => ColorScheme switch
-        {
-            ThemeColorScheme.Primary => "hover:bg-[var(--theme-primary-three)]",
-            ThemeColorScheme.Secondary => "hover:bg-[var(--theme-secondary-three)]",
-            ThemeColorScheme.Success => "hover:bg-[var(--theme-success-three)]",
-            ThemeColorScheme.Alert => "hover:bg-[var(--theme-alert-three)]",
-            ThemeColorScheme.Warning => "hover:bg-[var(--theme-warning-three)]",
-            ThemeColorScheme.Info => "hover:bg-[var(--theme-info-three)]",
-            ThemeColorScheme.Dark => "hover:bg-[var(--theme-dark-five)]",
-            ThemeColorScheme.Light => "hover:bg-[var(--theme-light-four)]",
-            _ => "hover:bg-[var(--theme-default-four)]"
-        };
-
-    internal string GetBackgroundActiveClass()
-        => ColorScheme switch
-        {
-            ThemeColorScheme.Primary => "active:bg-[var(--theme-primary-four)]",
-            ThemeColorScheme.Secondary => "active:bg-[var(--theme-secondary-four)]",
-            ThemeColorScheme.Success => "active:bg-[var(--theme-success-four)]",
-            ThemeColorScheme.Alert => "active:bg-[var(--theme-alert-four)]",
-            ThemeColorScheme.Warning => "active:bg-[var(--theme-warning-four)]",
-            ThemeColorScheme.Info => "active:bg-[var(--theme-info-four)]",
-            ThemeColorScheme.Dark => "active:bg-[var(--theme-dark-four)]",
-            ThemeColorScheme.Light => "active:bg-[var(--theme-light-five)]",
-            _ => "active:bg-[var(--theme-default-five)]"
-        };
 
 }

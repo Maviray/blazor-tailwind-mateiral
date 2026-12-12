@@ -142,36 +142,11 @@
 
     private string GetBadgeColorCss(IMenuItem item)
     {
-        if (DarkMode)
-        {
-            return item.BadgeColor switch
-            {
-                ThemeColorScheme.Default => Tailwind.Theme.Badge.DEFAULT_DARK,
-                ThemeColorScheme.Primary => Tailwind.Theme.Badge.PRIMARY_DARK,
-                ThemeColorScheme.Secondary => Tailwind.Theme.Badge.SECONDARY_DARK,
-                ThemeColorScheme.Success => Tailwind.Theme.Badge.SUCCESS_DARK,
-                ThemeColorScheme.Alert => Tailwind.Theme.Badge.ALERT_DARK,
-                ThemeColorScheme.Warning => Tailwind.Theme.Badge.WARNING_DARK,
-                ThemeColorScheme.Info => Tailwind.Theme.Badge.INFO_DARK,
-                ThemeColorScheme.Dark => Tailwind.Theme.Badge.DARK_DARK,
-                ThemeColorScheme.Light => Tailwind.Theme.Badge.LIGHT_DARK,
-                _ => Tailwind.Theme.Badge.DEFAULT_DARK
-            };
-        }
+        var set = ThemeRoleClasses.For(item.BadgeColor);
 
-        return item.BadgeColor switch
-        {
-            ThemeColorScheme.Default => Tailwind.Theme.Badge.DEFAULT,
-            ThemeColorScheme.Primary => Tailwind.Theme.Badge.PRIMARY,
-            ThemeColorScheme.Secondary => Tailwind.Theme.Badge.SECONDARY,
-            ThemeColorScheme.Success => Tailwind.Theme.Badge.SUCCESS,
-            ThemeColorScheme.Alert => Tailwind.Theme.Badge.ALERT,
-            ThemeColorScheme.Warning => Tailwind.Theme.Badge.WARNING,
-            ThemeColorScheme.Info => Tailwind.Theme.Badge.INFO,
-            ThemeColorScheme.Dark => Tailwind.Theme.Badge.DARK,
-            ThemeColorScheme.Light => Tailwind.Theme.Badge.LIGHT,
-            _ => Tailwind.Theme.Badge.DEFAULT
-        };
+        return DarkMode
+            ? $"inline-flex items-center rounded-full px-2 py-0.5 leading-4 font-ui {set.Fill} {set.OnFill}"
+            : $"inline-flex items-center rounded-full px-2 py-0.5 leading-4 font-ui {set.Tonal} {set.OnTonal}";
     }
 
     private string GetItemIconContainerCss(IMenuItem item)
@@ -190,7 +165,7 @@
             _ => "size-[32px]"
         };
 
-        var hoverActive = DarkMode ? "hover:bg-(--theme-dark-nine) active:bg-(--theme-dark-seven)" : "hover:bg-(--theme-light-two) active:bg-(--theme-primary-two)";
+        var hoverActive = DarkMode ? "hover:bg-(--theme-dark-nine) active:bg-(--theme-dark-seven)" : "hover:bg-(--theme-light-two) active:bg-(--theme-light-three)";
 
         return $"rounded-full p-[4px] {textSize} {boxSize} {hoverActive} {GetTextColorCss(item)} flex items-center justify-center";
     }
@@ -214,7 +189,7 @@
             _ => Tailwind.Theme.Typography.LABEL_LARGE
         };
 
-        var activeColor = DarkMode ? "active:text-(--theme-info-four)" : "active:text-(--theme-primary-ten)";
+        var activeColor = DarkMode ? "active:text-(--theme-info-four)" : "active:text-(--theme-primary-text)";
 
         return $"hover:font-bold {size} {GetTextColorCss(item)} {activeColor}";
     }
@@ -236,7 +211,7 @@
             return item.Selected ? "font-semibold text-(--theme-info-two)" : "text-(--theme-light-two)";
         }
 
-        return item.Selected ? "font-semibold text-(--theme-primary-eight)" : "text-(--theme-dark-eight)";
+        return item.Selected ? "font-semibold text-(--theme-primary-text)" : "text-(--theme-dark-eight)";
     }
 
     private static string GetItemGroupContainerCss() => "flex flex-col";
@@ -253,7 +228,7 @@
 
     private string GetBorderCss()
     {
-        var baseCss = "border-l-(--theme-primary-seven)";
+        var baseCss = "border-l-(--theme-primary-text)";
 
         var size = ElementSize switch
         {

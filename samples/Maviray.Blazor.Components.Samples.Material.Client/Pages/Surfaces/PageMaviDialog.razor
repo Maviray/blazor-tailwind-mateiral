@@ -29,11 +29,10 @@
         <DataAnnotationsValidator/>
         <div class="flex flex-col gap-4 p-6 bg-white rounded-lg shadow-md">
             <div>
-                <MaviInputStringNullable @bind-Value="_dialogParameters.Title"
+                <MaviInputString ConvertEmptyToNull="true" @bind-Value="_dialogParameters.Title"
                                          ElementSize="ElementSize.Small"
                                          Width="w-full"
                                          Placeholder="Enter dialog title"/>
-                <ValidationMessage For="@(() => _dialogParameters.Title)"/>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -50,17 +49,17 @@
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                    <MaviInputStringNullable @bind-Value="_dialogParameters.ConfirmButtonTitle"
+                    <MaviInputString ConvertEmptyToNull="true" @bind-Value="_dialogParameters.ConfirmButtonTitle"
                                              ElementSize="ElementSize.Small"
                                              Width="w-full"/>
                 </div>
                 <div>
-                    <MaviInputStringNullable @bind-Value="_dialogParameters.CancelButtonTitle"
+                    <MaviInputString ConvertEmptyToNull="true" @bind-Value="_dialogParameters.CancelButtonTitle"
                                              ElementSize="ElementSize.Small"
                                              Width="w-full"/>
                 </div>
                 <div>
-                    <MaviInputStringNullable @bind-Value="_dialogParameters.CloseButtonTitle"
+                    <MaviInputString ConvertEmptyToNull="true" @bind-Value="_dialogParameters.CloseButtonTitle"
                                              ElementSize="ElementSize.Small"
                                              Width="w-full"/>
                 </div>

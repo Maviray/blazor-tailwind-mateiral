@@ -9,122 +9,95 @@
 @inject IJSRuntime JsRuntime
 
 <div class="@CssManager.Combine(Width, "relative")" @ref="_containerRef">
-    <!-- Floating Label Dropdown Container -->
-    <div class="@GetContainerClass()" style="@FieldThemeStyle">
-        <!-- Display Input (Read-only text input that shows selected value) -->
-        <input value="@GetDisplayText()"
-               placeholder=" "
-               @onclick="ToggleDropdown"
-               @onfocus="OnFocus"
-               @onblur="OnBlur"
-               type="text"
-               id="@Id"
-               disabled="@Disabled"
-               readonly="true"
-               class="@BuildDropdownClass()"
-               style="@Style"
-               title="@GetTitle()"
-               aria-describedby="@GetAriaDescribedByString()"
-               aria-invalid="@GetAreaInvalidValue()"
-               aria-label="@Label"
-               aria-required="@Required.ToString().ToLowerInvariant()"
-               aria-expanded="@_isOpen.ToString().ToLowerInvariant()"
-               aria-haspopup="listbox"
-               @attributes="AdditionalAttributes"/>
-
-        <!-- Floating Label -->
-        @if (!string.IsNullOrEmpty(Label))
-        {
-            <label for="@Id"
-                   class="@BuildLabelClass()"
-                   title="@Title">
-                @Label
-                @if (Required && !Disabled && !Readonly)
+    <MaviFieldShell Field="this">
+        <ChildContent>
+            <!-- Display Input (Read-only text input that shows selected value) -->
+            <input value="@GetDisplayText()"
+                   placeholder=" "
+                   @onclick="ToggleDropdown"
+                   @onfocus="OnFocus"
+                   @onblur="OnBlur"
+                   type="text"
+                   id="@Id"
+                   disabled="@Disabled"
+                   readonly="true"
+                   class="@BuildDropdownClass()"
+                   style="@Style"
+                   title="@GetTitle()"
+                   aria-describedby="@FieldDescribedBy"
+                   aria-invalid="@GetAreaInvalidValue()"
+                   aria-label="@EffectiveLabel"
+                   aria-required="@EffectiveRequired.ToString().ToLowerInvariant()"
+                   aria-expanded="@_isOpen.ToString().ToLowerInvariant()"
+                   aria-haspopup="listbox"
+                   @attributes="AdditionalAttributes"/>
+        </ChildContent>
+        <EndContent>
+            <!-- Dropdown Arrow Icon: the pointer goes through it to the input, which opens the list -->
+            <div class="@GetEndAdornmentClass()" aria-hidden="true">
+                @if (!string.IsNullOrEmpty(DropdownIcon))
                 {
-                    <span class="@BuildRequiredAsteriskClass()">*</span>
+                    <i class="@CssManager.Combine(DropdownIcon, "text-xl", "transition-transform duration-200", _isOpen ? "rotate-180" : "")"></i>
                 }
-            </label>
-        }
-
-        <!-- Start Icon -->
-        @if (!string.IsNullOrEmpty(StartIcon))
-        {
-            <div class="@GetStartIconClass()">
-                <i class="@StartIcon text-xl"></i>
+                else
+                {
+                    <MaviIcon Name="IconName.ChevronDown" Size="IconSize.Small" Class="@(_isOpen ? "transition-transform duration-200 rotate-180" : "transition-transform duration-200")"/>
+                }
             </div>
-        }
+        </EndContent>
+        <PopupContent>
+            <!-- Dropdown Options Overlay -->
+            @if (_isOpen && !Disabled && !Readonly)
+            {
+                <div class="@GetDropdownOverlayClass()"
+                     role="listbox"
+                     aria-label="@EffectiveLabel"
+                     @onclick:stopPropagation="true">
 
-        <!-- Dropdown Arrow Icon -->
-        <div class="@GetDropdownArrowClass()" @onclick="ToggleDropdown">
-            <i class="@CssManager.Combine(DropdownIcon, "text-xl", "transition-transform duration-200", _isOpen ? "rotate-180" : "")"></i>
-        </div>
+                    <!-- Options List Container with Scrolling -->
+                    <div class="@GetOptionsContainerClass()">
+                        <!-- Placeholder option -->
+                        @if (ShowPlaceholderOption && !EffectiveRequired)
+                        {
+                            var isPlaceholderSelected = !HasValue;
+                            <div class="@GetOptionClass(false)"
+                                 role="option"
+                                 aria-selected="@isPlaceholderSelected.ToString().ToLowerInvariant()"
+                                 @onclick="() => SelectItem(default)"
+                                 @onclick:stopPropagation="true">
+                                <span class="block truncate">@PlaceholderText</span>
+                            </div>
+                        }
 
-        <!-- Fieldset for Outlined Border -->
-        <fieldset aria-hidden="true" class="@BuildFieldsetClass()">
-            <legend class="@BuildLegendClass()">
-                <span class="@(string.IsNullOrEmpty(Label) || Disabled || Readonly ? "" : "px-2")">@Label@(Required && !Disabled && !Readonly ? " *" : "")</span>
-            </legend>
-        </fieldset>
-    </div>
-
-    <!-- Dropdown Options Overlay -->
-    @if (_isOpen && !Disabled && !Readonly)
-    {
-        <div class="@GetDropdownOverlayClass()"
-             role="listbox"
-             aria-label="@Label"
-             @onclick:stopPropagation="true">
-
-            <!-- Options List Container with Scrolling -->
-            <div class="@GetOptionsContainerClass()">
-                <!-- Placeholder option -->
-                @if (ShowPlaceholderOption && !Required)
-                {
-                    var isPlaceholderSelected = !HasValue;
-                    <div class="@GetOptionClass(false)"
-                         role="option"
-                         aria-selected="@isPlaceholderSelected.ToString().ToLowerInvariant()"
-                         @onclick="() => SelectItem(default)"
-                         @onclick:stopPropagation="true">
-                        <span class="block truncate">@PlaceholderText</span>
-                    </div>
-                }
-
-                <!-- Options from Items -->
-                @if (Items != null)
-                {
-                    @foreach (var item in Items)
-                    {
-                        var value = GetItemValue(item);
-                        var text = GetItemText(item);
-                        var isSelected = IsSelected(value);
-
-                        <div class="@GetOptionClass(isSelected)"
-                             role="option"
-                             aria-selected="@isSelected.ToString().ToLowerInvariant()"
-                             @onclick="() => SelectItem(value)"
-                             @onclick:stopPropagation="true">
-                            <span class="block truncate">@text</span>
-                            @if (isSelected)
+                        <!-- Options from Items -->
+                        @if (EffectiveItems != null)
+                        {
+                            @foreach (var item in EffectiveItems)
                             {
-                                <span class="@GetCheckmarkClass()">
-                                    <i class="lni lni-check"></i>
-                                </span>
-                            }
-                        </div>
-                    }
-                }
-            </div>
-        </div>
-    }
+                                var value = GetItemValue(item);
+                                var text = GetItemText(item);
+                                var isSelected = IsSelected(value);
 
-    <!-- Helper Text -->
-    @if (DisplayHelperText && !string.IsNullOrEmpty(HelperText))
-    {
-        <div class="mt-1.5 px-3.5 text-xs leading-tight text-black/60" id="@($"{Id}-helper")">
-            @HelperText
-        </div>
-    }
+                                <div class="@GetOptionClass(isSelected)"
+                                     role="option"
+                                     aria-selected="@isSelected.ToString().ToLowerInvariant()"
+                                     @onclick="() => SelectItem(value)"
+                                     @onclick:stopPropagation="true">
+                                    <span class="block truncate">@text</span>
+                                    @if (isSelected)
+                                    {
+                                        <span class="@GetCheckmarkClass()">
+                                            <MaviIcon Name="IconName.Check" Size="IconSize.ExtraSmall"/>
+                                        </span>
+                                    }
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            }
+        </PopupContent>
+    </MaviFieldShell>
 </div>
 
 @code {
@@ -135,6 +108,9 @@
     private readonly OutsideClickListener _outsideClick = new();
     private string _optionClass = string.Empty;
     private string _selectedOptionClass = string.Empty;
+
+    // An enum TValue's values, listed while Items is unset. The component never writes Items.
+    private List<TItem>? _enumItems;
 
     #region Dropdown-Specific Parameters
 
@@ -173,10 +149,10 @@
     public bool ShowPlaceholderOption { get; set; } = true;
 
     /// <summary>
-    ///     Custom icon for the dropdown arrow. Default is a down chevron icon.
+    ///     Icon font classes for the dropdown arrow. When it is empty, the bundled chevron is drawn.
     /// </summary>
     [Parameter]
-    public string DropdownIcon { get; set; } = "lni lni-chevron-down";
+    public string? DropdownIcon { get; set; }
 
     /// <summary>
     ///     Maximum height for the dropdown options list. Default is "max-h-60".
@@ -290,23 +266,20 @@
     // Not used for custom dropdown
     protected override Task HandleChange(ChangeEventArgs e) => Task.CompletedTask;
 
-    // Not used for custom dropdown
+    private IEnumerable<TItem>? EffectiveItems => Items ?? _enumItems;
+
+    // An enum or nullable enum TValue lists its values while Items is unset.
     protected override void InferTypeSpecificAttributes(PropertyInfo propertyInfo)
     {
-        // Dropdown-specific inference
-        // Auto-populate enum values if TValue is an enum or nullable enum
-        if (Items != null) return;
-
         var underlyingType = Nullable.GetUnderlyingType(typeof(TValue));
         var enumType = underlyingType ?? typeof(TValue);
 
         if (!enumType.IsEnum) return;
 
-        var enumValues = Enum.GetValues(enumType)
+        _enumItems = Enum.GetValues(enumType)
             .Cast<object>()
             .Select(e => (TItem)(object)(TValue)e)
             .ToList();
-        Items = enumValues;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -393,10 +366,10 @@
         if (!HasValue || CurrentValue == null)
             return string.Empty;
 
-        if (Items == null)
+        if (EffectiveItems == null)
             return CurrentValue.ToString() ?? string.Empty;
 
-        foreach (var item in Items)
+        foreach (var item in EffectiveItems)
         {
             var itemValue = GetItemValue(item);
             if (EqualityComparer<TValue>.Default.Equals(itemValue, CurrentValue))
@@ -414,114 +387,24 @@
 
     private string BuildDropdownClass()
     {
-        var classes = new List<string>
+        // The list opens on click, so an editable trigger shows the pointer cursor.
+        var cursor = Disabled || Readonly ? string.Empty : "cursor-pointer";
+
+        var (padding, fontSize) = ElementSize switch
         {
-            CssManager.Combine(
-                "peer block w-full h-full bg-transparent border-0 outline-none rounded",
-                "transition-all duration-200",
-                "cursor-pointer"
-            )
+            ElementSize.Small => (HasStartIcon ? "pl-[36px] pr-8 pt-[12px] pb-2" : "px-3 pt-4 pb-2", "text-sm"),
+            ElementSize.Large => (HasStartIcon ? "pl-[38px] pr-10 pt-[14px] pb-3" : "px-4 pt-5 pb-3", "text-lg"),
+            _ => (HasStartIcon ? "pl-[36px] pr-9 pt-[12px] pb-2.5" : "px-3.5 pt-4.5 pb-2.5", "text-base")
         };
 
-        // Text color
-        if (Disabled)
-        {
-            classes.Add("cursor-not-allowed text-black/[0.38]");
-        }
-        else if (Readonly)
-        {
-            classes.Add("cursor-default text-black/[0.87]");
-        }
-        else
-        {
-            classes.Add("text-black/[0.87]");
-        }
-
-        // Placeholder color
-        if (!HasValue)
-        {
-            classes.Add("text-black/40");
-        }
-
-        // Focus
-        classes.Add("focus:outline-none focus:ring-0");
-
-        // Padding and font size for each size
-        var (padding, fontSize, lineHeight) = ElementSize switch
-        {
-            ElementSize.Small => GetDropdownSizePadding(
-                "px-3 pt-4 pb-2",
-                "pl-[36px] pr-8 pt-[12px] pb-2",
-                "text-sm",
-                "leading-normal"
-            ),
-            ElementSize.Large => GetDropdownSizePadding(
-                "px-4 pt-5 pb-3",
-                "pl-[38px] pr-10 pt-[14px] pb-3",
-                "text-lg",
-                "leading-normal"
-            ),
-            _ => GetDropdownSizePadding(
-                "px-3.5 pt-4.5 pb-2.5",
-                "pl-[36px] pr-9 pt-[12px] pb-2.5",
-                "text-base",
-                "leading-normal"
-            )
-        };
-
-        classes.Add(padding);
-        classes.Add(fontSize);
-        classes.Add(lineHeight);
-
-        return CssManager.Combine(classes.ToArray());
-    }
-
-    private (string padding, string fontSize, string lineHeight) GetDropdownSizePadding(
-        string defaultPadding,
-        string iconPadding,
-        string fontSize,
-        string lineHeight)
-    {
-        var hasStartIcon = !string.IsNullOrEmpty(StartIcon);
-
-        var padding = hasStartIcon ? iconPadding : defaultPadding;
-
-        return (padding, fontSize, lineHeight);
-    }
-
-    private string GetDropdownArrowClass()
-    {
-        var classes = new List<string>
-        {
-            CssManager.Combine(
-                $"absolute {GetIconTopOffset()} -translate-y-1/2 right-2",
-                "transition-colors duration-200 z-10 cursor-pointer"
-            )
-        };
-
-        // Icon color based on state
-        if (HasError)
-        {
-            classes.Add(TextAlertColor);
-        }
-        else if (IsFocused || _isOpen)
-        {
-            classes.Add(ThemeTextDarkColor);
-        }
-        else if (Disabled)
-        {
-            classes.Add("text-black/[0.23]");
-        }
-        else if (Readonly)
-        {
-            classes.Add("text-black/[0.38]");
-        }
-        else
-        {
-            classes.Add(ThemeTextLightColor);
-        }
-
-        return CssManager.Combine(classes.ToArray());
+        return CssManager.Combine(
+            "peer block w-full h-full bg-transparent border-0 outline-none rounded transition-all duration-200",
+            cursor,
+            GetControlTextClass(),
+            "focus:outline-none focus:ring-0",
+            padding,
+            fontSize,
+            "leading-normal");
     }
 
     private string GetDropdownOverlayClass()

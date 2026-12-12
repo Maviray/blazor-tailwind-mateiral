@@ -31,7 +31,6 @@
                                  ElementSize="ElementSize.Small"
                                  StartIcon="lni lni-android-old"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Username)"/>
             </div>
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">
@@ -52,7 +51,6 @@
                                  ElementSize="ElementSize.Regular"
                                  StartIcon="lni lni-angle-double-right"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.FullName)"/>
             </div>
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">
@@ -73,7 +71,6 @@
                                  ElementSize="ElementSize.Large"
                                  StartIcon="lni lni-adobe"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Biography)"/>
             </div>
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">
@@ -105,7 +102,6 @@
                                  Disabled="true"
                                  StartIcon="lni lni-angle-double-right"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.CompanyName)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     User cannot interact with disabled inputs
                 </span>
@@ -130,7 +126,6 @@
                                  Readonly="true"
                                  StartIcon="lni lni-angle-double-right"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.JobTitle)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Value is visible but not editable
                 </span>
@@ -154,7 +149,6 @@
                                  ElementSize="ElementSize.Small"
                                  StartIcon="lni lni-angle-double-right"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Address)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Fully interactive input
                 </span>
@@ -188,7 +182,6 @@
                                  StringInputType="StringInputType.Text"
                                  StartIcon="lni lni-angle-double-right"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.City)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Standard text input
                 </span>
@@ -211,7 +204,6 @@
                                  StartIcon="lni lni lni-euro"
                                  EndIcon="lni lni-power-button"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Password)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Masked password input
                 </span>
@@ -236,7 +228,6 @@
                                  EndIcon="lni lni-power-button"
                                  EndIconAlternative="lni lni-hourglass"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.ConfirmPassword)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Toggle visibility with icon
                 </span>
@@ -259,7 +250,6 @@
                                  StringInputType="StringInputType.Email"
                                  StartIcon="lni lni lni-euro"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Email)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Email format with validation
                 </span>
@@ -280,7 +270,6 @@
                                  StringInputType="StringInputType.Tel"
                                  StartIcon="lni lni lni-euro"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.PhoneNumber)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Telephone number input
                 </span>
@@ -301,7 +290,6 @@
                                  StringInputType="StringInputType.Url"
                                  StartIcon="lni lni lni-euro"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.WebsiteUrl)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     URL format with validation
                 </span>
@@ -322,7 +310,6 @@
                                  StringInputType="StringInputType.Search"
                                  StartIcon="lni lni lni-euro"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.SearchQuery)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Search input with clear button
                 </span>
@@ -454,7 +441,6 @@
                                  HelperText="Enter detailed notes (10-500 characters)"
                                  StartIcon="lni lni lni-euro"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Notes)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Shows guidance below input
                 </span>
@@ -476,7 +462,6 @@
                                  HelperText="Maximum 50 characters"
                                  StartIcon="lni lni lni-euro"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Department)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Limits input length
                 </span>
@@ -496,7 +481,6 @@
                                  ElementSize="ElementSize.Regular"
                                  InferFromModelAttributes="true"
                                  Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Username)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Label, Required, MaxLength auto-inferred from model
                 </span>
@@ -648,9 +632,62 @@
     </div>
 </div>
 
-<!-- Section 7: Complete Parameter Reference -->
+<!-- Section 7: ConvertEmptyToNull -->
 <div class="mb-12">
-    <h2 class="@CssManager.Combine(Tailwind.Theme.Typography.HEADLINE_MEDIUM, "mb-3")">7. Complete Parameter Reference</h2>
+    <h2 class="@CssManager.Combine(Tailwind.Theme.Typography.HEADLINE_MEDIUM, "mb-3")">7. ConvertEmptyToNull</h2>
+    <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-gray-600 mb-6")">
+        By default an emptied field binds an empty string. With ConvertEmptyToNull, empty or whitespace-only text binds null, for string? properties that mean "not set".
+    </p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Null Value -->
+        <div class="space-y-3">
+            <div>
+                <h3 class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "mb-2")">Null Value (Optional Field)</h3>
+                <MaviInputString ConvertEmptyToNull="true" @bind-Value="_formSampleModel.OptionalField1"
+                           ElementSize="ElementSize.Regular"
+                           Label="Optional Field"
+                           HelperText="This field can be null or empty"
+                           StartIcon="lni lni-angle-double-right"
+                           Width="w-full"/>
+                <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "mt-2")">
+                    Current value: <code class="bg-gray-100 px-2 py-1 rounded">@(_formSampleModel.OptionalField1 == null ? "null" : $"\"{_formSampleModel.OptionalField1}\"")</code>
+                </div>
+            </div>
+            <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
+                <code class="text-xs">
+                    ConvertEmptyToNull="true"
+                    @@bind-Value="nullableStringProperty"
+                </code>
+            </div>
+        </div>
+
+        <!-- Clearing to Null -->
+        <div class="space-y-3">
+            <div>
+                <h3 class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "mb-2")">Clears to Null</h3>
+                <MaviInputString ConvertEmptyToNull="true" @bind-Value="_formSampleModel.OptionalField2"
+                           ElementSize="ElementSize.Regular"
+                           Label="Clear Me"
+                           HelperText="Delete all text to set value to null"
+                           StartIcon="lni lni-angle-double-right"
+                           Width="w-full"/>
+                <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "mt-2")">
+                    Current value: <code class="bg-gray-100 px-2 py-1 rounded">@(_formSampleModel.OptionalField2 == null ? "null" : $"\"{_formSampleModel.OptionalField2}\"")</code>
+                </div>
+            </div>
+            <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
+                <code class="text-xs">
+                    Empty/whitespace input → null value
+                </code>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Section 8: Complete Parameter Reference -->
+<div class="mb-12">
+    <h2 class="@CssManager.Combine(Tailwind.Theme.Typography.HEADLINE_MEDIUM, "mb-3")">8. Complete Parameter Reference</h2>
     <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-gray-600 mb-6")">
         All available parameters for MaviInputString component
     </p>
@@ -817,6 +854,22 @@
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">EventCallback</td>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">null</td>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">Event handler for end icon click</td>
+            </tr>
+            <tr>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">
+                    <code>ConvertEmptyToNull</code>
+                </td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">bool</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">false</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">Binds null instead of an empty string when the text is empty or whitespace</td>
+            </tr>
+            <tr class="@Tailwind.Theme.Colors.Background.THEME_LIGHT_ONE_BG">
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">
+                    <code>ShowErrorText</code>
+                </td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">bool</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">true</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">Shows the validation messages below the field, in place of the helper text</td>
             </tr>
             </tbody>
         </table>

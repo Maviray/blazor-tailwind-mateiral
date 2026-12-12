@@ -27,13 +27,13 @@
         <div class="flex flex-col gap-4">
             <div class="flex flex-col lg:flex-row! gap-2">
                 <div class="basis-1/3 flex flex-col">
-                    <MaviInputStringNullable @bind-Value="_sampleToastrDemoModel.Title"
+                    <MaviInputString ConvertEmptyToNull="true" @bind-Value="_sampleToastrDemoModel.Title"
                                              ElementSize="ElementSize.Regular"
                                              StartIcon="lni lni-android-old"
                                              Width="w-full"/>
                 </div>
                 <div class="basis-2/3 flex flex-col gap-2">
-                    <MaviInputStringNullable @bind-Value="_sampleToastrDemoModel.Text"
+                    <MaviInputString ConvertEmptyToNull="true" @bind-Value="_sampleToastrDemoModel.Text"
                                              ElementSize="ElementSize.Regular"
                                              StartIcon="lni lni-android-old"
                                              Width="w-full"/>
@@ -69,10 +69,10 @@
                               StartIcon="lni lni-gears-3"
                               Width="w-full"/>
 
-                <MaviInputInteger @bind-Value="_sampleToastrDemoModel.Duration"
-                                  ElementSize="ElementSize.Small"
-                                  StartIcon="lni lni-android-old"
-                                  Width="w-full"/>
+                <MaviInputNumber @bind-Value="_sampleToastrDemoModel.Duration"
+                                 ElementSize="ElementSize.Small"
+                                 StartIcon="lni lni-android-old"
+                                 Width="w-full"/>
                 <MaviCheckbox @bind-Value="_sampleToastrDemoModel.ShowProgress" ElementSize="ElementSize.Large" Label="Show Progress"/>
             </div>
             <div>

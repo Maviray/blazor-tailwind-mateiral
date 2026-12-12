@@ -1,4 +1,6 @@
-﻿using Maviray.Blazor.Components.Material.Tests.TestUtilities;
+﻿using Maviray.Blazor.Components.Core.Enums;
+using Maviray.Blazor.Components.Material.Constants;
+using Maviray.Blazor.Components.Material.Tests.TestUtilities;
 
 namespace Maviray.Blazor.Components.Material.Tests.Theme;
 
@@ -25,4 +27,40 @@ public class StylesheetTests
 
     [Fact]
     public void FontUi_IsInter() => LibraryStylesheet.Theme().Should().Contain("--font-ui: \"Inter\"");
+
+    [Fact]
+    public void RoleClasses_AreGenerated()
+    {
+        var css = LibraryStylesheet.Minified();
+
+        foreach (var scheme in Enum.GetValues<ThemeColorScheme>())
+        {
+            var classes = ThemeRoleClasses.For(scheme);
+            var values = new[]
+            {
+                classes.Fill, classes.FillHover, classes.OnFill, classes.Text,
+                classes.Border, classes.Tonal, classes.TonalBorder, classes.TonalDivide, classes.TonalHover, classes.OnTonal
+            };
+            foreach (var value in values)
+                css.Should().Contain(LibraryStylesheet.ClassSelector(value), $"{scheme} uses {value}");
+        }
+    }
+
+    [Fact]
+    public void RoleTokens_AreDefinedInStylesheet()
+    {
+        var css = LibraryStylesheet.Minified();
+
+        foreach (var scheme in Enum.GetValues<ThemeColorScheme>())
+        {
+            var role = scheme.ToString().ToLowerInvariant();
+            var tokens = new[]
+            {
+                $"--theme-{role}-fill:", $"--theme-{role}-fill-hover:", $"--theme-on-{role}:",
+                $"--theme-{role}-text:", $"--theme-{role}-tonal:", $"--theme-on-{role}-tonal:"
+            };
+            foreach (var token in tokens)
+                css.Should().Contain(token);
+        }
+    }
 }

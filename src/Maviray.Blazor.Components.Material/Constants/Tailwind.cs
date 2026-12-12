@@ -3985,85 +3985,112 @@ public static class Tailwind
             #region Button Variant Colors
 
             public const string BUTTON_FILLED_DEFAULT =
-                "bg-(--theme-light-six) text-neutral-900 hover:bg-(--theme-default-seven) hover:shadow-lg active:bg-(--theme-default-eight)";
+                
+                "bg-(--theme-default-fill) text-(--theme-on-default) hover:bg-(--theme-default-fill-hover) hover:shadow-lg active:bg-(--theme-default-fill-hover)";
 
             public const string BUTTON_FILLED_PRIMARY =
-                "bg-(--theme-primary-eight) text-white hover:bg-(--theme-primary-nine) hover:shadow-lg active:bg-(--theme-primary-four)";
+                
+                "bg-(--theme-primary-fill) text-(--theme-on-primary) hover:bg-(--theme-primary-fill-hover) hover:shadow-lg active:bg-(--theme-primary-fill-hover)";
 
             public const string BUTTON_FILLED_SECONDARY =
-                "bg-(--theme-secondary-six) text-white hover:bg-(--theme-secondary-seven) hover:shadow-lg active:bg-(--theme-secondary-eight)";
+                
+                "bg-(--theme-secondary-fill) text-(--theme-on-secondary) hover:bg-(--theme-secondary-fill-hover) hover:shadow-lg active:bg-(--theme-secondary-fill-hover)";
 
             public const string BUTTON_FILLED_SUCCESS
-                = "bg-(--theme-success-seven) text-white hover:bg-(--theme-success-eight) hover:shadow-lg active:bg-(--theme-success-nine)";
+                = 
+                "bg-(--theme-success-fill) text-(--theme-on-success) hover:bg-(--theme-success-fill-hover) hover:shadow-lg active:bg-(--theme-success-fill-hover)";
 
             public const string BUTTON_FILLED_ALERT
-                = "bg-(--theme-alert-seven) text-white hover:bg-(--theme-alert-eight) hover:shadow-lg active:bg-(--theme-alert-nine)";
+                = 
+                "bg-(--theme-alert-fill) text-(--theme-on-alert) hover:bg-(--theme-alert-fill-hover) hover:shadow-lg active:bg-(--theme-alert-fill-hover)";
 
             public const string BUTTON_FILLED_WARNING
-                = "bg-(--theme-warning-seven) text-(--theme-dark-ten) hover:bg-(--theme-warning-eight) hover:shadow-lg active:bg-(--theme-warning-nine)";
+                = 
+                "bg-(--theme-warning-fill) text-(--theme-on-warning) hover:bg-(--theme-warning-fill-hover) hover:shadow-lg active:bg-(--theme-warning-fill-hover)";
 
             public const string BUTTON_FILLED_INFO
-                = "bg-(--theme-info-six) text-white hover:bg-(--theme-info-seven) hover:shadow-lg active:bg-(--theme-info-eight)";
+                = 
+                "bg-(--theme-info-fill) text-(--theme-on-info) hover:bg-(--theme-info-fill-hover) hover:shadow-lg active:bg-(--theme-info-fill-hover)";
 
             public const string BUTTON_FILLED_DARK
-                = "bg-(--theme-dark-eight) text-white hover:bg-(--theme-dark-nine) hover:shadow-lg active:bg-(--theme-dark-ten)";
+                = 
+                "bg-(--theme-dark-fill) text-(--theme-on-dark) hover:bg-(--theme-dark-fill-hover) hover:shadow-lg active:bg-(--theme-dark-fill-hover)";
 
             public const string BUTTON_FILLED_LIGHT
-                = "bg-(--theme-light-two) text-(--theme-dark-eight) hover:bg-(--theme-light-three) hover:shadow-lg active:bg-(--theme-light-four)";
+                = 
+                "bg-(--theme-light-fill) text-(--theme-on-light) hover:bg-(--theme-light-fill-hover) hover:shadow-lg active:bg-(--theme-light-fill-hover)";
 
             public const string BUTTON_OUTLINED_DEFAULT
-                = "border-(--theme-default-seven) text-(--theme-default-nine) hover:border-(--theme-default-eight) hover:bg-(--theme-default-one) active:bg-(--theme-default-two)";
+                = 
+                "border-(--theme-default-text) text-(--theme-default-text) hover:bg-(--theme-default-tonal) active:bg-(--theme-default-tonal)";
 
             public const string BUTTON_OUTLINED_PRIMARY
-                = "border-(--theme-primary-six) text-(--theme-primary-six) hover:border-(--theme-primary-seven) hover:bg-(--theme-primary-one) active:bg-(--theme-primary-two)";
+                = 
+                "border-(--theme-primary-text) text-(--theme-primary-text) hover:bg-(--theme-primary-tonal) active:bg-(--theme-primary-tonal)";
 
             public const string BUTTON_OUTLINED_SECONDARY
-                = "border-(--theme-secondary-six) text-(--theme-secondary-seven) hover:border-(--theme-secondary-seven) hover:bg-(--theme-secondary-one) active:bg-(--theme-secondary-two)";
+                = 
+                "border-(--theme-secondary-text) text-(--theme-secondary-text) hover:bg-(--theme-secondary-tonal) active:bg-(--theme-secondary-tonal)";
 
             public const string BUTTON_OUTLINED_SUCCESS
-                = "border-(--theme-success-seven) text-(--theme-success-eight) hover:border-(--theme-success-eight) hover:bg-(--theme-success-one) active:bg-(--theme-success-two)";
+                = 
+                "border-(--theme-success-text) text-(--theme-success-text) hover:bg-(--theme-success-tonal) active:bg-(--theme-success-tonal)";
 
             public const string BUTTON_OUTLINED_ALERT
-                = "border-(--theme-alert-seven) text-(--theme-alert-eight) hover:border-(--theme-alert-eight) hover:bg-(--theme-alert-one) active:bg-(--theme-alert-two)";
+                = 
+                "border-(--theme-alert-text) text-(--theme-alert-text) hover:bg-(--theme-alert-tonal) active:bg-(--theme-alert-tonal)";
 
             public const string BUTTON_OUTLINED_WARNING
-                = "border-(--theme-warning-seven) text-(--theme-warning-eight) hover:border-(--theme-warning-eight) hover:bg-(--theme-warning-one) active:bg-(--theme-warning-two)";
+                = 
+                "border-(--theme-warning-text) text-(--theme-warning-text) hover:bg-(--theme-warning-tonal) active:bg-(--theme-warning-tonal)";
 
             public const string BUTTON_OUTLINED_INFO
-                = "border-(--theme-info-six) text-(--theme-info-seven) hover:border-(--theme-info-seven) hover:bg-(--theme-info-one) active:bg-(--theme-info-two)";
+                = 
+                "border-(--theme-info-text) text-(--theme-info-text) hover:bg-(--theme-info-tonal) active:bg-(--theme-info-tonal)";
 
             public const string BUTTON_OUTLINED_DARK
-                = "border-(--theme-dark-eight) text-(--theme-dark-eight) hover:border-(--theme-dark-nine) hover:bg-(--theme-dark-one) active:bg-(--theme-dark-two)";
+                = 
+                "border-(--theme-dark-text) text-(--theme-dark-text) hover:bg-(--theme-dark-tonal) active:bg-(--theme-dark-tonal)";
 
             public const string BUTTON_OUTLINED_LIGHT
-                = "border-(--theme-light-six) text-(--theme-light-nine) hover:border-(--theme-light-seven) hover:bg-(--theme-light-one) active:bg-(--theme-light-two)";
+                = 
+                "border-(--theme-light-text) text-(--theme-light-text) hover:bg-(--theme-light-tonal) active:bg-(--theme-light-tonal)";
 
             public const string BUTTON_TEXT_DEFAULT
-                = "text-(--theme-default-nine) hover:bg-(--theme-default-one) active:bg-(--theme-default-two)";
+                = 
+                "text-(--theme-default-text) hover:bg-(--theme-default-tonal) active:bg-(--theme-default-tonal)";
 
             public const string BUTTON_TEXT_PRIMARY
-                = "text-(--theme-primary-six) hover:bg-(--theme-primary-one) active:bg-(--theme-primary-two)";
+                = 
+                "text-(--theme-primary-text) hover:bg-(--theme-primary-tonal) active:bg-(--theme-primary-tonal)";
 
             public const string BUTTON_TEXT_SECONDARY
-                = "text-(--theme-secondary-seven) hover:bg-(--theme-secondary-one) active:bg-(--theme-secondary-two)";
+                = 
+                "text-(--theme-secondary-text) hover:bg-(--theme-secondary-tonal) active:bg-(--theme-secondary-tonal)";
 
             public const string BUTTON_TEXT_SUCCESS
-                = "text-(--theme-success-eight) hover:bg-(--theme-success-one) active:bg-(--theme-success-two)";
+                = 
+                "text-(--theme-success-text) hover:bg-(--theme-success-tonal) active:bg-(--theme-success-tonal)";
 
             public const string BUTTON_TEXT_ALERT
-                = "text-(--theme-alert-eight) hover:bg-(--theme-alert-one) active:bg-(--theme-alert-two)";
+                = 
+                "text-(--theme-alert-text) hover:bg-(--theme-alert-tonal) active:bg-(--theme-alert-tonal)";
 
             public const string BUTTON_TEXT_WARNING
-                = "text-(--theme-warning-eight) hover:bg-(--theme-warning-one) active:bg-(--theme-warning-two)";
+                = 
+                "text-(--theme-warning-text) hover:bg-(--theme-warning-tonal) active:bg-(--theme-warning-tonal)";
 
             public const string BUTTON_TEXT_INFO
-                = "text-(--theme-info-seven) hover:bg-(--theme-info-one) active:bg-(--theme-info-two)";
+                = 
+                "text-(--theme-info-text) hover:bg-(--theme-info-tonal) active:bg-(--theme-info-tonal)";
 
             public const string BUTTON_TEXT_DARK
-                = "text-(--theme-dark-eight) hover:bg-(--theme-dark-one) active:bg-(--theme-dark-two)";
+                = 
+                "text-(--theme-dark-text) hover:bg-(--theme-dark-tonal) active:bg-(--theme-dark-tonal)";
 
             public const string BUTTON_TEXT_LIGHT
-                = "text-(--theme-light-nine) hover:bg-(--theme-light-one) active:bg-(--theme-light-two)";
+                = 
+                "text-(--theme-light-text) hover:bg-(--theme-light-tonal) active:bg-(--theme-light-tonal)";
 
             #endregion
         }
@@ -4081,25 +4108,31 @@ public static class Tailwind
 
         public static class Badge
         {
-            public const string PRIMARY = "inline-flex items-center rounded-full bg-(--theme-primary-one) text-(--theme-primary-ten) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
-            public const string SECONDARY = "inline-flex items-center rounded-full bg-(--theme-secondary-one) text-(--theme-secondary-ten) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
-            public const string SUCCESS = "inline-flex items-center rounded-full bg-(--theme-success-one) text-(--theme-success-ten) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
-            public const string ALERT = "inline-flex items-center rounded-full bg-(--theme-alert-one) text-(--theme-alert-ten) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
-            public const string WARNING = "inline-flex items-center rounded-full bg-(--theme-warning-one) text-(--theme-warning-ten) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
-            public const string INFO = "inline-flex items-center rounded-full bg-(--theme-info-one) text-(--theme-info-ten) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
-            public const string DARK = "inline-flex items-center rounded-full bg-(--theme-dark-one) text-(--theme-dark-ten) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
-            public const string LIGHT = "inline-flex items-center rounded-full bg-(--theme-light-one) text-(--theme-light-ten) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
-            public const string DEFAULT = "inline-flex items-center rounded-full bg-(--theme-default-one) text-(--theme-default-ten) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string PRIMARY = "inline-flex items-center rounded-full bg-(--theme-primary-tonal) text-(--theme-on-primary-tonal) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string SECONDARY = "inline-flex items-center rounded-full bg-(--theme-secondary-tonal) text-(--theme-on-secondary-tonal) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string TERTIARY = "inline-flex items-center rounded-full bg-(--theme-tertiary-tonal) text-(--theme-on-tertiary-tonal) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string ACCENT = "inline-flex items-center rounded-full bg-(--theme-accent-tonal) text-(--theme-on-accent-tonal) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string HIGHLIGHT = "inline-flex items-center rounded-full bg-(--theme-highlight-tonal) text-(--theme-on-highlight-tonal) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string SUCCESS = "inline-flex items-center rounded-full bg-(--theme-success-tonal) text-(--theme-on-success-tonal) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string ALERT = "inline-flex items-center rounded-full bg-(--theme-alert-tonal) text-(--theme-on-alert-tonal) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string WARNING = "inline-flex items-center rounded-full bg-(--theme-warning-tonal) text-(--theme-on-warning-tonal) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string INFO = "inline-flex items-center rounded-full bg-(--theme-info-tonal) text-(--theme-on-info-tonal) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string DARK = "inline-flex items-center rounded-full bg-(--theme-dark-tonal) text-(--theme-on-dark-tonal) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string LIGHT = "inline-flex items-center rounded-full bg-(--theme-light-tonal) text-(--theme-on-light-tonal) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string DEFAULT = "inline-flex items-center rounded-full bg-(--theme-default-tonal) text-(--theme-on-default-tonal) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
 
-            public const string PRIMARY_DARK = "inline-flex items-center rounded-full bg-(--theme-primary-four) text-(--theme-primary-ten) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
-            public const string SECONDARY_DARK = "inline-flex items-center rounded-full bg-(--theme-secondary-four) text-(--theme-secondary-ten) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
-            public const string SUCCESS_DARK = "inline-flex items-center rounded-full bg-(--theme-success-four) text-(--theme-success-ten) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
-            public const string ALERT_DARK = "inline-flex items-center rounded-full bg-(--theme-alert-four) text-(--theme-alert-ten) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
-            public const string WARNING_DARK = "inline-flex items-center rounded-full bg-(--theme-warning-four) text-(--theme-warning-ten) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
-            public const string INFO_DARK = "inline-flex items-center rounded-full bg-(--theme-info-four) text-(--theme-info-ten) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
-            public const string DARK_DARK = "inline-flex items-center rounded-full bg-(--theme-dark-four) text-(--theme-dark-ten) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
-            public const string LIGHT_DARK = "inline-flex items-center rounded-full bg-(--theme-light-four) text-(--theme-light-ten) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
-            public const string DEFAULT_DARK = "inline-flex items-center rounded-full bg-(--theme-default-four) text-(--theme-default-ten) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string PRIMARY_DARK = "inline-flex items-center rounded-full bg-(--theme-primary-fill) text-(--theme-on-primary) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string SECONDARY_DARK = "inline-flex items-center rounded-full bg-(--theme-secondary-fill) text-(--theme-on-secondary) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string TERTIARY_DARK = "inline-flex items-center rounded-full bg-(--theme-tertiary-fill) text-(--theme-on-tertiary) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string ACCENT_DARK = "inline-flex items-center rounded-full bg-(--theme-accent-fill) text-(--theme-on-accent) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string HIGHLIGHT_DARK = "inline-flex items-center rounded-full bg-(--theme-highlight-fill) text-(--theme-on-highlight) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string SUCCESS_DARK = "inline-flex items-center rounded-full bg-(--theme-success-fill) text-(--theme-on-success) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string ALERT_DARK = "inline-flex items-center rounded-full bg-(--theme-alert-fill) text-(--theme-on-alert) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string WARNING_DARK = "inline-flex items-center rounded-full bg-(--theme-warning-fill) text-(--theme-on-warning) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string INFO_DARK = "inline-flex items-center rounded-full bg-(--theme-info-fill) text-(--theme-on-info) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string DARK_DARK = "inline-flex items-center rounded-full bg-(--theme-dark-fill) text-(--theme-on-dark) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string LIGHT_DARK = "inline-flex items-center rounded-full bg-(--theme-light-fill) text-(--theme-on-light) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
+            public const string DEFAULT_DARK = "inline-flex items-center rounded-full bg-(--theme-default-fill) text-(--theme-on-default) px-2 py-0.5 text-xs font-semibold leading-4 font-ui";
         }
 
         public static class ZIndex

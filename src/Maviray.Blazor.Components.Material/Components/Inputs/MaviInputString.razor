@@ -5,97 +5,33 @@
 @inherits MaviMaterialInputBase<string>
 
 <div class="@Width">
-    <!-- Floating Label Input Container -->
-    <div class="@GetContainerClass()" style="@FieldThemeStyle">
-        <!-- Input Field -->
+    <MaviFieldShell Field="this">
         <input value="@CurrentValue"
                placeholder=" "
                @onchange="HandleChange"
                type="@GetInputType()"
                id="@Id"
-               maxlength="@MaxLength"
+               maxlength="@EffectiveMaxLength"
                disabled="@Disabled"
                readonly="@Readonly"
                class="@BuildInputClass()"
                style="@Style"
                title="@GetTitle()"
-               aria-describedby="@GetAriaDescribedByString()"
+               aria-describedby="@FieldDescribedBy"
                aria-invalid="@GetAreaInvalidValue()"
-               aria-label="@Label"
-               aria-required="@Required.ToString().ToLowerInvariant()"
+               aria-label="@EffectiveLabel"
+               aria-required="@EffectiveRequired.ToString().ToLowerInvariant()"
                data-val="@(!Disabled && !Readonly ? "true" : "false")"
                @attributes="InputAttributes"/>
-
-        <!-- Floating Label -->
-        @if (!string.IsNullOrEmpty(Label))
-        {
-            <label for="@Id"
-                   class="@BuildLabelClass()"
-                   title="@Title">
-                @Label
-                @if (Required && !Disabled && !Readonly)
-                {
-                    <span class="@BuildRequiredAsteriskClass()">*</span>
-                }
-            </label>
-        }
-
-        <!-- Start Icon -->
-        @if (!string.IsNullOrEmpty(StartIcon))
-        {
-            <div class="@GetStartIconClass()">
-                <i class="@StartIcon text-xl"></i>
-            </div>
-        }
-
-        <!-- End Icon (Clickable) or Loading Spinner -->
-        @if (!string.IsNullOrEmpty(EndIcon))
-        {
-            @if (IsEndIconLoading)
-            {
-                <!-- Loading Spinner -->
-                <div class="@GetEndIconLoadingClass()"
-                     aria-label="Loading"
-                     role="status">
-                    <div class="animate-spin rounded-full border-2 border-solid border-current border-r-transparent"
-                         style="@GetLoadingSpinnerSize()">
-                    </div>
-                </div>
-            }
-            else
-            {
-                <!-- End Icon Button -->
-                <button type="button"
-                        class="@GetEndIconClass()"
-                        @onclick="HandleEndIconClick"
-                        disabled="@(Disabled || EndIconDisabled)"
-                        title="@ButtonLabel"
-                        aria-label="@ButtonLabel"
-                        tabindex="-1">
-                    <i class="@EndIcon text-xl"></i>
-                </button>
-            }
-        }
-
-        <!-- Fieldset for Outlined Border -->
-        <fieldset aria-hidden="true" class="@BuildFieldsetClass()">
-            <legend class="@BuildLegendClass()">
-                <span class="@(string.IsNullOrEmpty(Label) || Disabled || Readonly ? "" : "px-2")">@Label@(Required && !Disabled && !Readonly ? " *" : "")</span>
-            </legend>
-        </fieldset>
-    </div>
-
-    <!-- Helper Text -->
-    @if (DisplayHelperText && !string.IsNullOrEmpty(HelperText))
-    {
-        <div class="mt-1.5 px-3.5 text-xs leading-tight text-black/60" id="@($"{Id}-helper")">
-            @HelperText
-        </div>
-    }
+    </MaviFieldShell>
 </div>
 
 @code {
     private bool _passwordVisible;
+
+    // Inferred from the model's attributes. Parameters always win, and the component never writes them.
+    private int? _inferredMaxLength;
+    private StringInputType? _inferredInputType;
 
     #region String-Specific Parameters
 
@@ -118,11 +54,24 @@
     [Parameter]
     public bool TogglePasswordOnClick { get; set; }
 
+    /// <summary>
+    ///     When true, empty or whitespace-only text binds <c>null</c> instead of an empty string. Use it for a
+    ///     <c>string?</c> property that means "not set" when the field is cleared. Default is false.
+    /// </summary>
+    [Parameter]
+    public bool ConvertEmptyToNull { get; set; }
+
     #endregion
 
     #region Overrides
 
     protected override bool HasValue => !string.IsNullOrWhiteSpace(CurrentValue);
+
+    private int EffectiveMaxLength =>
+        MaxLength == FormatConstants.DEFAULT_MAX_STRING_INPUT_LIMIT ? _inferredMaxLength ?? MaxLength : MaxLength;
+
+    private StringInputType EffectiveStringInputType =>
+        StringInputType == StringInputType.Text ? _inferredInputType ?? StringInputType.Text : StringInputType;
 
     protected override bool TryParseValueFromString(
         string? value,
@@ -136,7 +85,8 @@
             Logger?.LogDebugLifeCycle(Id, GetType());
         }
 
-        result = value ?? string.Empty;
+        // Null is a valid bound value with ConvertEmptyToNull.
+        result = ToBoundText(value)!;
         validationErrorMessage = null;
         return true;
     }
@@ -147,7 +97,7 @@
         if (Disabled || Readonly)
             return Task.CompletedTask;
 
-        SetValueWhileTyping(e.Value?.ToString());
+        SetValueWhileTyping(ToBoundText(e.Value?.ToString()));
         // Don't trigger validation on every keystroke - just update the UI
 
         return Task.CompletedTask;
@@ -159,92 +109,45 @@
         if (Disabled || Readonly)
             return Task.CompletedTask;
 
-        CommitValue(e.Value?.ToString());
+        CommitValue(ToBoundText(e.Value?.ToString()));
 
         return Task.CompletedTask;
     }
 
-    protected override async Task HandleEndIconClick(MouseEventArgs args)
+    // A click on the end icon also shows or hides the password, as private state like the icon swap.
+    private protected override void ToggleEndIcon()
     {
-        if (EnableLifeCycleLogging)
+        base.ToggleEndIcon();
+
+        if (TogglePasswordOnClick)
         {
-            Logger?.LogDebugLifeCycle(Id, GetType());
-        }
-
-        if (Disabled || EndIconDisabled || IsEndIconLoading)
-            return;
-
-        try
-        {
-            // Show loading state
-            IsEndIconLoading = true;
-            StateHasChanged();
-
-            // Handle password visibility toggle
-            if (TogglePasswordOnClick)
-            {
-                _passwordVisible = !_passwordVisible;
-            }
-
-            // Handle icon swap if alternative is provided
-            if (!string.IsNullOrEmpty(EndIcon) && !string.IsNullOrWhiteSpace(EndIconAlternative))
-            {
-                (EndIcon, EndIconAlternative) = (EndIconAlternative, EndIcon);
-            }
-
-            // Invoke custom callback
-            if (OnEndIconClick.HasDelegate)
-            {
-                var customArgs = new MouseClickEventArgs(Id, args);
-
-                await OnEndIconClick.InvokeAsync(customArgs);
-            }
-        }
-        finally
-        {
-            // Hide loading state
-            IsEndIconLoading = false;
-            StateHasChanged();
+            _passwordVisible = !_passwordVisible;
         }
     }
 
+    // Used while MaxLength and StringInputType keep their defaults.
     protected override void InferTypeSpecificAttributes(PropertyInfo propertyInfo)
     {
-        // Infer MaxLength if still at default value
-        if (MaxLength == FormatConstants.DEFAULT_MAX_STRING_INPUT_LIMIT)
+        _inferredMaxLength = InferMaxLength(propertyInfo);
+
+        _inferredInputType = propertyInfo.GetCustomAttributes<DataTypeAttribute>().FirstOrDefault()?.DataType switch
         {
-            var maxLengthAttr = propertyInfo.GetCustomAttribute<MaxLengthAttribute>();
-            var stringLengthAttr = propertyInfo.GetCustomAttribute<StringLengthAttribute>();
-
-            var inferredMaxLength = maxLengthAttr?.Length ?? stringLengthAttr?.MaximumLength;
-
-            if (inferredMaxLength.HasValue)
-            {
-                MaxLength = inferredMaxLength.Value;
-            }
-        }
-
-        // Infer StringInputType if still at default (Text)
-        if (StringInputType != StringInputType.Text)
-            return;
-
-        var dataTypeAttr = propertyInfo.GetCustomAttributes<DataTypeAttribute>().FirstOrDefault();
-        if (dataTypeAttr != null)
-        {
-            StringInputType = dataTypeAttr.DataType switch
-            {
-                DataType.Password => StringInputType.Password,
-                DataType.EmailAddress => StringInputType.Email,
-                DataType.PhoneNumber => StringInputType.Tel,
-                DataType.Url => StringInputType.Url,
-                _ => StringInputType.Text
-            };
-        }
+            null => null,
+            DataType.Password => StringInputType.Password,
+            DataType.EmailAddress => StringInputType.Email,
+            DataType.PhoneNumber => StringInputType.Tel,
+            DataType.Url => StringInputType.Url,
+            _ => StringInputType.Text
+        };
     }
 
     #endregion
 
     #region Private Methods
+
+    // Empty or whitespace-only text is null with ConvertEmptyToNull, and as typed otherwise.
+    private string? ToBoundText(string? text) =>
+        ConvertEmptyToNull && string.IsNullOrWhiteSpace(text) ? null : text ?? string.Empty;
 
     /// <summary>
     ///     Determines the HTML input type attribute based on StringInputType and password visibility.
@@ -252,12 +155,12 @@
     private string GetInputType()
     {
         // Override type for password visibility toggle
-        if (StringInputType == StringInputType.Password && _passwordVisible)
+        if (EffectiveStringInputType == StringInputType.Password && _passwordVisible)
         {
             return "text";
         }
 
-        return StringInputType switch
+        return EffectiveStringInputType switch
         {
             StringInputType.Password => "password",
             StringInputType.Email => "email",

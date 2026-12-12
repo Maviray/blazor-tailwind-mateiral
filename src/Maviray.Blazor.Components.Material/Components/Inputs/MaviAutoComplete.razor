@@ -1,5 +1,4 @@
 ﻿@typeparam TItem
-@using System.ComponentModel.DataAnnotations
 @using System.Diagnostics.CodeAnalysis
 @using System.Reflection
 @using Maviray.Blazor.Components.Core.Constants
@@ -7,142 +6,91 @@
 @inherits MaviMaterialInputBase<TItem>
 
 <div class="@Width relative">
-    <!-- Floating Label Input Container -->
-    <div class="@GetContainerClass()" style="@FieldThemeStyle" @ref="_inputContainerRef">
-        <!-- Input Field -->
-        <input value="@GetDisplayText()"
-               placeholder=" "
-               @oninput="HandleInput"
-               @onchange="HandleChange"
-               @onkeydown="HandleKeyDown"
-               type="text"
-               id="@Id"
-               maxlength="@MaxLength"
-               disabled="@Disabled"
-               readonly="@Readonly"
-               autocomplete="off"
-               class="@BuildInputClass()"
-               style="@Style"
-               title="@GetTitle()"
-               aria-describedby="@GetAriaDescribedByString()"
-               aria-invalid="@GetAreaInvalidValue()"
-               aria-label="@Label"
-               aria-required="@Required.ToString().ToLowerInvariant()"
-               aria-expanded="@_isDropdownOpen.ToString().ToLowerInvariant()"
-               aria-autocomplete="list"
-               aria-controls="@($"{Id}-listbox")"
-               data-val="@(!Disabled && !Readonly ? "true" : "false")"
-               @onblur="OnBlur"
-               @attributes="AdditionalAttributes"/>
-
-        <!-- Floating Label -->
-        @if (!string.IsNullOrEmpty(Label))
-        {
-            <label for="@Id"
-                   class="@BuildLabelClass()"
-                   title="@Title">
-                @Label
-                @if (Required && !Disabled && !Readonly)
-                {
-                    <span class="@BuildRequiredAsteriskClass()">*</span>
-                }
-            </label>
-        }
-
-        <!-- Start Icon -->
-        @if (!string.IsNullOrEmpty(StartIcon))
-        {
-            <div class="@GetStartIconClass()">
-                <i class="@StartIcon text-xl"></i>
-            </div>
-        }
-
-        <!-- End Icon (Search/Clear) or Loading Spinner -->
-        @if (!string.IsNullOrEmpty(EndIcon))
-        {
-            @if (_isEndIconLoading)
+    <MaviFieldShell Field="this">
+        <ChildContent>
+            <input value="@GetDisplayText()"
+                   placeholder=" "
+                   @oninput="HandleInput"
+                   @onchange="HandleChange"
+                   @onkeydown="HandleKeyDown"
+                   type="text"
+                   id="@Id"
+                   maxlength="@EffectiveMaxLength"
+                   disabled="@Disabled"
+                   readonly="@Readonly"
+                   autocomplete="off"
+                   class="@BuildInputClass()"
+                   style="@Style"
+                   title="@GetTitle()"
+                   aria-describedby="@FieldDescribedBy"
+                   aria-invalid="@GetAreaInvalidValue()"
+                   aria-label="@EffectiveLabel"
+                   aria-required="@EffectiveRequired.ToString().ToLowerInvariant()"
+                   aria-expanded="@_isDropdownOpen.ToString().ToLowerInvariant()"
+                   aria-autocomplete="list"
+                   aria-controls="@($"{Id}-listbox")"
+                   data-val="@(!Disabled && !Readonly ? "true" : "false")"
+                   @onblur="OnBlur"
+                   @attributes="AdditionalAttributes"/>
+        </ChildContent>
+        <EndIconContent>
+            <!-- A clear icon while there is text to clear, otherwise the app's end icon or the search icon -->
+            @if (IsClearIconShown)
             {
-                <!-- Loading Spinner -->
-                <div class="@GetEndIconLoadingClass()"
-                     aria-label="Loading"
-                     role="status">
-                    <div class="animate-spin rounded-full border-2 border-solid border-current border-r-transparent"
-                         style="@GetLoadingSpinnerSize()">
-                    </div>
-                </div>
+                <MaviIcon Name="IconName.XMark" Size="IconSize.Small"/>
+            }
+            else if (!string.IsNullOrEmpty(EffectiveEndIcon))
+            {
+                <i class="@EffectiveEndIcon text-xl"></i>
             }
             else
             {
-                <!-- End Icon Button -->
-                <button type="button"
-                        class="@GetEndIconClass()"
-                        @onclick="HandleEndIconClick"
-                        disabled="@(Disabled || EndIconDisabled)"
-                        title="@ButtonLabel"
-                        aria-label="@ButtonLabel"
-                        tabindex="-1">
-                    <i class="@GetCurrentEndIcon() text-xl"></i>
-                </button>
+                <MaviIcon Name="IconName.MagnifyingGlass" Size="IconSize.Small"/>
             }
-        }
-
-        <!-- Fieldset for Outlined Border -->
-        <fieldset aria-hidden="true" class="@BuildFieldsetClass()">
-            <legend class="@BuildLegendClass()">
-                <span class="@(string.IsNullOrEmpty(Label) || Disabled || Readonly ? "" : "px-2")">@Label@(Required && !Disabled && !Readonly ? " *" : "")</span>
-            </legend>
-        </fieldset>
-    </div>
-
-    <!-- Dropdown List -->
-    @if (_isDropdownOpen && _options != null && _options.Any())
-    {
-        <div class="@GetDropdownClass()"
-             id="@($"{Id}-listbox")"
-             role="listbox"
-             aria-label="@($"{Label} options")"
-             @onmousedown:preventDefault>
-            @foreach (var (option, index) in _options.Select((o, i) => (o, i)))
+        </EndIconContent>
+        <PopupContent>
+            <!-- Dropdown List -->
+            @if (_isDropdownOpen && _options != null && _options.Any())
             {
-                <div class="@GetOptionClass(index)"
-                     role="option"
-                     aria-selected="@(index == _highlightedIndex).ToString().ToLowerInvariant()"
-                     @onclick="() => SelectOption(option)"
-                     @onmouseenter="() => _highlightedIndex = index">
-                    @if (ItemTemplate != null)
+                <div class="@GetDropdownClass()"
+                     id="@($"{Id}-listbox")"
+                     role="listbox"
+                     aria-label="@($"{EffectiveLabel} options")"
+                     @onmousedown:preventDefault>
+                    @foreach (var (option, index) in _options.Select((o, i) => (o, i)))
                     {
-                        @ItemTemplate(option)
-                    }
-                    else
-                    {
-                        <span>@GetItemText(option)</span>
+                        <div class="@GetOptionClass(index)"
+                             role="option"
+                             aria-selected="@(index == _highlightedIndex).ToString().ToLowerInvariant()"
+                             @onclick="() => SelectOption(option)"
+                             @onmouseenter="() => _highlightedIndex = index">
+                            @if (ItemTemplate != null)
+                            {
+                                @ItemTemplate(option)
+                            }
+                            else
+                            {
+                                <span>@GetItemText(option)</span>
+                            }
+                        </div>
                     }
                 </div>
             }
-        </div>
-    }
 
-    <!-- No Results Message -->
-    @if (_isDropdownOpen && _options != null && !_options.Any() && !string.IsNullOrWhiteSpace(_searchText))
-    {
-        <div class="@GetDropdownClass()">
-            <div class="px-4 py-3 text-sm text-(--theme-default-seven)">
-                @NoResultsText
-            </div>
-        </div>
-    }
-
-    <!-- Helper Text -->
-    @if (DisplayHelperText && !string.IsNullOrEmpty(HelperText))
-    {
-        <div class="mt-1.5 px-3.5 text-xs leading-tight text-black/60" id="@($"{Id}-helper")">
-            @HelperText
-        </div>
-    }
+            <!-- No Results Message -->
+            @if (_isDropdownOpen && _options != null && !_options.Any() && !string.IsNullOrWhiteSpace(_searchText))
+            {
+                <div class="@GetDropdownClass()">
+                    <div class="px-4 py-3 text-sm text-(--theme-default-seven)">
+                        @NoResultsText
+                    </div>
+                </div>
+            }
+        </PopupContent>
+    </MaviFieldShell>
 </div>
 
 @code {
-    private ElementReference _inputContainerRef;
     private List<TItem>? _options;
     private bool _isDropdownOpen;
     private int _highlightedIndex = -1;
@@ -150,6 +98,9 @@
     private TItem? _selectedItem;
     private bool _isEndIconLoading;
     private CancellationTokenSource? _debounceTokenSource;
+
+    // Inferred from the model's attributes. The parameter always wins, and the component never writes it.
+    private int? _inferredMaxLength;
 
     #region AutoComplete-Specific Parameters
 
@@ -238,17 +189,6 @@
         }
 
         base.OnInitialized();
-
-        // Set default end icon if not specified
-        if (string.IsNullOrEmpty(EndIcon))
-        {
-            EndIcon = "material-symbols:search";
-        }
-
-        if (string.IsNullOrEmpty(ButtonLabel))
-        {
-            ButtonLabel = "Search";
-        }
     }
 
     protected override void OnParametersSet()
@@ -345,21 +285,9 @@
         CloseDropdown();
     }
 
-    protected override void InferTypeSpecificAttributes(PropertyInfo propertyInfo)
-    {
-        // Infer MaxLength if still at default value
-        if (MaxLength != FormatConstants.DEFAULT_MAX_STRING_INPUT_LIMIT) return;
-
-        var maxLengthAttr = propertyInfo.GetCustomAttribute<MaxLengthAttribute>();
-        var stringLengthAttr = propertyInfo.GetCustomAttribute<StringLengthAttribute>();
-
-        var inferredMaxLength = maxLengthAttr?.Length ?? stringLengthAttr?.MaximumLength;
-
-        if (inferredMaxLength.HasValue)
-        {
-            MaxLength = inferredMaxLength.Value;
-        }
-    }
+    // Used while MaxLength keeps its default.
+    protected override void InferTypeSpecificAttributes(PropertyInfo propertyInfo) =>
+        _inferredMaxLength = InferMaxLength(propertyInfo);
 
     #endregion
 
@@ -583,15 +511,18 @@
         StateHasChanged();
     }
 
-    private string GetCurrentEndIcon()
-    {
-        if (HasValue && !string.IsNullOrWhiteSpace(_searchText))
-        {
-            return "lni lni-xmark"; // Clear icon
-        }
+    // The end button shows a clear icon while there is text to clear, otherwise the search icon.
+    private bool IsClearIconShown => HasValue && !string.IsNullOrWhiteSpace(_searchText);
 
-        return EndIcon ?? "lni lni-search-2"; // Search icon
-    }
+    protected internal override bool HasEndIcon => true;
+
+    internal override string EffectiveButtonLabel => string.IsNullOrEmpty(ButtonLabel) ? "Search" : ButtonLabel;
+
+    private int EffectiveMaxLength =>
+        MaxLength == FormatConstants.DEFAULT_MAX_STRING_INPUT_LIMIT ? _inferredMaxLength ?? MaxLength : MaxLength;
+
+    // The end icon turns into a spinner while a search runs, as well as while the end icon click runs.
+    internal override bool IsEndIconBusy => _isEndIconLoading || base.IsEndIconBusy;
 
     #endregion
 
@@ -611,10 +542,6 @@
 
         return $"{baseClass} {hoverClass} {selectedClass}";
     }
-
-    protected override string GetEndIconLoadingClass() => "absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-(--theme-primary-six)";
-
-    protected override string GetLoadingSpinnerSize() => "width: 20px; height: 20px;";
 
     #endregion
 

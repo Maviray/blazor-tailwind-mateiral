@@ -45,7 +45,7 @@ public class MaviBadgeTests : ComponentTestBase
     {
         var cut = Render<MaviBadge>(p => p.Add(x => x.Text, "3"));
 
-        var pill = cut.FindAll("span").Single(e => e.TextContent == "3");
+        var pill = cut.Find("span > span");
         pill.ClassList.Should().Contain(["text-xs", "font-semibold", "min-w-5", "h-5", "rounded-full"]);
     }
 }

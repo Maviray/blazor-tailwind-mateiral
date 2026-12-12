@@ -85,4 +85,10 @@ public class SampleStringModel
 
     [Display(Name = "Department", Description = "Your department")]
     public string? Department { get; set; }
+
+    [Display(Name = "Optional Field 1")]
+    public string? OptionalField1 { get; set; }
+
+    [Display(Name = "Optional Field 2")]
+    public string? OptionalField2 { get; set; } = "Initial Value";
 }

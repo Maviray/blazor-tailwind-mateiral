@@ -13,7 +13,14 @@
             <div>@Title</div>
             @if (DisplayIcons)
             {
-                <i class="@GetIconCss()"></i>
+                @if (!string.IsNullOrEmpty(GetIconCss()))
+                {
+                    <i class="@GetIconCss()"></i>
+                }
+                else
+                {
+                    <MaviIcon Name="@(_expanded ? IconName.ChevronDown : IconName.Minus)" Size="IconSize.Small"/>
+                }
             }
         }
     </button>
@@ -31,9 +38,6 @@
 @code {
 
     const string HANDLE_OUTSIDE_CLICK_METHOD_TITLE = "HandleOutsideClick";
-
-    private const string ICON_CHEVRON_DOWN = "lni lni-chevron-down";
-    private const string ICON_MINUS = "lni lni-minus";
 
     private string ButtonId => $"{Id}-dropdown-toggle-button";
 
@@ -55,10 +59,10 @@
     public bool DisplayIcons { get; set; }
 
     [Parameter]
-    public string IconCollapsed { get; set; } = ICON_MINUS;
+    public string? IconCollapsed { get; set; }
 
     [Parameter]
-    public string IconExpanded { get; set; } = ICON_CHEVRON_DOWN;
+    public string? IconExpanded { get; set; }
 
     [Parameter]
     public int TrimToLength { get; set; } = 30;
@@ -100,7 +104,7 @@
 
     private string GetButtonCss() => "cursor-pointer relative flex items-center gap-2 text-sm font-medium hover:font-semibold leading-none font-ui";
 
-    private string GetIconCss() => _expanded ? IconExpanded : IconCollapsed;
+    private string? GetIconCss() => _expanded ? IconExpanded : IconCollapsed;
 
     private string GetIconButtonCss()
     {
