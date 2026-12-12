@@ -1,5 +1,8 @@
-﻿using Maviray.Blazor.Components.Core.Models.Tables;
+﻿using Maviray.Blazor.Components.Core.Enums;
+using Maviray.Blazor.Components.Core.Models.Tables;
+using Maviray.Blazor.Components.Material.Components.Feedback;
 using Maviray.Blazor.Components.Material.Components.Tables;
+using Maviray.Blazor.Components.Material.Constants;
 using Maviray.Blazor.Components.Material.Tests.TestUtilities;
 using Microsoft.AspNetCore.Components.Web;
 
@@ -260,6 +263,109 @@ public class MaviInMemoryTableTests : ComponentTestBase
         var cut = RenderPagedTable();
 
         cut.FindAll("tbody td button[type=button].w-full").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Table_PassesPaginationTexts()
+    {
+        var cut = RenderPagedTable(p => p.Add(x => x.Parameters, new TableParameters
+        {
+            GoToFirstPageText = "Anfang",
+            GoToPreviousPageText = "Zurück",
+            GoToNextPageText = "Weiter",
+            GoToLastPageText = "Ende"
+        }));
+
+        cut.FindAll("nav[aria-label=Pagination] button[type=button]")
+            .Select(b => b.GetAttribute("aria-label"))
+            .Should().Equal("Anfang", "Zurück", "Weiter", "Ende");
+    }
+
+    [Fact]
+    public void NullParameters_LeavesTheParameterNull()
+    {
+        var cut = RenderPagedTable();
+
+        cut.Instance.Parameters.Should().BeNull();
+        PaginationLabels(cut).Should().Equal("First page", "Previous page", "Next page", "Last page");
+    }
+
+    [Fact]
+    public void NullParameters_OverlayUsesTheDefaultZIndex()
+    {
+        var cut = RenderPagedTable();
+
+        cut.FindComponent<MaviBackdrop>().Instance.ZIndex.Should().Be(ZIndex.Fifty);
+    }
+
+    [Fact]
+    public void LoadingOverlay_UsesParametersOpacityAndZIndex()
+    {
+        var cut = RenderPagedTable(p => p.Add(x => x.Parameters, new TableParameters { BackdropOpacity = BackdropOpacity.Darken, ZIndex = ZIndex.Sixty }));
+
+        var backdrop = cut.FindComponent<MaviBackdrop>().Instance;
+        backdrop.Opacity.Should().Be(BackdropOpacity.Darken);
+        backdrop.ZIndex.Should().Be(ZIndex.Sixty);
+    }
+
+    [Fact]
+    public void Striped_OddRowsUseDefaultOne()
+    {
+        var cut = RenderPagedTable(p => p.Add(x => x.Parameters, new TableParameters { Striped = true }));
+
+        var rows = cut.FindAll("tbody tr");
+        rows[0].ClassList.Should().NotContain("bg-(--theme-default-one)");
+        rows[1].ClassList.Should().Contain("bg-(--theme-default-one)");
+        rows[2].ClassList.Should().NotContain("bg-(--theme-default-one)");
+        rows[3].ClassList.Should().Contain("bg-(--theme-default-one)");
+    }
+
+    [Fact]
+    public void Striped_RowsHoverToADifferentColourThanTheStripe()
+    {
+        var cut = RenderPagedTable(p => p.Add(x => x.Parameters, new TableParameters { Striped = true }));
+
+        var row = cut.FindAll("tbody tr")[1];
+        row.ClassList.Should().Contain("hover:bg-(--theme-default-two)");
+        row.ClassList.Should().NotContain("hover:bg-(--theme-default-one)");
+    }
+
+    [Fact]
+    public void Condensed_UsesCompactSpacingAndSmallText()
+    {
+        var cut = RenderPagedTable(p => p.Add(x => x.Parameters, new TableParameters { Condensed = true }));
+
+        var cell = cut.Find("tbody tr td");
+        cell.ClassList.Should().Contain(["px-2", "py-1.5"]);
+        cell.ClassList.Should().NotContain(["px-6", "py-4"]);
+        cell.QuerySelector("div")!.ClassList.Should().Contain(Tailwind.Theme.Typography.BODY_SMALL.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    [Fact]
+    public void NotCondensed_UsesRegularSpacingAndText()
+    {
+        var cut = RenderPagedTable(p => p.Add(x => x.Parameters, new TableParameters { Condensed = false }));
+
+        var cell = cut.Find("tbody tr td");
+        cell.ClassList.Should().Contain(["px-6", "py-4"]);
+        cell.ClassList.Should().NotContain(["px-2", "py-1.5"]);
+        cell.QuerySelector("div")!.ClassList.Should().Contain(Tailwind.Theme.Typography.BODY_MEDIUM.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    [Fact]
+    public void Markup_HasNoStockZinc()
+    {
+        var cut = RenderPagedTable(p => p.Add(x => x.Parameters, new TableParameters { Striped = true, EnableFilters = true }));
+
+        cut.Markup.Should().NotContain("zinc");
+    }
+
+    [Fact]
+    public void RowsPerPageSelect_HasNoFocusRing()
+    {
+        var cut = RenderPagedTable();
+
+        cut.Find("select").ClassList.Should().Contain("focus:ring-0");
     }
 
     private IRenderedComponent<MaviInMemoryTable> RenderPagedTable(Action<ComponentParameterCollectionBuilder<MaviInMemoryTable>>? configure = null) =>

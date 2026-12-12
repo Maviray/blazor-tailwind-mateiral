@@ -51,17 +51,15 @@ at the ends. The menus are covered under Context-menu models below.
 |----------|---------|---------|
 | `EnableFilters` | `false` | Show a per-column filter row (debounced ~300ms, contains-match). Each filter is named "Filter {column title}" for screen readers. |
 | `TableRowContextMenuDisplayStyle` | `DropDown` | `DropDown` (meatballs → menu button) or `Icons` (inline action icons). |
-| `DisplaySelectColumn` | `false` | Currently has no effect. |
 | `PaginationHorizontalAlignment` | `Right` | `Left/Center/Right`. |
-| `Striped` | `false` | Zebra rows (`MaviCssGridTable` only). |
-| `Condensed` | `false` | Tighter rows (`MaviCssGridTable` only). |
+| `Striped` | `false` | Zebra rows: every second row is `--theme-default-one`. |
+| `Condensed` | `false` | Tighter rows (`px-2 py-1.5`) and small text. |
 | `MaxCellCharsToDisplay` | 0 | Truncate cell text with "…" (0 = no limit). |
-| `SortOrder` | `Ascending` | Currently has no effect (the collection's `SortOrder` holds the direction). |
-| `BackdropOpacity` / `ZIndex` | `Lighten` / `Forty` | Currently have no effect: the loading overlay is always `Lighten` at z-index 50. |
+| `BackdropOpacity` / `ZIndex` | `Lighten` / `Fifty` | The opacity and z-index of the loading overlay. |
 | `ContentMenuTitle` | `"Actions"` | Name (`aria-label`) and title of the menu buttons. |
 | `NoDataAvailableTitle` | `"No data available to display"` | Empty state. |
 | `RowsPerPageText`, `SelectNumberOfRowsToDisplayText`, `FilterPlaceholderText` | (English defaults) | Pagination/filter localization strings. |
-| `GoToPreviousPageText`, `GoToNextPageText` | (English defaults) | Currently have no effect: the pagination buttons have fixed names. |
+| `GoToFirstPageText`, `GoToPreviousPageText`, `GoToNextPageText`, `GoToLastPageText` | `"First page"`, `"Previous page"`, `"Next page"`, `"Last page"` | The accessible names (`aria-label`) of the four pagination buttons. The arrows are `MaviIcon` chevrons. The sort direction lives in the collection's `SortOrder`. |
 
 ## The data model: `TableDataCollection`
 

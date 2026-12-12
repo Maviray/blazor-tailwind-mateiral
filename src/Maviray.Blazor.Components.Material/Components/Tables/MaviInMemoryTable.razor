@@ -8,8 +8,8 @@
 
 <div class="w-full rounded-lg outline outline-solid outline-offset-0 relative overflow-y-hidden @Tailwind.Theme.Colors.Outline.THEME_DEFAULT_THREE_OUTLINE">
     <MaviBackdrop @ref="_maviBackdrop"
-                  Opacity="BackdropOpacity.Lighten"
-                  ZIndex="ZIndex.Fifty"
+                  Opacity="BackdropOpacity"
+                  ZIndex="ZIndex"
                   CloseOnBackdropClick="false"
                   InitiallyActive="_backdropInitialState"
                   CenterContent="true">
@@ -20,7 +20,7 @@
         <tr>
             @foreach (var column in VisibleColumns)
             {
-                <th class="px-6 py-4 text-left" @key="column.Key" aria-sort="@GetAriaSort(column.Key)">
+                <th class="@GetCellSpacing() text-left" @key="column.Key" aria-sort="@GetAriaSort(column.Key)">
                     <div class="@Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT flex items-center justify-start">
                         <button type="button"
                                 class="@Tailwind.Theme.Typography.LABEL_LARGE cursor-pointer select-none transition-colors @Tailwind.Theme.Colors.Text.Hover.THEME_DEFAULT_TEN_TEXT_HOVER flex items-center gap-2"
@@ -44,8 +44,8 @@
                         <!-- The table's menu button -->
                         <MaviMenuPopup Id="@ContextMenuId"
                                        Class="flex justify-end"
-                                       Title="@Parameters?.ContentMenuTitle"
-                                       TriggerLabel="@Parameters?.ContentMenuTitle"
+                                       Title="@EffectiveParameters.ContentMenuTitle"
+                                       TriggerLabel="@EffectiveParameters.ContentMenuTitle"
                                        TriggerClass="@MENU_TRIGGER_CLASS"
                                        Items="ToMenuItems(MainMenuItems)"
                                        MenuAlignment="ElementHorizontalAlignment.Right"
@@ -59,7 +59,7 @@
             </th>
         </tr>
 
-        @if (Parameters is { EnableFilters: true })
+        @if (EffectiveParameters.EnableFilters)
         {
             <tr>
                 @foreach (var column in VisibleColumns)
@@ -69,7 +69,7 @@
                             <input type="text"
                                    id="@($"filter-{column.Key}-{Id}")"
                                    class="@GetSearchInputCss()"
-                                   placeholder="@Parameters?.FilterPlaceholderText"
+                                   placeholder="@EffectiveParameters.FilterPlaceholderText"
                                    aria-label="@($"Filter {column.Title}")"
                                    @oninput="e => UpdateColumnFilter(column.Key, e)"/>
                         </div>
@@ -88,16 +88,16 @@
 
             @foreach (var (row, rowIndex) in Collection.GetCurrentPageRows().Select((r, i) => (r, i)))
             {
-                <tr @key="row.Guid" class="@GetRowCss(row) border-b @Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER @Tailwind.Theme.Colors.Background.Hover.THEME_DEFAULT_ONE_BG_HOVER transition-colors">
+                <tr @key="row.Guid" class="@GetRowCss(row) border-b @Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER @Tailwind.Theme.Colors.Background.Hover.THEME_DEFAULT_TWO_BG_HOVER @GetRowStripe(rowIndex) transition-colors">
                     @foreach (var column in VisibleColumns)
                     {
                         var cell = row.GetCell(column.Key);
 
-                        <td class="px-6 py-4">
+                        <td class="@GetCellSpacing()">
                             @if (OnRowClick.HasDelegate)
                             {
                                 <button type="button"
-                                        class="@GetCellTextCss(column) @Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT w-full text-left cursor-pointer truncate"
+                                        class="@GetCellTextCss(column) @GetContextTextSize() @Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT w-full text-left cursor-pointer truncate"
                                         title="@cell?.Value"
                                         @onclick="async () => { await RowClick(row, column); }">
                                     @TrimCellValue(cell)
@@ -105,7 +105,7 @@
                             }
                             else
                             {
-                                <div class="@GetCellTextCss(column) @Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT truncate"
+                                <div class="@GetCellTextCss(column) @GetContextTextSize() @Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT truncate"
                                      title="@cell?.Value">
                                     @TrimCellValue(cell)
                                 </div>
@@ -135,8 +135,8 @@
                                 {
                                     <!-- The row's menu button: its menu opens below it, or above it on the last rows -->
                                     <MaviMenuPopup Id="@row.ContextMenuId"
-                                                   Title="@Parameters?.ContentMenuTitle"
-                                                   TriggerLabel="@Parameters?.ContentMenuTitle"
+                                                   Title="@EffectiveParameters.ContentMenuTitle"
+                                                   TriggerLabel="@EffectiveParameters.ContentMenuTitle"
                                                    TriggerClass="@MENU_TRIGGER_CLASS"
                                                    Items="ToMenuItems(row)"
                                                    MenuAlignment="ElementHorizontalAlignment.Right"
@@ -167,7 +167,7 @@
             {
                 <tr>
                     <td colspan="100%" class="@Tailwind.Theme.Typography.BODY_LARGE @Tailwind.Theme.Colors.Text.THEME_DEFAULT_SEVEN_TEXT h-[107px] p-4 text-center">
-                        @Parameters?.NoDataAvailableTitle
+                        @EffectiveParameters.NoDataAvailableTitle
                     </td>
                 </tr>
             }
@@ -179,11 +179,11 @@
                 <!-- Pagination -->
                 <div id="@($"pagination-{Id}")" class="@GetPaginationCss()">
                     <div class="flex items-center gap-2">
-                        <span class="@Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_EIGHT_TEXT">@Parameters?.RowsPerPageText</span>
+                        <span class="@Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_EIGHT_TEXT">@EffectiveParameters.RowsPerPageText</span>
                         <select id="@($"select-row-number-{Id}")"
-                                class="@Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT @Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG @Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER border rounded-md px-2 py-1 cursor-pointer @Tailwind.Theme.Colors.Ring.Focus.THEME_PRIMARY_SIX_RING_FOCUS transition-shadow w-[70px]"
+                                class="@Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT @Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG @Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER border rounded-md px-2 py-1 cursor-pointer focus:ring-0 @Tailwind.Theme.Colors.Ring.Focus.THEME_PRIMARY_SIX_RING_FOCUS transition-shadow w-[70px]"
                                 @onchange="UpdatePageSize"
-                                title="@Parameters?.SelectNumberOfRowsToDisplayText">
+                                title="@EffectiveParameters.SelectNumberOfRowsToDisplayText">
                             <option value="10" selected="@(Collection?.PageSize == 10)">10</option>
                             <option value="25" selected="@(Collection?.PageSize == 25)">25</option>
                             <option value="50" selected="@(Collection?.PageSize == 50)">50</option>
@@ -199,6 +199,10 @@
                             </span>
                             <MaviTablePagination CurrentPage="Collection!.CurrentPage"
                                                  PageCount="Collection!.TotalPages"
+                                                 FirstPageText="@EffectiveParameters.GoToFirstPageText"
+                                                 PreviousPageText="@EffectiveParameters.GoToPreviousPageText"
+                                                 NextPageText="@EffectiveParameters.GoToNextPageText"
+                                                 LastPageText="@EffectiveParameters.GoToLastPageText"
                                                  PageChanged="GoToPage"/>
                         }
                     </div>
@@ -216,6 +220,12 @@
 
     // The menu buttons look like a regular text MaviButtonIcon in the default role.
     private const string MENU_TRIGGER_CLASS = "inline-flex w-10 h-10 items-center justify-center rounded-full border border-transparent bg-transparent text-(--theme-default-text) hover:bg-(--theme-default-tonal) transition-all duration-200 ease-in-out select-none cursor-pointer";
+
+    private string GetCellSpacing() => EffectiveParameters.Condensed ? "px-2 py-1.5" : "px-6 py-4";
+
+    private string GetContextTextSize() => EffectiveParameters.Condensed ? Tailwind.Theme.Typography.BODY_SMALL : Tailwind.Theme.Typography.BODY_MEDIUM;
+
+    private string GetRowStripe(int rowIndex) => EffectiveParameters.Striped && rowIndex % 2 != 0 ? "bg-(--theme-default-one)" : string.Empty;
 
     private string GetAriaSort(string columnKey)
     {
@@ -256,7 +266,7 @@
 
     private string GetPaginationCss()
     {
-        var currentAlignment = Parameters?.PaginationHorizontalAlignment;
+        var currentAlignment = EffectiveParameters.PaginationHorizontalAlignment;
 
         if (_cachedPaginationCss == null || _lastPaginationAlignment != currentAlignment)
         {

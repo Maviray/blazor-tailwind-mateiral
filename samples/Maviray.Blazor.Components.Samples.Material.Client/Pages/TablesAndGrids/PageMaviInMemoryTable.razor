@@ -252,10 +252,31 @@
             NoDataAvailableTitle = "📋 No records found in the system",
             RowsPerPageText = "📊 Items per page",
             SelectNumberOfRowsToDisplayText = "Choose page size",
-            GoToPreviousPageText = "⬅️ Previous",
-            GoToNextPageText = "Next ➡️",
+            GoToPreviousPageText = "Previous page",
+            GoToNextPageText = "Next page",
             FilterPlaceholderText = "🔍 Type to filter..."
             };
+        </code>
+    </div>
+</div>
+
+<!-- Section 5a: Striped and Condensed -->
+<div class="mb-12">
+    <h2 class="@CssManager.Combine(Tailwind.Theme.Typography.HEADLINE_MEDIUM, "mb-3")">5a. Striped and Condensed</h2>
+    <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-gray-600 mb-6")">
+        Striped shades every second row; Condensed tightens the cell spacing and uses smaller text
+    </p>
+
+    <div class="bg-white  p-4">
+        <MaviInMemoryTable FetchData="FetchDataStripedCondensed"
+                           Parameters="_stripedCondensedParameters">
+        </MaviInMemoryTable>
+    </div>
+
+    <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md mt-4")">
+        <code class="text-xs">
+            Striped = true,
+            Condensed = true
         </code>
     </div>
 </div>
@@ -473,19 +494,35 @@
             </tr>
             <tr>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">
+                    <code>GoToFirstPageText</code>
+                </td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">string</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">"First page"</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">Accessible name of the first page button</td>
+            </tr>
+            <tr>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">
                     <code>GoToPreviousPageText</code>
                 </td>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">string</td>
-                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">"Go to previous page"</td>
-                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">Tooltip for previous button</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">"Previous page"</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">Accessible name of the previous page button</td>
             </tr>
             <tr class="@Tailwind.Theme.Colors.Background.THEME_LIGHT_ONE_BG">
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">
                     <code>GoToNextPageText</code>
                 </td>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">string</td>
-                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">"Go to next page"</td>
-                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">Tooltip for next button</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">"Next page"</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">Accessible name of the next page button</td>
+            </tr>
+            <tr>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">
+                    <code>GoToLastPageText</code>
+                </td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">string</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">"Last page"</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">Accessible name of the last page button</td>
             </tr>
             <tr>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">
@@ -626,6 +663,12 @@
         PaginationHorizontalAlignment = ElementHorizontalAlignment.Right
     };
 
+    private readonly TableParameters _stripedCondensedParameters = new()
+    {
+        Striped = true,
+        Condensed = true
+    };
+
     // Pagination alignments
     private readonly TableParameters _paginationLeftParameters = new()
     {
@@ -666,8 +709,8 @@
         NoDataAvailableTitle = "📋 No records found in the system",
         RowsPerPageText = "📊 Items per page",
         SelectNumberOfRowsToDisplayText = "Choose page size",
-        GoToPreviousPageText = "⬅️ Previous",
-        GoToNextPageText = "Next ➡️",
+        GoToPreviousPageText = "Previous page",
+        GoToNextPageText = "Next page",
         FilterPlaceholderText = "🔍 Type to filter...",
         EnableFilters = true,
         PaginationHorizontalAlignment = ElementHorizontalAlignment.Center
@@ -699,6 +742,8 @@
     private Task<TableDataCollection> FetchDataIconStyle() => GenerateTableData(15);
 
     private Task<TableDataCollection> FetchDataDropdownStyle() => GenerateTableData(15);
+
+    private Task<TableDataCollection> FetchDataStripedCondensed() => GenerateTableData(15, false);
 
     private Task<TableDataCollection> FetchDataPaginationLeft() => GenerateTableData(25, false);
 

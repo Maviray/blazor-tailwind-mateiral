@@ -2,40 +2,32 @@
 
 <nav aria-label="Pagination" class="flex items-center gap-1">
     <button type="button"
-            aria-label="First page"
+            aria-label="@FirstPageName"
             class="@ButtonCss"
             disabled="@IsOnFirstPage"
             @onclick="() => GoToAsync(1)">
-        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M18 18l-6-6 6-6M11 18l-6-6 6-6"/>
-        </svg>
+        <MaviIcon Name="IconName.ChevronDoubleLeft" Size="IconSize.Small"/>
     </button>
     <button type="button"
-            aria-label="Previous page"
+            aria-label="@PreviousPageName"
             class="@ButtonCss"
             disabled="@IsOnFirstPage"
             @onclick="() => GoToAsync(CurrentPage - 1)">
-        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M15 18l-6-6 6-6"/>
-        </svg>
+        <MaviIcon Name="IconName.ChevronLeft" Size="IconSize.Small"/>
     </button>
     <button type="button"
-            aria-label="Next page"
+            aria-label="@NextPageName"
             class="@ButtonCss"
             disabled="@IsOnLastPage"
             @onclick="() => GoToAsync(CurrentPage + 1)">
-        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 18l6-6-6-6"/>
-        </svg>
+        <MaviIcon Name="IconName.ChevronRight" Size="IconSize.Small"/>
     </button>
     <button type="button"
-            aria-label="Last page"
+            aria-label="@LastPageName"
             class="@ButtonCss"
             disabled="@IsOnLastPage"
             @onclick="() => GoToAsync(PageCount)">
-        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M6 18l6-6-6-6M13 18l6-6-6-6"/>
-        </svg>
+        <MaviIcon Name="IconName.ChevronDoubleRight" Size="IconSize.Small"/>
     </button>
 </nav>
 
@@ -51,6 +43,28 @@
 
     [Parameter]
     public EventCallback<int> PageChanged { get; set; }
+
+    [Parameter]
+    public string? FirstPageText { get; set; }
+
+    [Parameter]
+    public string? PreviousPageText { get; set; }
+
+    [Parameter]
+    public string? NextPageText { get; set; }
+
+    [Parameter]
+    public string? LastPageText { get; set; }
+
+    private string FirstPageName => NameOrDefault(FirstPageText, "First page");
+
+    private string PreviousPageName => NameOrDefault(PreviousPageText, "Previous page");
+
+    private string NextPageName => NameOrDefault(NextPageText, "Next page");
+
+    private string LastPageName => NameOrDefault(LastPageText, "Last page");
+
+    private static string NameOrDefault(string? text, string fallback) => string.IsNullOrWhiteSpace(text) ? fallback : text;
 
     private bool IsOnFirstPage => CurrentPage <= 1;
 
