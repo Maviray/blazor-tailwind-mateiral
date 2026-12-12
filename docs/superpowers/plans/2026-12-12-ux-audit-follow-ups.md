@@ -59,7 +59,7 @@
 | 2 | 1, 2 | `#138 Remove the obsolete API and let the slider own its dragged value` |
 | 3 | 3, 4 | `#138 Wire up the table parameters that did nothing` |
 | 4 | 5, 6 | `#138 Close dialogs on a backdrop click and show toasts inside an open dialog` |
-| 5 | 7, 8, 9 | `#138 Finish the menu, date picker, editor focus and review leftovers` |
+| 5 | 7, 8, 9, 10 | `#138 Finish the menu, date picker, editor focus, review leftovers, and alert and editor state` |
 
 ## Review Focus
 
@@ -233,11 +233,16 @@ Also add a behaviour test next to the existing busy-progress size tests. `Progre
   - the removal of `DisplaySelectColumn`;
   - the removal of `SortOrder`, pointing to `TableDataCollection.SortOrder`.
 
-### Task 4: Table overlay, Striped and Condensed, theme neutrals and the select focus ring (§2, §4)
+### Task 4: Table overlay, Striped and Condensed, theme neutrals, the select focus ring, and the tables' own parameter default (§2, §4, §5)
 
 **Files:**
 - Modify:
   - `src/Maviray.Blazor.Components.Core/Models/Tables/TableParameters.cs:19`. The `ZIndex` default becomes `ZIndex.Fifty`.
+  - `src/Maviray.Blazor.Components.Material/Components/Tables/MaviInMemoryTableBase.cs`. Changes:
+    - `Parameters ??= new()` at :79 goes;
+    - the `?? BackdropOpacity.Lighten` and `?? ZIndex.Forty` fallbacks at :51-52 go;
+    - add `EffectiveParameters`.
+    - Every `Parameters?.` and `Parameters.` read in the base and both tables, including the ones Task 3 added, goes through `EffectiveParameters`.
   - `src/Maviray.Blazor.Components.Material/Components/Tables/MaviCssGridTable.razor`. The changes are at:
     - the backdrop, :10-17;
     - `border-zinc-200`, :9;
@@ -253,8 +258,11 @@ Also add a behaviour test next to the existing busy-progress size tests. `Progre
 
 **Interfaces:**
 - Consumes `TableParameters.BackdropOpacity` (`BackdropOpacity`), `ZIndex` (`ZIndex`), `Striped` (`bool`) and `Condensed` (`bool`).
+- Produces `protected TableParameters EffectiveParameters => Parameters ?? _defaultParameters;`, where `_defaultParameters` is a private `TableParameters` created once.
 
 - [ ] **Step 1: Write the failing tests.** Each one is a Theory over both tables where it applies.
+  - `NullParameters_LeavesTheParameterNull`: render without `Parameters`. `cut.Instance.Parameters.Should().BeNull()`, and the pagination buttons carry the default names.
+  - `NullParameters_OverlayUsesTheDefaultZIndex`: without `Parameters`, while loading, the backdrop's `ZIndex` is `ZIndex.Fifty`. It comes from `TableParameters`, not from a second default in the base.
   - `LoadingOverlay_UsesParametersOpacityAndZIndex`: set `BackdropOpacity = BackdropOpacity.Darken` (or any non-default value) and `ZIndex = ZIndex.Sixty` while loading. `FindComponent<MaviBackdrop>()` has those `Opacity` and `ZIndex` values.
   - `TableParameters_DefaultZIndex_IsFifty`.
   - `InMemory_Striped_OddRowsUseDefaultOne`: rows at index 1 and 3 have `bg-(--theme-default-one)`, and rows 0 and 2 don't.
@@ -279,8 +287,10 @@ Also add a behaviour test next to the existing busy-progress size tests. `Progre
   - Any other zinc shade maps to the `default` shade nearest in lightness.
   - `bg-white` stays.
   - Write the same literal class strings in both tables.
+  - Add `EffectiveParameters` and route every read through it. The base's derived properties, such as `BackdropOpacity`, `ZIndex` and `TableRowContextMenuDisplayStyle`, read it with no `??` fallback of their own.
 
 - [ ] **Step 4: Run the suite and confirm it passes.** Then add migration lines:
+  - "`Parameters` stays null when the app passes none; derived tables read `EffectiveParameters`";
   - the `ZIndex` default changes from Forty to Fifty;
   - the overlay honours `BackdropOpacity` and `ZIndex`;
   - InMemory honours `Striped` and `Condensed`;
@@ -504,3 +514,65 @@ public sealed class MaviToastLayer
   - Add the same Firefox note to the styling skill.
 
 - [ ] **Step 4: Run the suite and the build, and confirm both pass.** Expected: 0 errors, only the NU1903 warnings, and the encoding unchanged.
+
+### Task 10: The alert and the editor keep their own state (§5)
+
+**Files:**
+- Modify:
+  - `src/Maviray.Blazor.Components.Material/Components/Feedback/MaviAlert.razor`:
+    - the markup at :3-50;
+    - `HandleDismiss` :78;
+    - `Display` :127 and :138;
+    - `Hide` :148.
+  - `src/Maviray.Blazor.Components.Material/Components/Editors/Wysiwyg/WysiwygEditor.razor.cs`:
+    - the start-up loop :138-145;
+    - `GetContentAsync` :184;
+    - `RaiseContentChangedAsync` :234-246;
+    - a new `OnParametersSet`.
+  - `docs/migration-1.0.md`
+  - `plugins/maviray-material/skills/maviray-blazor-components/references/feedback-overlays.md` (MaviAlert)
+  - `plugins/maviray-material/skills/maviray-blazor-components/references/editors.md`
+- Create: `tests/Maviray.Blazor.Components.Material.Tests/Components/Feedback/MaviAlertTests.cs`
+- Test: `tests/Maviray.Blazor.Components.Material.Tests/Components/Editors/Wysiwyg/WysiwygEditorTests.cs`
+
+**Interfaces:** none new. `Display`, `Hide`, `Content`, `ContentChanged`, `SetContentAsync` and `GetContentAsync` keep their signatures.
+
+- [ ] **Step 1: Write the failing tests.**
+  - `MaviAlertTests`:
+    - `Display_DoesNotWriteParameters`:
+      - Render with `Text = "p"`, `ThemeColorScheme = Info` and `ElementVariant = Outlined`.
+      - Call `Display("T", "shown", ElementVariant.Filled, ThemeColorScheme.Alert)`.
+      - The markup shows "T" and "shown" with Alert Filled classes.
+      - `cut.Instance.Text` is still `"p"`, `ThemeColorScheme` is still `Info` and `Title` is still null.
+    - `ParentRerenderWithSameParameters_KeepsDisplayedValues`: after that `Display`, re-render the parent with the same parameters. "shown" and the Alert classes stay.
+    - `ParentChangesText_ReplacesShownText`: after `Display`, set `Text = "new"`. The alert shows "new".
+    - `Hide_ThenParentRerender_StaysHidden`: `Hide()` and then a same-parameter re-render show nothing.
+    - `Dismiss_ClearsShownTextNotParameters`: with `Dismissible`, click the close button. `OnDismiss` receives the id, the alert renders nothing, and `cut.Instance.Text` is still `"p"`.
+  - `WysiwygEditorTests` use the existing module setup. Start-up is complete once `setHtml` has run.
+    - `Edit_DoesNotWriteContentParameter`: with `Content = "<p>a</p>"`, call `OnEditorBlurAsync("<p>b</p>")`. `ContentChanged` receives `"<p>b</p>"`, and `cut.Instance.Content` is still `"<p>a</p>"`.
+    - `SameEditTwice_RaisesContentChangedOnce`.
+    - `ParentChangesContent_WritesItToTheSurface`: after start-up, set `Content = "<p>c</p>"`. `setHtml` is invoked with `"<p>c</p>"`, sanitized, and `ContentChanged` isn't raised.
+    - `BoundEcho_WritesNothing`: blur `"<p>b</p>"`, then re-render with `Content = "<p>b</p>"`. No further `setHtml` call happens.
+    - `UnboundRerender_KeepsTheEdit`: blur `"<p>b</p>"` without a binding, then re-render with the unchanged `Content = "<p>a</p>"`. No `setHtml` with `"<p>a</p>"` happens after start-up.
+
+- [ ] **Step 2: Run the tests and confirm they fail.** Expected: `Text`/`Content` are overwritten, the parent change isn't written, and the echo dedupe compares against the parameter.
+
+- [ ] **Step 3: Implement.**
+  - **`MaviAlert`:**
+    - Add private `_title`, `_text`, `_scheme` and `_variant`, plus one last-seen copy per parameter.
+    - In `OnParametersSet`, each parameter replaces its shown value when it differs from its last-seen copy. The first render seeds all four.
+    - The markup, the classes and the default icon read the shown values.
+    - `Display`, `Hide` and `HandleDismiss` set only the private fields and `IsVisible`.
+  - **`WysiwygEditor`:**
+    - Add private `_html` (the editor's current sanitized HTML) and `_lastContent` (the last `Content` parameter seen).
+    - `OnParametersSet` acts when `Content` differs from `_lastContent`:
+      - record it;
+      - if it also differs from `_html`, set `_html` to it, sanitized, and write it with `setHtml` once start-up is done. Before that, the start-up loop writes `_html`.
+    - The start-up loop, `GetContentAsync` and the dedupe in `RaiseContentChangedAsync` read `_html`.
+    - Nothing assigns `Content`.
+
+- [ ] **Step 4: Run the suite and confirm it passes.** Then add migration lines:
+  - "MaviAlert's `Display`/`Hide` no longer write `Title`, `Text`, `ThemeColorScheme` or `ElementVariant`; a parameter the parent changes still wins";
+  - "WysiwygEditor no longer writes `Content`; a changed `Content` now replaces the editor's HTML".
+
+  Update both skill docs.

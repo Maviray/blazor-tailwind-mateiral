@@ -131,6 +131,18 @@ These were kept after #137 only for backward compatibility, so the no-legacy rul
 - **`MaviSlider` writes its own `Value`.** #136 left this for later.
   - The slider keeps the dragged value in a private field and raises `ValueChanged`. A new `Value` from the parent replaces the field, the pattern `MaviRadioGroup` follows.
   - It reads and writes the range input's value in the invariant culture. A range input always uses a dot, so under de-DE "0.5" would otherwise parse as 5.
+- **Components that write their own parameters (owner, 2026-12-12).** A parent re-render resets a parameter that its component wrote. Each component below keeps that state in a private field instead.
+  - **`MaviAlert`.**
+    - `Display(...)` and `Hide()` stay. They set private shown values for the title, text, colour scheme and variant, and the alert renders those values.
+    - A parameter whose value the parent changes replaces its shown value, as in `MaviRadioGroup`.
+    - A dismiss or `Hide()` clears the shown title and text. It doesn't touch the parameters.
+  - **`WysiwygEditor`.**
+    - The editor keeps its current HTML, sanitized, in a private field. `ContentChanged` reports edits, and `Content` is never written.
+    - A `Content` value the parent changes is written to the surface without raising `ContentChanged`. A changed value is one that differs from the last `Content` the editor saw and from its current HTML.
+    - A bound echo of the editor's own HTML writes nothing.
+  - **`MaviInMemoryTableBase`.**
+    - The tables stop writing `Parameters ??= new()`. A protected `EffectiveParameters` returns `Parameters`, or a default `TableParameters` when it is null.
+    - Every read goes through `EffectiveParameters`, which removes the base's own fallbacks such as `?? ZIndex.Forty`.
 
 **Checked and kept.** These still hold current tokens or are public palette API:
 
@@ -143,10 +155,7 @@ These were kept after #137 only for backward compatibility, so the no-legacy rul
 - New table features, such as a select column or an initial sort direction.
 - A toast service: the app still owns the notification list.
 - Anything in the #136 review's "Leave" list that #138 doesn't name.
-- Other parameters that components write themselves. These need an API decision of their own rather than a removal:
-  - `MaviAlert`'s imperative `Display`/`Hide` sets its `Title`, `Text`, `ThemeColorScheme` and `ElementVariant`;
-  - `WysiwygEditor` stores the edited HTML in `Content`;
-  - `MaviInMemoryTableBase` defaults a null `Parameters`.
+- The loading spinners that `MaviButton` (`ShowSpinner`, `SpinnerText`) and the field shell draw. Each is its component's own loading indicator, not a leftover (owner, 2026-12-12).
 
 ## Acceptance
 
