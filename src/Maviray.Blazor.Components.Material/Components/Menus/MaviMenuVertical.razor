@@ -120,16 +120,15 @@
             builder.OpenElement(0, "a");
             builder.AddAttribute(1, "href", item.NavigateTo);
             builder.AddAttribute(2, "aria-current", active ? "page" : null);
+
+            // Blazor's router leaves a target="_top" link to the browser, which loads the page; Ctrl or a middle click
+            // still opens it in a new tab.
+            builder.AddAttribute(3, "target", item.RequireFullPageReload ? "_top" : null);
         }
 
-        builder.AddAttribute(3, "class", GetItemBoxCss(item));
-        builder.AddAttribute(4, "title", item.Title);
-        builder.AddAttribute(5, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, () => ItemClick(item)));
-        if (IsLink(item))
-        {
-            builder.AddEventPreventDefaultAttribute(6, "onclick", item.RequireFullPageReload);
-        }
-
+        builder.AddAttribute(4, "class", GetItemBoxCss(item));
+        builder.AddAttribute(5, "title", item.Title);
+        builder.AddAttribute(6, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, () => ItemClick(item)));
         builder.AddContent(7, ItemContent(item));
         builder.CloseElement();
     };
@@ -311,15 +310,9 @@
 
     private async Task ItemClick(IMenuItem item)
     {
-        // A link navigates on its own and the address decides which item is current; only other items are marked.
-        if (IsLink(item))
-        {
-            if (item.RequireFullPageReload)
-            {
-                NavigationManager.NavigateTo(item.NavigateTo!, forceLoad: true);
-            }
-        }
-        else
+        // A link navigates on its own, a full page reload included, and the address decides which item is current;
+        // only other items are marked.
+        if (!IsLink(item))
         {
             foreach (var menuItem in _menuItems)
             {

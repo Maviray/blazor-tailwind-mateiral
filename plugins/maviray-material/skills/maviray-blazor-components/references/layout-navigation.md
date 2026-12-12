@@ -178,8 +178,9 @@ inject the same service and call
 Item model (`…Components.Menus`): `MenuItem : MenuItemBase : IMenuItem` with
 `Title, Icon, Key, Guid, Disabled, Selected, NavigateTo, RequireFullPageReload,
 BadgeText, BadgeColor (ThemeColorScheme), Hidden`. `MenuItemGroup : MenuItemBase`
-adds `Expanded` and `List<MenuItem> Items` for nested groups. The menu follows
-`RequireFullPageReload` itself (a forced-load navigation). Clicking a link
+adds `Expanded` and `List<MenuItem> Items` for nested groups. A link with
+`RequireFullPageReload` has `target="_top"`, so Blazor's router leaves it to
+the browser, which loads the page. Clicking a link
 doesn't set `Selected` (the address decides which link is current); items
 without `NavigateTo` are marked `Selected` when clicked. Count pills
 (`BadgeText`) use the role's tonal pair, or the fill pair in `DarkMode`.
@@ -187,7 +188,10 @@ without `NavigateTo` are marked `Selected` when clicked. Count pills
 ### MaviDropDownMenu  (`MenuBase` : `MaviComponentBase`)
 
 A menu button (WAI-ARIA APG) that opens a menu of `MenuItem`s. An item with
-`NavigateTo` is a link to it; a `Disabled` item can be focused but does nothing.
+`NavigateTo` is a real link that navigates by itself, so an `ItemClicked`
+handler must not call `NavigationManager.NavigateTo` for it (it would navigate
+twice); with `RequireFullPageReload` the link has `target="_top"` and the
+browser loads the page. A `Disabled` item can be focused but does nothing.
 Enter, Space, Down or a click opens the menu on its first item, Up on its last;
 Down/Up cycle through the items, Home/End go to the ends, and typed letters jump
 to the next match. Choosing an item closes the menu and refocuses the button;
@@ -195,7 +199,8 @@ Escape does too, and Tab or an outside click closes it. A small script places
 the open menu from its button, where a scrolling container can't clip it. The
 button is `{Id}-button` and the menu `{Id}-menu`. It is drawn by `MaviMenuPopup`, which
 apps can use directly with a list of `MenuPopupItem` (`Text`, `Href`,
-`Disabled`, `Title`) and `OnItemSelected` (the chosen index).
+`RequireFullPageReload`, `Disabled`, `Title`) and `OnItemSelected` (the chosen
+index).
 
 | Parameter | Type | Default | Purpose |
 |-----------|------|---------|---------|
@@ -209,7 +214,7 @@ apps can use directly with a list of `MenuPopupItem` (`Text`, `Href`,
 | `IconCss` | `string?` | — | Icon font classes of the icon in the round button. |
 | `TrimToLength` | `int` | 30 | Truncate item titles (with "…"). |
 | `DropDownHorizontalAlightment` | `ElementHorizontalAlignment` | `Left` | Menu alignment. |
-| `ItemClicked` | `EventCallback<MenuItem>` | — | Fires with the chosen item (never a disabled one). |
+| `ItemClicked` | `EventCallback<MenuItem>` | — | Fires with the chosen item (never a disabled one), links included. A link navigates by itself, so don't navigate here for an item with `NavigateTo`. |
 
 ```razor
 <MaviDropDownMenu Title="Actions" MenuItems="_actions" ItemClicked="OnAction" />

@@ -229,20 +229,27 @@ public class MaviMenuVerticalTests : ComponentTestBase
         navigation.Uri.Should().Be(before, "the browser follows the link, not the component");
     }
 
+    // A link with RequireFullPageReload has target="_top": Blazor's router leaves it to the browser, which loads the
+    // page, and Ctrl or a middle click still opens it in a new tab, which a prevented click and a forced NavigateTo
+    // didn't allow.
     [Fact]
-    public void ClickingFullReloadLink_NavigatesWithForceLoadAndRaisesItemClicked()
+    public void ClickingFullReloadLink_LeavesItToTheBrowserAndRaisesItemClicked()
     {
         var clicked = new List<MenuItem>();
         var items = Items();
         items[1].RequireFullPageReload = true;
         var cut = RenderClickable(items, clicked);
 
-        cut.Find("li > a[href='/reports']").Click();
+        var link = cut.Find("li > a[href='/reports']");
+        link.GetAttribute("target").Should().Be("_top");
+        link.Attributes.Select(a => a.Name).Should().NotContain(name => name.Contains("preventdefault"), "the browser follows the click");
+        cut.Find("li > a[href='/home']").HasAttribute("target").Should().BeFalse("the router follows an ordinary link");
+
+        link.Click();
 
         clicked.Select(i => i.Title).Should().Equal("Reports");
         var history = ((Bunit.TestDoubles.BunitNavigationManager)Services.GetRequiredService<NavigationManager>()).History;
-        history.Should().ContainSingle().Which.Options.ForceLoad.Should().BeTrue();
-        history.Single().Uri.Should().EndWith("/reports");
+        history.Should().BeEmpty("the browser follows the link, not the component");
     }
 
     [Fact]

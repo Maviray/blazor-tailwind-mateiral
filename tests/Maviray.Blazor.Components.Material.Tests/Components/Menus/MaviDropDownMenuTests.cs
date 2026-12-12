@@ -1,4 +1,5 @@
 ﻿using AngleSharp.Dom;
+using Bunit.TestDoubles;
 using Maviray.Blazor.Components.Core.Enums;
 using Maviray.Blazor.Components.Material.Components.Menus;
 using Maviray.Blazor.Components.Material.Tests.TestUtilities;
@@ -302,14 +303,49 @@ public class MaviDropDownMenuTests : ComponentTestBase
     [Fact]
     public void Space_OnLinkItem_FollowsTheLink()
     {
-        var navigation = Services.GetRequiredService<NavigationManager>();
+        var navigation = (BunitNavigationManager)Services.GetRequiredService<NavigationManager>();
         var cut = Open();
 
         Item(cut, "Help").KeyDown(Key.Space);
 
         navigation.Uri.Should().EndWith("/help");
+        navigation.History.Should().ContainSingle().Which.Options.ForceLoad.Should().BeFalse();
         _clicked.Should().ContainSingle().Which.Key.Should().Be("help");
         IsOpen(cut).Should().BeFalse();
+    }
+
+    // A link item is a real link that navigates by itself, so the menu never navigates for a click. With
+    // RequireFullPageReload it has target="_top": Blazor's router leaves it to the browser, which loads the page, and
+    // Ctrl or a middle click still opens it in a new tab.
+    [Fact]
+    public void FullReloadLinkItem_IsLeftToTheBrowser_AndRaisesItemClicked()
+    {
+        var navigation = (BunitNavigationManager)Services.GetRequiredService<NavigationManager>();
+        var cut = RenderMenu(items: [.. _items, new() { Key = "reload", Title = "Reload", NavigateTo = "/reload", RequireFullPageReload = true }]);
+        cut.Find(TRIGGER).Click();
+
+        Item(cut, "Reload").GetAttribute("target").Should().Be("_top");
+        Item(cut, "Help").HasAttribute("target").Should().BeFalse("the router follows an ordinary link");
+
+        Item(cut, "Reload").Click();
+
+        _clicked.Should().ContainSingle().Which.Key.Should().Be("reload");
+        navigation.History.Should().BeEmpty("the browser follows the link");
+    }
+
+    [Fact]
+    public void Space_OnFullReloadLinkItem_LoadsThePage()
+    {
+        var navigation = (BunitNavigationManager)Services.GetRequiredService<NavigationManager>();
+        var cut = RenderMenu(items: [.. _items, new() { Key = "reload", Title = "Reload", NavigateTo = "/reload", RequireFullPageReload = true }]);
+        cut.Find(TRIGGER).Click();
+
+        Item(cut, "Reload").KeyDown(Key.Space);
+
+        var navigated = navigation.History.Should().ContainSingle().Subject;
+        navigated.Uri.Should().EndWith("/reload");
+        navigated.Options.ForceLoad.Should().BeTrue();
+        _clicked.Should().ContainSingle().Which.Key.Should().Be("reload");
     }
 
     [Fact]

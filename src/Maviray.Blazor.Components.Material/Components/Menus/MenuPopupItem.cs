@@ -11,6 +11,12 @@ public sealed record MenuPopupItem(string Text)
     public string? Href { get; init; }
 
     /// <summary>
+    ///     Whether following the link loads the whole page. The link gets <c>target="_top"</c>, so Blazor's router
+    ///     leaves it to the browser, and Space follows it with a forced load.
+    /// </summary>
+    public bool RequireFullPageReload { get; init; }
+
+    /// <summary>
     ///     Whether the item is disabled. A disabled item can still be focused with the arrow keys, but choosing it
     ///     does nothing.
     /// </summary>

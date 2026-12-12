@@ -95,11 +95,13 @@
         _popupItems = _menuItems.Select(ToPopupItem).ToList();
     }
 
-    // An item with NavigateTo is a link to it. A long title is shortened, and the full title is its tooltip.
+    // An item with NavigateTo is a link to it, which navigates by itself. A long title is shortened, and the full title
+    // is its tooltip.
     private MenuPopupItem ToPopupItem(MenuItem item) =>
         new(item.Title?.TrimToLengthWithDots(TrimToLength) ?? string.Empty)
         {
             Href = string.IsNullOrEmpty(item.NavigateTo) ? null : item.NavigateTo,
+            RequireFullPageReload = item.RequireFullPageReload,
             Disabled = item.Disabled,
             Title = item.Title
         };

@@ -14,7 +14,10 @@
     address. Enter, Space, Down or a click opens the menu on its first item, and Up on its last. Down and Up cycle
     through the items, Home and End go to the first and last, and a typed letter goes to the next item that starts
     with it. A disabled item can be focused but does nothing. Choosing an item closes the menu and focuses the button;
-    a link goes to its address instead. Escape closes the menu and focuses the button; Tab and a click outside close it.
+    a link goes to its address instead, by itself: the menu only follows it for Space, which a link has no click for. A
+    link that requires a full page reload has target="_top", so Blazor's router leaves it to the browser, and Ctrl or a
+    middle click still opens it in a new tab. Escape closes the menu and focuses the button; Tab and a click outside
+    close it.
     A small script places the open menu from the button, where a scrolling container can't clip it; without the script,
     the menu's classes place it under or over the button.
 *@
@@ -62,6 +65,7 @@
                     @* A disabled link has no address, so it goes nowhere. *@
                     <a @ref="_itemRefs[index]"
                        href="@(item.Disabled ? null : item.Href)"
+                       target="@(item.RequireFullPageReload ? "_top" : null)"
                        role="menuitem"
                        tabindex="-1"
                        class="@(item.Disabled ? DISABLED_ITEM_CLASS : ITEM_CLASS)"
@@ -328,11 +332,11 @@
                 // Focus moves on by itself.
                 Close(focusTrigger: false);
                 break;
-            case " " when Items[index].Href is { } href:
+            case " " when Items[index] is { Href: { } href } link:
                 // A link has no click for Space, so the menu follows it.
                 if (await ChooseAsync(index))
                 {
-                    Navigation.NavigateTo(href);
+                    Navigation.NavigateTo(href, forceLoad: link.RequireFullPageReload);
                 }
 
                 break;

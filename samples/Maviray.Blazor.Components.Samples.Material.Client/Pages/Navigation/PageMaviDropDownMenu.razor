@@ -11,7 +11,9 @@
             open it on its last. Down and Up cycle through the items, Home and End go to the first and last, and a
             typed letter jumps to the next item that starts with it. Enter or Space chooses the item; Escape closes the
             menu and returns to the button, and Tab closes it. "Option Four" is disabled: it can be focused, but
-            choosing it does nothing. "Open the Dropdown page" is a link.
+            choosing it does nothing. "Open the Dropdown page" is a link, and "Load the Dropdown page" is a link that
+            loads the whole page (RequireFullPageReload). Links navigate by themselves, so ItemClicked only reports the
+            choice and never navigates.
         </p>
         <div class="flex gap-4">
             <MaviDropDownMenu @ref="_maviDropDownMenuOne" MenuItems="_menuItems" ItemClicked="OnItemClicked" Title="Drop-Down Menu" DisplayIcons="true"></MaviDropDownMenu>
@@ -55,6 +57,13 @@
             Key = "Dropdown page",
             Title = "Open the Dropdown page",
             NavigateTo = "PageMaviDropdown"
+        },
+        new()
+        {
+            Key = "Dropdown page, reloaded",
+            Title = "Load the Dropdown page",
+            NavigateTo = "PageMaviDropdown",
+            RequireFullPageReload = true
         }
     ];
 
