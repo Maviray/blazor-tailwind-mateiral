@@ -143,6 +143,38 @@ public class MaviDialogTests : ComponentTestBase
         cut.WaitForAssertion(() => module.Invocations["close"].Should().ContainSingle());
     }
 
+    // A click on the backdrop is detected by the dialog's script, which sends the dialog the cancel event that Escape
+    // sends. The script reads the flag at click time, and finds the backdrop by the wrapper's data-mavi-backdrop.
+    [Fact]
+    public async Task CloseOnBackdropClick_Default_RendersNoFlag()
+    {
+        var cut = RenderDialog();
+
+        await cut.InvokeAsync(() => cut.Instance.Display());
+
+        cut.Find("dialog").HasAttribute("data-close-on-backdrop").Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task CloseOnBackdropClick_True_RendersFlag()
+    {
+        var cut = RenderDialog();
+
+        await cut.InvokeAsync(() => cut.Instance.Display(new MaviDialogBaseParameters { CloseOnBackdropClick = true }));
+
+        cut.Find("dialog").GetAttribute("data-close-on-backdrop").Should().Be("true");
+    }
+
+    [Fact]
+    public async Task Wrapper_IsMarkedAsTheBackdrop()
+    {
+        var cut = RenderDialog();
+
+        await cut.InvokeAsync(() => cut.Instance.Display());
+
+        cut.Find("dialog").FirstElementChild!.HasAttribute("data-mavi-backdrop").Should().BeTrue();
+    }
+
     [Fact]
     public async Task Hide_CallsClose()
     {

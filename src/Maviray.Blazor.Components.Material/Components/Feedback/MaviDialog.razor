@@ -1,5 +1,7 @@
-﻿@using Maviray.Blazor.Components.Material.Components.Inputs
+﻿@using Maviray.Blazor.Components.Core.Services
+@using Maviray.Blazor.Components.Material.Components.Inputs
 @using Maviray.Blazor.Components.Material.Constants
+@using Microsoft.AspNetCore.Components.Sections
 @using Microsoft.Extensions.Logging
 @inherits MaviDialogBase
 @implements IAsyncDisposable
@@ -19,12 +21,13 @@
 *@
 <dialog @ref="_dialogRef"
         id="@Id"
+        data-close-on-backdrop="@(MaviDialogBaseParameters.CloseOnBackdropClick ? "true" : null)"
         class="@DialogClass"
         aria-labelledby="@(HasTitle ? TitleId : null)"
         open="@(Visible && _openWithoutScript)"
         @oncancel="HandleCancel"
         @onclose="HandleCloseAsync">
-    <div class="@WrapperDialog" @onclick:stopPropagation="true">
+    <div class="@WrapperDialog" data-mavi-backdrop @onclick:stopPropagation="true">
         <div class="@GetContainerCssClasses()" style="@Style">
             <div class="@GetDivideCssClasses()">
                 <div class="px-6 py-4 flex gap-2 items-center justify-between">
@@ -79,6 +82,12 @@
             </div>
         </div>
     </div>
+    @if (Visible)
+    {
+        @* While this is the topmost open dialog, MaviToastr renders its toasts here: in the top layer with the dialog,
+           not in the inert page beneath it. It comes after the wrapper, which is the backdrop. *@
+        <SectionOutlet SectionId="_toastSection" />
+    }
 </dialog>
 
 @code
@@ -101,8 +110,17 @@
     private bool _syncing;
     private bool _disposed;
 
+    // The id of this dialog's toast section. Two outlets with one id throw, so each dialog has its own.
+    private readonly object _toastSection = new();
+
+    // The toast section is on the toast layer's stack.
+    private bool _toastSectionPushed;
+
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
+
+    [Inject]
+    private MaviToastLayer ToastLayer { get; set; } = default!;
 
     private DialogScript Script => _script ??= new(JsRuntime, LogScriptFailure);
 
@@ -164,7 +182,27 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
+        SyncToastLayer();
         await SyncOpenStateAsync();
+    }
+
+    // A visible dialog has rendered its toast outlet, so its section goes on the toast layer's stack, and the toasts
+    // move into it while it is the top. A hidden one leaves the stack wherever it is in it.
+    private void SyncToastLayer()
+    {
+        if (_disposed)
+            return;
+
+        if (Visible && !_toastSectionPushed)
+        {
+            _toastSectionPushed = true;
+            ToastLayer.Push(_toastSection);
+        }
+        else if (!Visible && _toastSectionPushed)
+        {
+            _toastSectionPushed = false;
+            ToastLayer.Remove(_toastSection);
+        }
     }
 
     // The component's state decides whether the dialog is open, and after every render the script makes the page follow
@@ -267,6 +305,10 @@
             return;
 
         _disposed = true;
+
+        // The toasts go back to the dialog below, or to the page.
+        _toastSectionPushed = false;
+        ToastLayer.Remove(_toastSection);
 
         if (_script is not null)
         {

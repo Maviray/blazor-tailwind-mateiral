@@ -234,7 +234,7 @@
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4 font-mono text-sm")">CloseOnBackdropClick</td>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">bool</td>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">false</td>
-                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">Whether clicking the backdrop closes the dialog</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">Whether clicking the backdrop closes the dialog. The press and the release must both land on the backdrop, so a text selection dragged out of the box keeps it open.</td>
             </tr>
             <tr>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4 font-mono text-sm")">DisplayConfirmButton</td>
@@ -390,6 +390,20 @@
         Logger?.LogInformation($"Button clicked: {args.ButtonClicked}");
     }
 }</code></pre>
+    </div>
+
+    <div class="bg-gray-50 p-6 rounded-lg">
+        <h3 class="@Tailwind.Theme.Typography.TITLE_MEDIUM mb-4">Close on Backdrop Click</h3>
+        <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-gray-600 mb-4")">
+            With <code>CloseOnBackdropClick</code> a click on the backdrop closes the dialog as Escape does, and a busy
+            dialog ignores it. The press and the release must both land outside the dialog box, so selecting text and
+            letting go over the backdrop keeps the dialog open. It is off by default.
+        </p>
+        <pre class="bg-white p-4 rounded border overflow-x-auto"><code>await _dialog!.Display(new MaviDialogBaseParameters
+{
+    Title = "Click outside to close",
+    CloseOnBackdropClick = true
+});</code></pre>
     </div>
 
     <div class="bg-gray-50 p-6 rounded-lg">

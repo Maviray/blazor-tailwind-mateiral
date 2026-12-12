@@ -1,4 +1,6 @@
-﻿using Maviray.Blazor.Components.Material.Components.Feedback;
+﻿using Maviray.Blazor.Components.Core.Enums;
+using Maviray.Blazor.Components.Material.Components.DataDisplay.Icons;
+using Maviray.Blazor.Components.Material.Components.Feedback;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -153,6 +155,18 @@ public class MaviToastrTests : ComponentTestBase
     }
 
     [Fact]
+    public void CloseButton_UsesXMarkIcon()
+    {
+        var cut = RenderToastr(Toast("t1"));
+
+        var button = cut.Find("[data-toast-id='t1'] button");
+        cut.FindComponents<MaviIcon>().Should().ContainSingle().Which.Instance.Name.Should().Be(IconName.XMark);
+        button.QuerySelector("svg[data-icon='XMark']")!.GetAttribute("aria-hidden").Should().Be("true", "the icon adds nothing to the button's name");
+        button.TextContent.Should().NotContain("✕");
+        button.GetAttribute("aria-label").Should().Be("Close notification");
+    }
+
+    [Fact]
     public async Task Dispose_WhilePaused_DoesNotCallOnClose()
     {
         var cut = RenderToastr(Toast("t1"));
@@ -189,22 +203,4 @@ public class MaviToastrTests : ComponentTestBase
             .Add(x => x.Notifications, toasts)
             .Add(x => x.MaxVisible, maxVisible)
             .Add(x => x.OnClose, EventCallback.Factory.Create<string>(this, id => _closed.Add(id))));
-
-    private static void WaitForAssertion(Action assertion)
-    {
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(2);
-
-        while (true)
-        {
-            try
-            {
-                assertion();
-                return;
-            }
-            catch when (DateTime.UtcNow < deadline)
-            {
-                Thread.Sleep(10);
-            }
-        }
-    }
 }

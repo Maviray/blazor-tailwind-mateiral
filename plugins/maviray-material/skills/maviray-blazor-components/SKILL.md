@@ -111,6 +111,8 @@ companion **`material-css-styling`** skill.
    `AddMaviComponents` is **required**: every component injects
    `IMaviComponentOptions`, and without it rendering throws
    `InvalidOperationException: Cannot provide a value for property 'ComponentOptions'`.
+   It also registers the scoped `MaviToastLayer` that `MaviDialog` and
+   `MaviToastr` inject, so toasts show inside an open dialog.
    `MaviMenuVertical` throws the same way without an `ICircuitStateService`.
    To build app-wide menu items, subclass `CircuitStateService` and override
    `GetMenuItems()`; `ReportClick(buttonId)` raises `ButtonClicked` (see the
