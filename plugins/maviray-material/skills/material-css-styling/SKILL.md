@@ -143,8 +143,8 @@ peer-focus-visible:outline-(--mavi-focus-color,var(--mavi-focus-default))`.
 **Reduced motion.** Under `prefers-reduced-motion: reduce` the stylesheet cuts
 every animation and transition on the page to 0.01ms (one iteration) and makes
 scrolling instant. An element whose motion carries meaning (the progress
-indicators) opts out with `data-mavi-motion="essential"` and slows down with a
-`motion-reduce:` variant instead. Add `motion-reduce:transition-none` to your
+indicators, a field's busy spinner) opts out with `data-mavi-motion="essential"`
+and slows down with a `motion-reduce:` variant instead. Add `motion-reduce:transition-none` to your
 own transitions too.
 
 ## The Tailwind Constants (`Tailwind.Theme.*`)

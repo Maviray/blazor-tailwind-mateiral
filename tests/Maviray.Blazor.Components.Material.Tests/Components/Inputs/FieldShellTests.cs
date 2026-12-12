@@ -319,6 +319,27 @@ public class FieldShellTests : ComponentTestBase
         cut.Instance.EndIconAlternative.Should().Be("icon-hide");
     }
 
+    // The busy spinner carries meaning in its motion, so reduced motion slows it instead of freezing it.
+    [Fact]
+    public async Task BusyEndIcon_KeepsSpinningUnderReducedMotion()
+    {
+        var release = new TaskCompletionSource();
+        var cut = Render<MaviInputString>(p => p
+            .Bind(x => x.Value, string.Empty, _ => { })
+            .Add(x => x.EndIcon, "icon-search")
+            .Add(x => x.OnEndIconClick, _ => release.Task));
+
+        var click = cut.Find("button").ClickAsync(new());
+
+        var spinner = cut.Find("[role=status] > .animate-spin");
+        spinner.GetAttribute("data-mavi-motion").Should().Be("essential");
+        spinner.ClassList.Should().Contain("motion-reduce:[animation-duration:3s]");
+        LibraryStylesheet.Minified().Should().Contain(LibraryStylesheet.ClassSelector("motion-reduce:[animation-duration:3s]"));
+
+        release.SetResult();
+        await click;
+    }
+
     [Fact]
     public void PasswordToggle_ShowsAndHidesThePassword()
     {

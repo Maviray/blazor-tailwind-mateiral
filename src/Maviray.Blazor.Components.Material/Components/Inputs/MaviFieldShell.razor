@@ -48,8 +48,10 @@
             <div class="@Field.GetEndIconLoadingClass()"
                  aria-label="Loading"
                  role="status">
-                <div class="animate-spin rounded-full border-2 border-solid border-current border-r-transparent"
-                     style="@Field.GetLoadingSpinnerSize()">
+                @* A frozen spinner looks like a hang, so reduced motion slows it instead of stopping it. *@
+                <div class="animate-spin motion-reduce:[animation-duration:3s] rounded-full border-2 border-solid border-current border-r-transparent"
+                     style="@Field.GetLoadingSpinnerSize()"
+                     data-mavi-motion="essential">
                 </div>
             </div>
         }
