@@ -4,8 +4,8 @@ namespace Maviray.Blazor.Components.Material.Components.Interop;
 
 /// <summary>
 ///     A small JavaScript module that a component imports on first use. The script only improves the component, so a
-///     script failure is passed to <paramref name="onFailure" /> and never escapes, and a disconnected circuit or a
-///     module already disposed is ignored. A failed import is not kept, so the next use imports again.
+///     script failure is passed to <paramref name="onFailure" /> and never escapes, and a disconnected circuit, a module
+///     already disposed or a call that timed out is ignored. A failed import is not kept, so the next use imports again.
 /// </summary>
 internal class ScriptModule(IJSRuntime jsRuntime, string path, Action<JSException> onFailure)
 {
@@ -47,6 +47,11 @@ internal class ScriptModule(IJSRuntime jsRuntime, string path, Action<JSExceptio
             // The module was disposed while this call was on its way, so there is nothing left to run it on.
             return false;
         }
+        catch (OperationCanceledException)
+        {
+            // The call timed out while the client was away (Blazor Server), so the browser may be gone too.
+            return false;
+        }
         catch (JSException ex)
         {
             onFailure(ex);
@@ -57,7 +62,8 @@ internal class ScriptModule(IJSRuntime jsRuntime, string path, Action<JSExceptio
     /// <summary>
     ///     When the module was loaded, runs <paramref name="cleanup" /> on it and then releases it. A failing
     ///     cleanup is reported; a disconnected circuit is ignored, because the browser has already discarded the
-    ///     listeners, and so is a module that was already disposed.
+    ///     listeners, and so are a module that was already disposed and a call that timed out. Nothing escapes: out of
+    ///     a component's DisposeAsync, any exception, a cancellation included, ends a Blazor Server circuit.
     /// </summary>
     public async ValueTask DisposeAsync(Func<IJSObjectReference, ValueTask> cleanup)
     {
@@ -84,6 +90,11 @@ internal class ScriptModule(IJSRuntime jsRuntime, string path, Action<JSExceptio
         catch (ObjectDisposedException)
         {
             // The module was disposed already, by an earlier cleanup.
+        }
+        catch (OperationCanceledException)
+        {
+            // The call timed out while the client was away (Blazor Server). If the client comes back, the page it
+            // reloads has none of these listeners.
         }
         catch (JSException ex)
         {

@@ -541,6 +541,29 @@ public class MaviDropDownMenuTests : ComponentTestBase
         Renderer.UnhandledException.IsCompleted.Should().BeFalse();
     }
 
+    // On Blazor Server a call made while the client is away times out after a minute, and its task ends canceled. The
+    // renderer ignores that on render and event paths, but out of DisposeAsync it ends the circuit the user is about
+    // to reconnect to.
+    [Fact]
+    public async Task DisposedWhileTheClientIsAway_TimedOutCleanups_DoNotEndTheCircuit()
+    {
+        var module = JSInterop.SetupModule(MENU_MODULE);
+        module.SetupVoid("releaseMenu", _ => true).SetCanceled();
+        module.SetupVoid("disposeMenuKeys", _ => true).SetCanceled();
+        JSInterop.SetupVoid(UNREGISTER_OUTSIDE_CLICK, _ => true).SetCanceled();
+        var cut = RenderMenu();
+
+        cut.Find(TRIGGER).Click();
+        cut.WaitForAssertion(() => JSInterop.Invocations[REGISTER_OUTSIDE_CLICK].Should().HaveCount(1));
+        module.Invocations["initializeMenuKeys"].Should().HaveCount(1);
+
+        await DisposeComponentsAsync();
+
+        Renderer.UnhandledException.IsCompleted.Should().BeFalse("a cancellation out of DisposeAsync would end a Blazor Server circuit");
+        JSInterop.Invocations[UNREGISTER_OUTSIDE_CLICK].Should().HaveCount(1);
+        module.Invocations["releaseMenu"].Should().HaveCount(1);
+    }
+
     [Fact]
     public void FailingScriptImport_MenuStillOpens_PlacedByItsClasses()
     {

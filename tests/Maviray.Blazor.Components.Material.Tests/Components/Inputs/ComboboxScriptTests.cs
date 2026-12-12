@@ -70,6 +70,41 @@ public class ComboboxScriptTests : ComponentTestBase
         _failures.Should().BeEmpty();
     }
 
+    // On Blazor Server a call made while the client is away times out after a minute, and its task ends canceled. The
+    // client may still come back, so the timeout is treated like a circuit that is gone: neither thrown, which out of
+    // a component's DisposeAsync would end the circuit, nor reported as a script failure.
+    [Fact]
+    public async Task TimedOutCalls_AreNeitherThrownNorReported()
+    {
+        var runtime = new ThrowingJsRuntime(new TaskCanceledException());
+        var script = new ComboboxScript(runtime, _failures.Add);
+
+        var ran = true;
+        var run = async () => ran = await script.TryRunAsync(m => m.InvokeVoidAsync("initializeCombobox"));
+        await run.Should().NotThrowAsync();
+        ran.Should().BeFalse("nothing ran");
+
+        var dispose = async () => await script.DisposeAsync(m => m.InvokeVoidAsync("disposeCombobox"));
+        await dispose.Should().NotThrowAsync();
+
+        runtime.Calls.Should().Equal("initializeCombobox", "disposeCombobox", "dispose module");
+        _failures.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task TimedOutImport_IsNeitherThrownNorReported_AndTheNextUseImportsAgain()
+    {
+        var runtime = new ThrowingJsRuntime(new TaskCanceledException()) { FailsImports = true };
+        var script = new ComboboxScript(runtime, _failures.Add);
+
+        var run = async () => (await script.TryRunAsync(_ => ValueTask.CompletedTask)).Should().BeFalse();
+        await run.Should().NotThrowAsync();
+        await run.Should().NotThrowAsync();
+
+        runtime.Calls.Should().Equal("import", "import");
+        _failures.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task FailingCleanup_IsReported_NotThrown()
     {

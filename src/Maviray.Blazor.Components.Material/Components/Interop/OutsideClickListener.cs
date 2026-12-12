@@ -56,6 +56,11 @@ internal sealed class OutsideClickListener
             // was on its way, so there is nothing left to manage. Thrown from OnAfterRenderAsync, it would end the
             // circuit.
         }
+        catch (OperationCanceledException)
+        {
+            // The call timed out while the client was away (Blazor Server). The listener keeps its state, so the next
+            // render tries again.
+        }
         catch (JSException ex)
         {
             // The script failed to load. The popup still works without outside-click closing, so the failure is

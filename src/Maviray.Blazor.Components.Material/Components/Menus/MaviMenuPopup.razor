@@ -479,6 +479,11 @@
             {
                 // The circuit is gone, so the browser has already discarded the listener.
             }
+            catch (OperationCanceledException)
+            {
+                // The call timed out while the client was away (Blazor Server). Out of DisposeAsync, the cancellation
+                // would end the circuit the user may be about to reconnect to.
+            }
             catch (JSException ex)
             {
                 LogScriptFailure(ex);

@@ -50,7 +50,8 @@ public class OutsideClickListenerTests : ComponentTestBase
     public static TheoryData<Exception> GoneFailures => new()
     {
         new JSDisconnectedException("the circuit is gone"),
-        new ObjectDisposedException("the module")
+        new ObjectDisposedException("the module"),
+        new TaskCanceledException("the call timed out while the client was away")
     };
 
     // A sync runs from OnAfterRenderAsync, where an escaping exception ends a Blazor Server circuit. A circuit that
