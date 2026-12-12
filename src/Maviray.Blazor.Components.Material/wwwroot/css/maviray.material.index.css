@@ -15,6 +15,28 @@
     body:has(dialog[open]) {
         overflow: hidden;
     }
+
+    /*
+        Every focusable control gets the same keyboard focus outline. A dark container sets --mavi-focus-color.
+        It is in the base layer, so a utility overrides it: a field-shell input's outline-none leaves the shell's
+        border as its one indicator, and an app can restyle or remove the outline with its own utilities.
+    */
+    :focus-visible {
+        outline: 2px solid var(--mavi-focus-color, var(--mavi-focus-default));
+        outline-offset: 2px;
+    }
+
+    /*
+        A form field outside the field shell, such as a table filter, gets the same outline instead of the forms
+        plugin's transparent outline and ring. The plugin's ":is(input…, textarea, select):focus" comes later in this
+        layer, so the extra :focus outranks it.
+    */
+    :is(input, select, textarea):focus:focus-visible {
+        outline: 2px solid var(--mavi-focus-color, var(--mavi-focus-default));
+        outline-offset: 2px;
+        --tw-ring-offset-shadow: 0 0 #0000;
+        --tw-ring-shadow: 0 0 #0000;
+    }
 }
 
 :root {
@@ -23,12 +45,6 @@
     --font-oswald: "Oswald", system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-roboto-serif: "Roboto Serif", Georgia, "Times New Roman", serif;   
     --mavi-focus-default: var(--theme-primary-ten);
-}
-
-/* Every focusable control gets the same keyboard focus outline. A dark container sets --mavi-focus-color. */
-:focus-visible {
-    outline: 2px solid var(--mavi-focus-color, var(--mavi-focus-default));
-    outline-offset: 2px;
 }
 
 /* The indeterminate linear progress bar slides across its track. */

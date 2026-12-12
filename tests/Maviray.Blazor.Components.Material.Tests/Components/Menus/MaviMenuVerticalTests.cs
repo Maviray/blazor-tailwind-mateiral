@@ -60,6 +60,23 @@ public class MaviMenuVerticalTests : ComponentTestBase
         cut.FindAll("div[onclick], [role=button]").Should().BeEmpty();
     }
 
+    // The library's base layer gives every ul and ol their bullets and a 20px indent back, for rich text. The menu's
+    // lists are navigation, so they reset both.
+    [Fact]
+    public void Lists_ShowNoBulletsAndNoIndent()
+    {
+        var cut = RenderMenu([Group("Admin", expanded: true, children: new MenuItem { Title = "Users", NavigateTo = "/users" }), .. Items()]);
+
+        var lists = cut.FindAll("ul");
+        lists.Should().HaveCount(2, "the menu's list and the expanded group's");
+        foreach (var list in lists)
+            list.ClassList.Should().Contain(["list-none", "m-0", "p-0"]);
+
+        var css = LibraryStylesheet.Minified();
+        foreach (var className in new[] { "list-none", "m-0", "p-0" })
+            css.Should().Contain(LibraryStylesheet.ClassSelector(className) + "{", className);
+    }
+
     [Fact]
     public void AriaLabel_NamesTheNavigation()
     {

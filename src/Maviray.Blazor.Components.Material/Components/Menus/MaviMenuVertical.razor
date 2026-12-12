@@ -10,7 +10,7 @@
 
 <nav id="@Id" aria-label="@AriaLabel" class="@GetRootContainerCss()">
     @{ _anySelected = AnySelected(); }
-    <ul class="flex flex-col">
+    <ul class="m-0 flex list-none flex-col p-0">
         @foreach (var (item, index) in _menuItems.Select((item, index) => (item, index)))
         {
             <li class="@GetItemContainerCss(item)" style="@GetItemBoxStyle(item)">
@@ -283,7 +283,7 @@
         return active ? "font-semibold text-(--theme-dark-nine)" : "text-(--theme-dark-eight)";
     }
 
-    private static string GetItemGroupContainerCss() => "flex flex-col";
+    private static string GetItemGroupContainerCss() => "m-0 flex list-none flex-col p-0";
 
     private string GetItemBoxStyle(IMenuItem item)
     {

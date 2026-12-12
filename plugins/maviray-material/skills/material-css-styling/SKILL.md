@@ -125,6 +125,12 @@ for every focusable element on the page, your own markup included:
 }
 ```
 
+The rule sits in the stylesheet's base layer, so any utility overrides it;
+that is why your own `outline-none` would remove it. The library's text fields
+use `outline-none` on purpose: the field's 2px border in the role's text color
+is their one focus indicator. A native `input`, `select` or `textarea` outside
+a text field gets the outline in place of the `@tailwindcss/forms` ring.
+
 `--mavi-focus-default` is `primary-ten` (set on `:root`). On a dark surface, set
 `--mavi-focus-color` on the container so the outline stays visible there:
 `[--mavi-focus-color:var(--theme-light-one)]` (`MaviMenuVertical` does this in

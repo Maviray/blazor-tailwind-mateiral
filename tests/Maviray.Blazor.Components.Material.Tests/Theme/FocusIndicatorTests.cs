@@ -40,6 +40,43 @@ public class FocusIndicatorTests : ComponentTestBase
         classes.Should().NotContain("focus-visible:outline-none");
     }
 
+    public static TheoryData<string, Func<BunitContext, IElement>> FieldShellControls => new()
+    {
+        { "string input", c => c.Render<MaviInputString>(p => p.Bind(x => x.Value, "", _ => { })).Find("input") },
+        { "number input", c => c.Render<MaviInputNumber<int>>(p => p.Bind(x => x.Value, 0, _ => { })).Find("input") },
+        { "date input", c => c.Render<MaviInputDate<DateTime>>(p => p.Bind(x => x.Value, DateTime.Today, _ => { })).Find("input") },
+        { "text area", c => c.Render<MaviTextArea>(p => p.Bind(x => x.Value, "", _ => { })).Find("textarea") },
+        {
+            "autocomplete", c => c.Render<MaviAutoComplete<string>>(p => p
+                .Bind(x => x.Value, "", _ => { })
+                .Add(x => x.OnSearch, _ => Task.FromResult<IEnumerable<string>>([]))).Find("[role=combobox]")
+        },
+        {
+            "dropdown", c => c.Render<MaviDropdown<string, string>>(p => p
+                .Bind(x => x.Value, "", _ => { })
+                .Add(x => x.Items, ["a"])).Find("[role=combobox]")
+        },
+        {
+            "multi-select", c => c.Render<MaviMultiSelect<string, string>>(p => p
+                .Bind(x => x.Value, [], _ => { })
+                .Add(x => x.Items, ["a"])).Find("[role=combobox]")
+        }
+    };
+
+    // The field shell's border widens to 2px in the role colour on focus. That is the field's one focus indicator, so
+    // its input or trigger switches the global outline off, and the forms plugin's ring on a native field.
+    [Theory]
+    [MemberData(nameof(FieldShellControls))]
+    public void FieldShellControls_DrawNoOutline_TheShellBorderIsTheirIndicator(string name, Func<BunitContext, IElement> renderFocusable)
+    {
+        var focusable = renderFocusable(this);
+
+        focusable.ClassList.Should().Contain("outline-none", name);
+
+        if (focusable.TagName is "INPUT" or "TEXTAREA")
+            focusable.ClassList.Should().Contain("focus:ring-0", name);
+    }
+
     [Fact]
     public void DarkMenu_SetsLightFocusColor()
     {
