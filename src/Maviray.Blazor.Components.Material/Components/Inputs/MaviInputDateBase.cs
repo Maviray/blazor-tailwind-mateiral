@@ -192,7 +192,7 @@ public abstract class MaviInputDateBase<TValue,
     public string? DisplayFormat { get; set; }
 
     /// <summary>
-    ///     Culture info used for parsing and formatting date values. Defaults to current UI culture.
+    ///     Culture info used for parsing and formatting date values. Defaults to <see cref="CultureInfo.CurrentCulture" />.
     /// </summary>
     [Parameter]
     public CultureInfo? FormatCulture { get; set; }
