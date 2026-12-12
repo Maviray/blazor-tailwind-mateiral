@@ -3996,6 +3996,18 @@ public static class Tailwind
                 
                 "bg-(--theme-secondary-fill) text-(--theme-on-secondary) hover:bg-(--theme-secondary-fill-hover) hover:shadow-lg active:bg-(--theme-secondary-fill-hover)";
 
+            public const string BUTTON_FILLED_TERTIARY
+                = 
+                "bg-(--theme-tertiary-fill) text-(--theme-on-tertiary) hover:bg-(--theme-tertiary-fill-hover) hover:shadow-lg active:bg-(--theme-tertiary-fill-hover)";
+
+            public const string BUTTON_FILLED_ACCENT
+                = 
+                "bg-(--theme-accent-fill) text-(--theme-on-accent) hover:bg-(--theme-accent-fill-hover) hover:shadow-lg active:bg-(--theme-accent-fill-hover)";
+
+            public const string BUTTON_FILLED_HIGHLIGHT
+                = 
+                "bg-(--theme-highlight-fill) text-(--theme-on-highlight) hover:bg-(--theme-highlight-fill-hover) hover:shadow-lg active:bg-(--theme-highlight-fill-hover)";
+
             public const string BUTTON_FILLED_SUCCESS
                 = 
                 "bg-(--theme-success-fill) text-(--theme-on-success) hover:bg-(--theme-success-fill-hover) hover:shadow-lg active:bg-(--theme-success-fill-hover)";
@@ -4032,6 +4044,18 @@ public static class Tailwind
                 = 
                 "border-(--theme-secondary-text) text-(--theme-secondary-text) hover:bg-(--theme-secondary-tonal) active:bg-(--theme-secondary-tonal)";
 
+            public const string BUTTON_OUTLINED_TERTIARY
+                = 
+                "border-(--theme-tertiary-text) text-(--theme-tertiary-text) hover:bg-(--theme-tertiary-tonal) active:bg-(--theme-tertiary-tonal)";
+
+            public const string BUTTON_OUTLINED_ACCENT
+                = 
+                "border-(--theme-accent-text) text-(--theme-accent-text) hover:bg-(--theme-accent-tonal) active:bg-(--theme-accent-tonal)";
+
+            public const string BUTTON_OUTLINED_HIGHLIGHT
+                = 
+                "border-(--theme-highlight-text) text-(--theme-highlight-text) hover:bg-(--theme-highlight-tonal) active:bg-(--theme-highlight-tonal)";
+
             public const string BUTTON_OUTLINED_SUCCESS
                 = 
                 "border-(--theme-success-text) text-(--theme-success-text) hover:bg-(--theme-success-tonal) active:bg-(--theme-success-tonal)";
@@ -4067,6 +4091,18 @@ public static class Tailwind
             public const string BUTTON_TEXT_SECONDARY
                 = 
                 "text-(--theme-secondary-text) hover:bg-(--theme-secondary-tonal) active:bg-(--theme-secondary-tonal)";
+
+            public const string BUTTON_TEXT_TERTIARY
+                = 
+                "text-(--theme-tertiary-text) hover:bg-(--theme-tertiary-tonal) active:bg-(--theme-tertiary-tonal)";
+
+            public const string BUTTON_TEXT_ACCENT
+                = 
+                "text-(--theme-accent-text) hover:bg-(--theme-accent-tonal) active:bg-(--theme-accent-tonal)";
+
+            public const string BUTTON_TEXT_HIGHLIGHT
+                = 
+                "text-(--theme-highlight-text) hover:bg-(--theme-highlight-tonal) active:bg-(--theme-highlight-tonal)";
 
             public const string BUTTON_TEXT_SUCCESS
                 = 

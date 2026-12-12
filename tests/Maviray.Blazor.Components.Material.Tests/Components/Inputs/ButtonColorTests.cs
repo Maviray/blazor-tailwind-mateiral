@@ -156,4 +156,31 @@ public class ButtonColorTests : ComponentTestBase
         Tailwind.Theme.Button.BUTTON_FILLED_PRIMARY.Should().Contain("bg-(--theme-primary-fill)").And.Contain("text-(--theme-on-primary)");
         Tailwind.Theme.Button.BUTTON_FILLED_WARNING.Should().Contain("text-(--theme-on-warning)");
     }
+
+    // MaviButton has twelve roles, so the public recipes have a filled, outlined and text recipe for each.
+    [Theory]
+    [MemberData(nameof(Schemes))]
+    public void ButtonRecipes_CoverEveryRole_WithItsRoleTokens(ThemeColorScheme scheme)
+    {
+        var set = ThemeRoleClasses.For(scheme);
+
+        Recipe("FILLED", set).Should().Contain([set.Fill, set.FillHover, set.OnFill]);
+        Recipe("OUTLINED", set).Should().Contain([set.Border, set.Text, set.TonalHover]);
+        Recipe("TEXT", set).Should().Contain([set.Text, set.TonalHover]);
+
+        var css = LibraryStylesheet.Minified();
+        foreach (var className in new[] { "FILLED", "OUTLINED", "TEXT" }.SelectMany(variant => Recipe(variant, set)))
+        {
+            css.Should().Contain(LibraryStylesheet.ClassSelector(className), className);
+        }
+    }
+
+    private static string[] Recipe(string variant, ThemeRoleClassSet set)
+    {
+        var name = $"BUTTON_{variant}_{set.RoleName.ToUpperInvariant()}";
+        var field = typeof(Tailwind.Theme.Button).GetField(name);
+        field.Should().NotBeNull($"Tailwind.Theme.Button should have {name}");
+
+        return ((string)field!.GetRawConstantValue()!).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    }
 }
