@@ -402,6 +402,23 @@ public class MaviDialogTests : ComponentTestBase
         cut.Find("dialog").ClassList.Should().Contain(backdropClass);
     }
 
+    // The <dialog> is always rendered. A display class in Class or ContainerOverrideCss (flex, grid, block) beats the
+    // browser's dialog:not([open]) { display: none }, so the closed dialog would cover the viewport, see-through, and
+    // block every click on the page. not-open:hidden keeps a closed dialog hidden whatever its display class.
+    [Fact]
+    public void ClosedDialog_WithADisplayClass_StaysHidden()
+    {
+        var cut = Render<MaviDialog>(p => p
+            .Add(x => x.Id, "dlg")
+            .Add(x => x.Class, "flex")
+            .AddChildContent("<p>Body text</p>"));
+
+        var dialog = cut.Find("dialog");
+        dialog.HasAttribute("open").Should().BeFalse();
+        dialog.ClassList.Should().Contain(["flex", "not-open:hidden"]);
+        LibraryStylesheet.Minified().Should().Contain(LibraryStylesheet.ClassSelector("not-open:hidden") + ":not(");
+    }
+
     private IRenderedComponent<MaviDialog> RenderDialog() =>
         Render<MaviDialog>(p => p
             .Add(x => x.Id, "dlg")

@@ -85,7 +85,9 @@
 {
     // The dialog fills the viewport and is see-through, so its ::backdrop shows around the box. The UA's modal size
     // limits, padding, background and text color give way to it; the page's text color carries on into the dialog.
-    private const string DIALOG_CLASS = "size-full max-h-none max-w-none overflow-y-auto bg-transparent text-inherit";
+    // A closed dialog stays hidden even when Class or ContainerOverrideCss sets a display, such as flex, which beats the
+    // browser's own rule: it would cover the page and block every click.
+    private const string DIALOG_CLASS = "not-open:hidden size-full max-h-none max-w-none overflow-y-auto bg-transparent text-inherit";
 
     private ElementReference _dialogRef;
     private DialogScript? _script;
