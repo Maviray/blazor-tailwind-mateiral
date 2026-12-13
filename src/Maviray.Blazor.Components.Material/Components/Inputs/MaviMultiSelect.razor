@@ -161,6 +161,10 @@
     private ListboxNavigator? _navigator;
     private readonly OutsideClickListener _outsideClick = new();
 
+    // Whether a key opened the list or moved its active option, the way :focus-visible works for focus. Only then
+    // does the active option draw the outline, the keyboard's focus indicator inside the list.
+    private bool _isKeyboardNavigating;
+
     // The options the list shows, one per item. Built when the list opens and when the parameters are set
     // while it is open, so the keys act on the options the markup shows.
     private readonly List<TValue> _optionValues = [];
@@ -395,7 +399,7 @@
         }
         else
         {
-            OpenList();
+            OpenList(byKeyboard: false);
         }
 
         if (EnableLifeCycleLogging)
@@ -404,12 +408,14 @@
         }
     }
 
-    // Opens the list with the first selected option active, or the first option when none is selected.
-    private void OpenList()
+    // Opens the list with the first selected option active, or the first option when none is selected. The active
+    // option draws the outline only when a key opened the list.
+    private void OpenList(bool byKeyboard)
     {
         BuildOptions();
         _isOpen = true;
         IsFocused = true;
+        _isKeyboardNavigating = byKeyboard;
 
         Navigator.Reset(_optionValues.Count, FirstSelectedIndex());
 
@@ -433,20 +439,20 @@
                 case "ArrowUp":
                 case "Enter":
                 case " ":
-                    OpenList();
+                    OpenList(byKeyboard: true);
                     break;
                 case "Home":
-                    OpenList();
+                    OpenList(byKeyboard: true);
                     Navigator.MoveFirst();
                     break;
                 case "End":
-                    OpenList();
+                    OpenList(byKeyboard: true);
                     Navigator.MoveLast();
                     break;
                 default:
                     if (IsTypeAheadKey(e))
                     {
-                        OpenList();
+                        OpenList(byKeyboard: true);
                         Navigator.TypeAhead(e.Key[0], _optionLabels);
                     }
 
@@ -476,6 +482,7 @@
                 break;
             case "ArrowDown":
                 Navigator.MoveNext();
+                _isKeyboardNavigating = true;
                 break;
             case "ArrowUp" when e.AltKey:
             case "Escape":
@@ -484,17 +491,21 @@
                 break;
             case "ArrowUp":
                 Navigator.MovePrevious();
+                _isKeyboardNavigating = true;
                 break;
             case "Home":
                 Navigator.MoveFirst();
+                _isKeyboardNavigating = true;
                 break;
             case "End":
                 Navigator.MoveLast();
+                _isKeyboardNavigating = true;
                 break;
             default:
                 if (IsTypeAheadKey(e))
                 {
                     Navigator.TypeAhead(e.Key[0], _optionLabels);
+                    _isKeyboardNavigating = true;
                 }
 
                 break;
@@ -505,9 +516,11 @@
     private static bool IsTypeAheadKey(KeyboardEventArgs e) =>
         e.Key is { Length: 1 } key && key != " " && !e.CtrlKey && !e.MetaKey && !e.AltKey;
 
+    // The clicked option becomes active by the mouse, so it draws no outline.
     private Task ClickOptionAsync(int index)
     {
         Navigator.Reset(_optionValues.Count, index);
+        _isKeyboardNavigating = false;
         return ToggleOptionAsync(index);
     }
 
@@ -746,32 +759,32 @@
     private string GetOptionsContainerClass() =>
         CssManager.Combine(MaxDropdownHeight, ComboboxClasses.OPTIONS_CONTAINER);
 
-    private string GetOptionClass(bool isSelected, bool isActive) =>
-        (isSelected, isActive) switch
-        {
-            (true, true) => _activeSelectedOptionClass,
-            (false, true) => _activeOptionClass,
-            (true, false) => _selectedOptionClass,
-            _ => _optionClass
-        };
+    // The active option adds the outline while the keys move through the list.
+    private string GetOptionClass(bool isSelected, bool isActive)
+    {
+        if (!isActive)
+            return isSelected ? _selectedOptionClass : _optionClass;
+
+        var activeClass = isSelected ? _activeSelectedOptionClass : _activeOptionClass;
+
+        return _isKeyboardNavigating ? $"{activeClass} {ComboboxClasses.OPTION_ACTIVE_OUTLINE}" : activeClass;
+    }
 
     // Theme and size only change with parameters, so the option styles are built once here instead of once
-    // per option on every render. The active option is the keyboard focus inside the list: it takes the
-    // role's tonal background and a 2px inset outline in its text color. The selected option has heavier
-    // text and a checked box, so it doesn't rely on color alone.
+    // per option on every render. The active option takes the role's tonal background. The selected option
+    // has heavier text and a checked box, so it doesn't rely on color alone.
     private void BuildOptionClasses()
     {
         const string baseClasses = $"{ComboboxClasses.OPTION} gap-3 {ComboboxClasses.OPTION_TRANSITION}";
         const string restingColors = ComboboxClasses.OPTION_RESTING_COLORS;
-        const string activeOutline = ComboboxClasses.OPTION_ACTIVE_OUTLINE;
 
         var fontSize = ComboboxClasses.FontSize(ElementSize);
         var activeColors = $"{_roleClasses.Tonal} {_roleClasses.OnTonal}";
 
         _optionClass = $"{baseClasses} {restingColors} {fontSize}";
         _selectedOptionClass = $"{baseClasses} {restingColors} {ComboboxClasses.OPTION_SELECTED_WEIGHT} {fontSize}";
-        _activeOptionClass = $"{baseClasses} {activeColors} {activeOutline} {fontSize}";
-        _activeSelectedOptionClass = $"{baseClasses} {activeColors} {activeOutline} {ComboboxClasses.OPTION_SELECTED_WEIGHT} {fontSize}";
+        _activeOptionClass = $"{baseClasses} {activeColors} {fontSize}";
+        _activeSelectedOptionClass = $"{baseClasses} {activeColors} {ComboboxClasses.OPTION_SELECTED_WEIGHT} {fontSize}";
         _emptyTextClass = $"{ComboboxClasses.EMPTY_TEXT} {fontSize}";
     }
 

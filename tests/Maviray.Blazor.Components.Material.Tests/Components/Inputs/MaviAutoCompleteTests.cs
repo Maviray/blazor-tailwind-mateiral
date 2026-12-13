@@ -203,6 +203,77 @@ public class MaviAutoCompleteTests : ComponentTestBase
         Input(cut).HasAttribute("aria-activedescendant").Should().BeFalse();
     }
 
+    // The outline is the keyboard's focus indicator. Results make their first match active without a key moving it,
+    // so the match shows the background alone and no outline runs alongside the popup's border.
+    [Fact]
+    public async Task SearchResults_ActiveOptionHasNoOutline()
+    {
+        var cut = RenderFruit();
+
+        await Type(cut, "a");
+
+        Input(cut).GetAttribute("aria-activedescendant").Should().Be($"{ID}-option-0");
+        cut.Find($"#{ID}-option-0").ClassList.Should().Contain("bg-(--theme-primary-tonal)");
+        cut.FindAll("[role=option]").Should().AllSatisfy(o => o.ClassList.Should().NotContain("outline-2"));
+    }
+
+    // An arrow puts the keyboard in the list, so the outline shows, also when the arrow stops at the first option.
+    [Theory]
+    [InlineData("ArrowDown", 1)]
+    [InlineData("ArrowUp", 0)]
+    public async Task ArrowKey_ShowsOutline(string key, int activeIndex)
+    {
+        var cut = RenderFruit();
+        await Type(cut, "a");
+
+        await Input(cut).KeyDownAsync(new KeyboardEventArgs { Key = key });
+
+        Input(cut).GetAttribute("aria-activedescendant").Should().Be($"{ID}-option-{activeIndex}");
+        cut.Find($"#{ID}-option-{activeIndex}").ClassList.Should().Contain(["outline-2", "-outline-offset-2", "outline-current"]);
+    }
+
+    // Hovering makes an option active by the mouse, so the outline the keys showed goes.
+    [Fact]
+    public async Task Hover_AfterArrowKey_HasNoOutline()
+    {
+        var cut = RenderFruit();
+        await Type(cut, "a");
+        await Input(cut).KeyDownAsync(Key.Down);
+
+        await cut.Find($"#{ID}-option-2").TriggerEventAsync("onmouseenter", new MouseEventArgs());
+
+        Input(cut).GetAttribute("aria-activedescendant").Should().Be($"{ID}-option-2");
+        cut.FindAll("[role=option]").Should().AllSatisfy(o => o.ClassList.Should().NotContain("outline-2"));
+    }
+
+    // New results start over: their first match is active without a key moving it.
+    [Fact]
+    public async Task NewResults_AfterArrowKey_HaveNoOutline()
+    {
+        var cut = RenderFruit();
+        await Type(cut, "a");
+        await Input(cut).KeyDownAsync(Key.Down);
+
+        await Type(cut, "ap");
+
+        Input(cut).GetAttribute("aria-activedescendant").Should().Be($"{ID}-option-0");
+        cut.FindAll("[role=option]").Should().AllSatisfy(o => o.ClassList.Should().NotContain("outline-2"));
+    }
+
+    // An arrow that reopens a closed list puts the keyboard in it.
+    [Fact]
+    public async Task ArrowDown_ReopeningTheList_ShowsOutline()
+    {
+        var cut = RenderFruit();
+        await Type(cut, "a");
+        await Input(cut).KeyDownAsync(Key.Escape);
+
+        await Input(cut).KeyDownAsync(Key.Down);
+
+        Input(cut).GetAttribute("aria-activedescendant").Should().Be($"{ID}-option-0");
+        cut.Find($"#{ID}-option-0").ClassList.Should().Contain("outline-2");
+    }
+
     [Fact]
     public async Task ArrowDown_DoesNothingWithoutSearchResults()
     {
