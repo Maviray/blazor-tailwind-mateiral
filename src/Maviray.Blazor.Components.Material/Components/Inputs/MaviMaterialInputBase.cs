@@ -186,8 +186,6 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
     private string _inferredLabel = string.Empty;
     private bool _inferredRequired;
 
-    protected readonly string BorderAlertColor = Tailwind.Theme.Colors.Border.THEME_ALERT_EIGHT_BORDER;
-
     #endregion
 
     #region Common Parameters

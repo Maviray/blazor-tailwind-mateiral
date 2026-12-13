@@ -69,6 +69,7 @@ else
 
     private sealed class ToastTimer
     {
+        public required TimeSpan Duration { get; init; }
         public required TimeSpan Remaining { get; set; }
         public DateTimeOffset StartedAt { get; set; }
         public CancellationTokenSource? Cts { get; set; }
@@ -90,19 +91,22 @@ else
     }
 
     // The toasts move: into the top dialog, to the one below it, or back to the page. Their elements are built again
-    // there, so the old ones never send mouseleave or focusout. Every pause ends, and each timer runs on with the time
-    // it had left.
+    // there, so the old ones never send mouseleave or focusout, and each progress bar starts again from full. Every
+    // pause ends, and each timer starts again with the toast's full Duration, in step with its bar.
     private void HandleToastLayerChanged() => _ = InvokeAsync(() =>
     {
         if (_disposed)
             return;
 
-        // A snapshot: a timer with no time left closes its toast at once, and leaves the dictionary.
+        // A snapshot: a timer with a zero Duration closes its toast at once, and leaves the dictionary.
         foreach (var (id, timer) in _timers.ToArray())
         {
             timer.Hovered = false;
             timer.Focused = false;
-            UpdateRunState(id, timer);
+            timer.Cts?.Cancel();
+            timer.Cts?.Dispose();
+            timer.Remaining = timer.Duration;
+            Start(id, timer);
         }
 
         StateHasChanged();
@@ -140,7 +144,7 @@ else
             if (_timers.ContainsKey(id))
                 continue;
 
-            var timer = new ToastTimer { Remaining = toast.Duration!.Value };
+            var timer = new ToastTimer { Duration = toast.Duration!.Value, Remaining = toast.Duration.Value };
             _timers[id] = timer;
             Start(id, timer);
         }

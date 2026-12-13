@@ -34,15 +34,17 @@ function keepOpenOnCancel(dialog) {
 
 // A click on the backdrop sends the dialog the cancel event that Escape sends, so .NET closes it the same way (and
 // ignores it while the dialog is busy). The dialog fills the viewport, so the backdrop is what the wrapper div shows
-// around the content: the dialog itself or the element marked data-mavi-backdrop. A click counts only when the press
-// and the release both land on it. When they land on different elements, such as a text selection dragged out of the
-// content, the browser targets the click at their common ancestor, which is the wrapper, so the click target alone
-// can't tell a backdrop click from a drag. The flag is read at click time from data-close-on-backdrop, which .NET
-// renders.
+// around the content: the dialog itself or its own element marked data-mavi-backdrop. A dialog shown inside this one's
+// content is its descendant, so that dialog's events bubble here too, and its wrapper is not this dialog's backdrop.
+// A click counts only when the press and the release both land on it. When they land on different elements, such as a
+// text selection dragged out of the content, the browser targets the click at their common ancestor, which is the
+// wrapper, so the click target alone can't tell a backdrop click from a drag. The flag is read at click time from
+// data-close-on-backdrop, which .NET renders.
 function closeOnBackdropClick(dialog) {
     if (dialog._maviClosesOnBackdrop) return;
 
-    const isBackdrop = (target) => target === dialog || (target instanceof Element && target.hasAttribute('data-mavi-backdrop'));
+    const isBackdrop = (target) => target === dialog
+        || (target instanceof Element && target.hasAttribute('data-mavi-backdrop') && target.closest('dialog') === dialog);
     let pressedOnBackdrop = false;
     let releasedOnBackdrop = false;
 

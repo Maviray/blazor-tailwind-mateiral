@@ -304,15 +304,12 @@
 
     private string GetCountPerPageSelectCss()
     {
-        // "@Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT @Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG @Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER border rounded-md px-2 py-1 cursor-pointer @Tailwind.Theme.Colors.Ring.Focus.THEME_PRIMARY_SIX_RING_FOCUS transition-shadow w-[70px]"
-
         if (string.IsNullOrWhiteSpace(_countPerPageDropdownCss))
         {
             _countPerPageDropdownCss = GetContextTextSize() + " " +
                                        Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT + " " +
                                        Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG + " " +
                                        Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER + " " +
-                                       Tailwind.Theme.Colors.Ring.Focus.THEME_PRIMARY_SIX_RING_FOCUS + " " +
                                        "border rounded-md px-2 py-1 cursor-pointer focus:ring-0 " +
                                        "transition-shadow w-[70px]";
         }

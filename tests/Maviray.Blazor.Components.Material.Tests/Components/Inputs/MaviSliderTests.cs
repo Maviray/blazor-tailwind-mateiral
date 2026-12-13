@@ -118,11 +118,20 @@ public class MaviSliderTests : ComponentTestBase
     {
         using var _ = new CultureScope("de-DE", "de-DE");
 
-        var cut = Render<MaviSlider>(p => p.Add(x => x.Value, 0.5));
+        var cut = Render<MaviSlider>(p => p
+            .Add(x => x.Min, 0.5)
+            .Add(x => x.Max, 1.5)
+            .Add(x => x.Step, 0.1)
+            .Add(x => x.Value, 0.5));
 
         var input = cut.Find("input[type=range]");
         input.GetAttribute("value").Should().Be("0.5");
         input.GetAttribute("aria-valuenow").Should().Be("0.5");
+        input.GetAttribute("min").Should().Be("0.5");
+        input.GetAttribute("max").Should().Be("1.5");
+        input.GetAttribute("step").Should().Be("0.1");
+        input.GetAttribute("aria-valuemin").Should().Be("0.5");
+        input.GetAttribute("aria-valuemax").Should().Be("1.5");
     }
 
     [Theory]

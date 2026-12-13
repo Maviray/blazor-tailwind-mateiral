@@ -101,6 +101,22 @@ public class MaviAlertTests : ComponentTestBase
     }
 
     [Fact]
+    public async Task TwoArgumentDisplay_AfterFourArgumentDisplay_ShowsConfiguredLook()
+    {
+        var cut = RenderAlert();
+        await DisplayShown(cut);
+        await cut.InvokeAsync(() => cut.Instance.Hide());
+
+        await cut.InvokeAsync(() => cut.Instance.Display("Saved", "ok"));
+
+        var set = ThemeRoleClasses.For(ThemeColorScheme.Info);
+        var alert = cut.Find("[role=alert]");
+        alert.ClassName.Should().Contain($"border-2 {set.Border} {set.Text}");
+        alert.ClassName.Should().NotContain(AlertFilledClasses());
+        cut.Find("svg").GetAttribute("data-icon").Should().Be(nameof(IconName.LightBulb));
+    }
+
+    [Fact]
     public async Task Dismiss_ClearsShownTextNotParameters()
     {
         string? dismissedId = null;

@@ -20,8 +20,10 @@
         Every focusable control gets the same keyboard focus outline. A dark container sets --mavi-focus-color.
         It is in the base layer, so a utility overrides it: a field-shell input's outline-none leaves the shell's
         border as its one indicator, and an app can restyle or remove the outline with its own utilities.
+        The extra :focus (0,2,0) outranks preflight's Firefox rule ":-moz-focusring:where(:not(iframe))" (0,1,0),
+        which an app's own Tailwind build brings into the same layer, so the order of the stylesheets doesn't matter.
     */
-    :focus-visible {
+    :focus:focus-visible {
         outline: 2px solid var(--mavi-focus-color, var(--mavi-focus-default));
         outline-offset: 2px;
     }

@@ -129,9 +129,13 @@ public partial class WysiwygEditor : IAsyncDisposable
             {
                 await _jsModule.InvokeVoidAsync("setHtml", _surfaceRef, _html ?? string.Empty);
             }
-            catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+            catch (JSException ex)
             {
                 Logger?.Error(ex, ex.Message);
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or ObjectDisposedException)
+            {
+                // The circuit or the module is gone, so there is no surface left to write to.
             }
         }
     }

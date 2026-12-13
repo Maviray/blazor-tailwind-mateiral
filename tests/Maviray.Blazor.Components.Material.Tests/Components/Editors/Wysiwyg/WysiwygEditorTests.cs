@@ -3,6 +3,9 @@ using Maviray.Blazor.Components.Material.Components.Editors.Wysiwyg;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Maviray.Blazor.Components.Material.Tests.TestUtilities;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.JSInterop;
 
 namespace Maviray.Blazor.Components.Material.Tests.Components.Editors.Wysiwyg;
 
@@ -559,6 +562,58 @@ public class WysiwygEditorTests : ComponentTestBase
 
         JSInterop.Invocations["setHtml"].Last().Arguments[1].Should().Be("<p>c</p>");
         changes.Should().BeEmpty();
+    }
+
+    // Links in the content take the primary text token, which keeps 4.5:1 on white; the numbered shades don't all do.
+    [Fact]
+    public void Stylesheet_ColorsLinksWithThePrimaryTextToken()
+    {
+        var css = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src",
+            "Maviray.Blazor.Components.Material", "Components", "Editors", "Wysiwyg", "WysiwygEditor.razor.css"));
+
+        css.Should().Contain("color: var(--theme-primary-text)");
+        RoleShadeGuard.ShouldUseRoleTokensOnly(css);
+    }
+
+    [Fact]
+    public void ParentChangesContent_WritesItSanitized()
+    {
+        var cut = Render<WysiwygEditor>(p => p.Add(x => x.Content, "<p>a</p>"));
+
+        cut.Render(p => p.Add(x => x.Content, "<p>x</p><script>alert(1)</script>"));
+
+        JSInterop.Invocations["setHtml"].Last().Arguments[1].Should().Be("<p>x</p>");
+    }
+
+    [Theory]
+    [InlineData(nameof(JSDisconnectedException))]
+    [InlineData(nameof(ObjectDisposedException))]
+    public void ParentChangesContent_WhenTheCircuitIsGone_LogsNothing(string failure)
+    {
+        var logs = new CapturingLoggerProvider();
+        Services.AddSingleton<ILoggerProvider>(logs);
+        Exception gone = failure == nameof(JSDisconnectedException)
+            ? new JSDisconnectedException("gone")
+            : new ObjectDisposedException("module");
+        JSInterop.SetupVoid("setHtml", call => Equals(call.Arguments[1], "<p>c</p>")).SetException(gone);
+        var cut = Render<WysiwygEditor>(p => p.Add(x => x.Content, "<p>a</p>"));
+
+        cut.Render(p => p.Add(x => x.Content, "<p>c</p>"));
+
+        logs.Entries.Should().NotContain(entry => entry.Level >= LogLevel.Warning);
+    }
+
+    [Fact]
+    public void ParentChangesContent_WhenTheScriptFails_LogsTheError()
+    {
+        var logs = new CapturingLoggerProvider();
+        Services.AddSingleton<ILoggerProvider>(logs);
+        JSInterop.SetupVoid("setHtml", call => Equals(call.Arguments[1], "<p>c</p>")).SetException(new JSException("broken"));
+        var cut = Render<WysiwygEditor>(p => p.Add(x => x.Content, "<p>a</p>"));
+
+        cut.Render(p => p.Add(x => x.Content, "<p>c</p>"));
+
+        logs.Entries.Should().Contain(entry => entry.Level == LogLevel.Error && entry.Message.Contains("broken"));
     }
 
     [Fact]

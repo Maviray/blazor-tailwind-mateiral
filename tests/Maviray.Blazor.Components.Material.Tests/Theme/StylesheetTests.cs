@@ -26,8 +26,23 @@ public class StylesheetTests
     {
         var rules = LibraryStylesheet.RulesDeclaring(FOCUS_OUTLINE);
 
-        rules.Should().Contain(rule => rule.Selector == ":focus-visible");
+        rules.Should().Contain(rule => rule.Selector == ":focus:focus-visible");
         rules.Should().AllSatisfy(rule => rule.AtRules.Should().Equal(["@layer base"], $"{rule.Selector} must not outrank the utilities"));
+    }
+
+    // An app's own Tailwind build is linked after the library stylesheet, so its utilities win, and its preflight
+    // carries Firefox's ":-moz-focusring:where(:not(iframe)){outline:auto}" (0,1,0) into the same base layer. The
+    // global rule's extra :focus (0,2,0) outranks it whatever the link order, so Firefox draws the library outline,
+    // not its native ring.
+    [Fact]
+    public void FocusVisible_OutranksTheFirefoxPreflightRule_WhateverTheLinkOrder()
+    {
+        LibraryStylesheet.RulesDeclaring("outline:auto").Should().Contain(
+            rule => rule.Selector == ":-moz-focusring:where(:not(iframe))" && rule.AtRules.SequenceEqual(new[] { "@layer base" }),
+            "this is the preflight rule it must outrank");
+
+        LibraryStylesheet.RulesDeclaring(FOCUS_OUTLINE).Should().Contain(rule => rule.Selector == ":focus:focus-visible")
+            .And.NotContain(rule => rule.Selector == ":focus-visible", "a lone :focus-visible ties with the preflight rule, and the later stylesheet wins");
     }
 
     // @tailwindcss/forms gives a focused input, select or textarea a transparent outline and a ring of its own, with
@@ -37,7 +52,7 @@ public class StylesheetTests
     [Fact]
     public void FocusVisible_OnFormFields_OutranksTheFormsPlugin_AndClearsItsRing()
     {
-        var rule = LibraryStylesheet.RulesDeclaring(FOCUS_OUTLINE).Should().ContainSingle(r => r.Selector != ":focus-visible").Subject;
+        var rule = LibraryStylesheet.RulesDeclaring(FOCUS_OUTLINE).Should().ContainSingle(r => r.Selector != ":focus:focus-visible").Subject;
 
         rule.Selector.Should().Be(":is(input,select,textarea):focus:focus-visible");
         rule.Declarations.Should().Contain("--tw-ring-offset-shadow:0 0 #0000").And.Contain("--tw-ring-shadow:0 0 #0000");

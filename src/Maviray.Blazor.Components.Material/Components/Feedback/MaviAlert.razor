@@ -166,8 +166,14 @@
             : $"{baseClass} hover:bg-(--color-black)/5";
     }
 
+    /// <summary>
+    ///     Shows the alert with this title and text, in its configured <see cref="ThemeColorScheme" /> and
+    ///     <see cref="ElementVariant" />, whatever an earlier four-argument <c>Display</c> showed.
+    /// </summary>
     public async Task Display(string? title, string? text)
     {
+        _scheme = ThemeColorScheme;
+        _variant = ElementVariant;
         _title = title;
         _text = text;
         IsVisible = true;

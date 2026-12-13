@@ -365,7 +365,9 @@ public class MaviInMemoryTableTests : ComponentTestBase
     {
         var cut = RenderPagedTable();
 
-        cut.Find("select").ClassList.Should().Contain("focus:ring-0");
+        var select = cut.Find("select");
+        select.ClassList.Where(c => c.StartsWith("focus:ring")).Should().Equal("focus:ring-0");
+        RoleShadeGuard.ShouldUseRoleTokensOnly(select.OuterHtml);
     }
 
     private IRenderedComponent<MaviInMemoryTable> RenderPagedTable(Action<ComponentParameterCollectionBuilder<MaviInMemoryTable>>? configure = null) =>

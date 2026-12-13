@@ -15,6 +15,7 @@ public class ApiSurfaceTests
     [InlineData("ThemeBorderLightColor")]
     [InlineData("ThemeBorderDarkColor")]
     [InlineData("ThemeBorderHoverColor")]
+    [InlineData("BorderAlertColor")]
     public void InputBase_HasNoThemeColorMember(string name) =>
         typeof(MaviMaterialInputBase<>).GetMember(name, ALL).Should().BeEmpty();
 

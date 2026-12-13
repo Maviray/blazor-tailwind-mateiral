@@ -233,7 +233,9 @@ public class MaviCssGridTableTests : ComponentTestBase
     {
         var cut = RenderGrid();
 
-        cut.Find("select").ClassList.Should().Contain("focus:ring-0");
+        var select = cut.Find("select");
+        select.ClassList.Where(c => c.StartsWith("focus:ring")).Should().Equal("focus:ring-0");
+        RoleShadeGuard.ShouldUseRoleTokensOnly(select.OuterHtml);
     }
 
     [Fact]
