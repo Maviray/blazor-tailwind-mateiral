@@ -107,7 +107,8 @@
     {
         var cursor = Disabled ? "cursor-not-allowed" : Readonly ? "cursor-default" : "cursor-pointer";
 
-        return $"inline-flex items-center gap-3 select-none {cursor}";
+        // relative positions the sr-only input, which otherwise escapes a scrolling container and scrolls the page on focus.
+        return $"relative inline-flex items-center gap-3 select-none {cursor}";
     }
 
     private string GetLabelTextClasses()

@@ -119,6 +119,17 @@ public class MaviCheckboxTests : ComponentTestBase
         LibraryStylesheet.Minified().Should().Contain(LibraryStylesheet.ClassSelector("peer-focus-visible:outline-(--mavi-focus-color,var(--mavi-focus-default))"));
     }
 
+    // sr-only positions the native input absolutely. Without a positioned label it is placed against an ancestor
+    // outside the scrolling area that holds it, and focusing it scrolls the whole page out of view.
+    [Fact]
+    public void HiddenInput_IsPositionedByItsLabel()
+    {
+        var cut = RenderCheckbox();
+
+        cut.Find("input").ParentElement!.ClassList.Should().Contain("relative");
+        LibraryStylesheet.Minified().Should().Contain(LibraryStylesheet.ClassSelector("relative"));
+    }
+
     [Fact]
     public void Checkbox_HasNoStatusChangeCallback()
     {
