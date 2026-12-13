@@ -2,6 +2,14 @@
 
 Changes to the Maviray.Blazor.Components packages (Core, Material, Tailwind).
 
+## 1.0.1 (2026-12-13)
+
+### Fixed
+
+- `MaviCheckbox`, `MaviSwitch` and `MaviRadioGroupItem`: in a layout that scrolls an inner element, clicking one of
+  these controls low on the page scrolled the whole page out of view and left it blank. The control's hidden input now
+  stays inside its label.
+
 ## 1.0.0 (2026-12-13)
 
 The first stable release. It makes the components usable with the keyboard and screen readers, merges near-duplicate
