@@ -237,73 +237,10 @@
     --theme-dark-text: var(--theme-dark-nine);
     --theme-dark-tonal: var(--theme-dark-one);
     --theme-on-dark-tonal: var(--theme-dark-nine);
-    --animate-mavi-swing-rotate: mavi-swing-rotate 1.35s linear infinite;
-}
-
-@keyframes mavi-spinner-pulse {
-    0%, 80%, 100% {
-        opacity: 0.25; /* light */
-    }
-
-    40%, 60% {
-        opacity: 1; /* dark */
-    }
-}
-
-@keyframes mavi-loader-equalizer {
-    0%, 100% {
-        transform: scaleY(0.35);
-        opacity: 0.65;
-    }
-
-    50% {
-        transform: scaleY(1.0);
-        opacity: 1.0;
-    }
-}
-
-@keyframes mavi-loader-grid {
-    0%, 100% {
-        opacity: 1;
-    }
-
-    50% {
-        opacity: 0.5;
-    }
-}
-
-@keyframes mavi-spinner-start-rotate {
-    0% {
-        opacity: 1;
-    }
-
-    100% {
-        opacity: 0;
-    }
-}
-
-@keyframes mavi-spinner-roller {
-    0% {
-        transform: rotate(0deg);
-    }
-
-    100% {
-        transform: rotate(360deg);
-    }
 }
 
 @keyframes mavi-skeleton-wave {
     100% {
         transform: translateX(100%);
-    }
-}
-
-@keyframes mavi-swing-rotate {
-    0% {
-        transform: rotate(0deg);
-    }
-
-    100% {
-        transform: rotate(360deg);
     }
 }

@@ -1,6 +1,6 @@
 ﻿using Maviray.Blazor.Components.Core.Enums;
 
-namespace Maviray.Blazor.Components.Material.Components.DataDisplay;
+namespace Maviray.Blazor.Components.Material.Components.Feedback;
 
 public sealed record MaviToastNotification(
     string Id,

@@ -15,6 +15,8 @@ public abstract class MaviInMemoryTableBase : MaviComponentBase, IAsyncDisposabl
     private bool _needsRender = true;
     private List<MaviTableColumn>? _visibleColumnsCache;
 
+    private readonly TableParameters _defaultParameters = new();
+
     protected TableDataCollection? Collection;
     protected IEnumerable<MaviTableContextMenuItem>? MainMenuItems;
 
@@ -39,7 +41,10 @@ public abstract class MaviInMemoryTableBase : MaviComponentBase, IAsyncDisposabl
     [Parameter]
     public RenderFragment? NoDataContent { get; set; }
 
-    public TableRowContextMenuDisplayStyle TableRowContextMenuDisplayStyle => Parameters?.TableRowContextMenuDisplayStyle ?? TableRowContextMenuDisplayStyle.DropDown;
+    // The parameters the app passed, or the defaults when it passed none. Parameters itself stays as the app set it.
+    protected TableParameters EffectiveParameters => Parameters ?? _defaultParameters;
+
+    public TableRowContextMenuDisplayStyle TableRowContextMenuDisplayStyle => EffectiveParameters.TableRowContextMenuDisplayStyle;
     public string ContextMenuId => $"context-menu-{Id}";
 
     protected IReadOnlyList<MaviTableColumn> VisibleColumns =>
@@ -48,8 +53,8 @@ public abstract class MaviInMemoryTableBase : MaviComponentBase, IAsyncDisposabl
             .OrderBy(c => c.Sequence)
             .ToList() ?? [];
 
-    protected BackdropOpacity BackdropOpacity => Parameters?.BackdropOpacity ?? BackdropOpacity.Lighten;
-    protected ZIndex ZIndex => Parameters?.ZIndex ?? ZIndex.Forty;
+    protected BackdropOpacity BackdropOpacity => EffectiveParameters.BackdropOpacity;
+    protected ZIndex ZIndex => EffectiveParameters.ZIndex;
 
     public virtual int TotalEffectiveColumnsNumber
     {
@@ -75,8 +80,6 @@ public abstract class MaviInMemoryTableBase : MaviComponentBase, IAsyncDisposabl
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
-
-        Parameters ??= new();
 
         // New parameters from the parent must reach the screen; ShouldRender only skips no-op event re-renders.
         _needsRender = true;
@@ -251,7 +254,7 @@ public abstract class MaviInMemoryTableBase : MaviComponentBase, IAsyncDisposabl
             return string.Empty;
         }
 
-        return Parameters?.MaxCellCharsToDisplay > 0 ? cell.Value.TrimToLengthWithDots(Parameters.MaxCellCharsToDisplay) : cell.Value;
+        return EffectiveParameters.MaxCellCharsToDisplay > 0 ? cell.Value.TrimToLengthWithDots(EffectiveParameters.MaxCellCharsToDisplay) : cell.Value;
     }
 
     protected override bool ShouldRender()

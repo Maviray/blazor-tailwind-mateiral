@@ -1,5 +1,8 @@
-﻿using Maviray.Blazor.Components.Core.Models.Tables;
+﻿using Maviray.Blazor.Components.Core.Enums;
+using Maviray.Blazor.Components.Core.Models.Tables;
+using Maviray.Blazor.Components.Material.Components.Feedback;
 using Maviray.Blazor.Components.Material.Components.Tables;
+using Maviray.Blazor.Components.Material.Tests.TestUtilities;
 
 namespace Maviray.Blazor.Components.Material.Tests.Components.Tables;
 
@@ -174,8 +177,102 @@ public class MaviCssGridTableTests : ComponentTestBase
         });
     }
 
-    private IRenderedComponent<MaviCssGridTable> RenderGrid() =>
-        Render<MaviCssGridTable>(p => p.Add(x => x.FetchData, Load));
+    [Fact]
+    public void Table_PassesPaginationTexts()
+    {
+        var cut = RenderGridWith(p => p.Add(x => x.Parameters, new TableParameters
+        {
+            GoToFirstPageText = "Anfang",
+            GoToPreviousPageText = "Zurück",
+            GoToNextPageText = "Weiter",
+            GoToLastPageText = "Ende"
+        }));
+
+        cut.FindAll("nav[aria-label=Pagination] button[type=button]")
+            .Select(b => b.GetAttribute("aria-label"))
+            .Should().Equal("Anfang", "Zurück", "Weiter", "Ende");
+    }
+
+    [Fact]
+    public void NullParameters_LeavesTheParameterNull()
+    {
+        var cut = RenderGrid();
+
+        cut.Instance.Parameters.Should().BeNull();
+        cut.FindAll("nav[aria-label=Pagination] button[type=button]").Select(b => b.GetAttribute("aria-label")).Should().Equal("First page", "Previous page", "Next page", "Last page");
+    }
+
+    [Fact]
+    public void NullParameters_OverlayUsesTheDefaultZIndex()
+    {
+        var cut = RenderGrid();
+
+        cut.FindComponent<MaviBackdrop>().Instance.ZIndex.Should().Be(ZIndex.Fifty);
+    }
+
+    [Fact]
+    public void LoadingOverlay_UsesParametersOpacityAndZIndex()
+    {
+        var cut = RenderGridWith(p => p.Add(x => x.Parameters, new TableParameters { BackdropOpacity = BackdropOpacity.Darken, ZIndex = ZIndex.Sixty }));
+
+        var backdrop = cut.FindComponent<MaviBackdrop>().Instance;
+        backdrop.Opacity.Should().Be(BackdropOpacity.Darken);
+        backdrop.ZIndex.Should().Be(ZIndex.Sixty);
+    }
+
+    [Fact]
+    public void Markup_HasNoStockZinc()
+    {
+        var cut = RenderGridWith(p => p.Add(x => x.Parameters, new TableParameters { Striped = true, EnableFilters = true }));
+
+        cut.Markup.Should().NotContain("zinc");
+    }
+
+    [Fact]
+    public void RowsPerPageSelect_HasNoFocusRing()
+    {
+        var cut = RenderGrid();
+
+        var select = cut.Find("select");
+        select.ClassList.Where(c => c.StartsWith("focus:ring")).Should().Equal("focus:ring-0");
+        RoleShadeGuard.ShouldUseRoleTokensOnly(select.OuterHtml);
+    }
+
+    [Fact]
+    public void Striped_OddRowsUseDefaultOne()
+    {
+        var cut = RenderGridWith(p => p.Add(x => x.Parameters, new TableParameters { Striped = true }));
+
+        var rows = cut.FindAll("[role=rowgroup]")[1].QuerySelectorAll("[role=row]");
+        rows[0].QuerySelector("[role=cell]")!.ClassList.Should().NotContain("bg-(--theme-default-one)");
+        rows[1].QuerySelector("[role=cell]")!.ClassList.Should().Contain("bg-(--theme-default-one)");
+        rows[2].QuerySelector("[role=cell]")!.ClassList.Should().NotContain("bg-(--theme-default-one)");
+        rows[3].QuerySelector("[role=cell]")!.ClassList.Should().Contain("bg-(--theme-default-one)");
+    }
+
+    [Fact]
+    public void TableParameters_DefaultZIndex_IsFifty()
+    {
+        new TableParameters().ZIndex.Should().Be(ZIndex.Fifty);
+    }
+
+    [Fact]
+    public void CellText_KeepsFourPointFiveToOne()
+    {
+        var text = ThemeVariables.ResolveHex("--theme-default-nine");
+
+        ContrastRatio.Between(text, ThemeVariables.ResolveHex("--theme-default-one")).Should().BeGreaterThanOrEqualTo(4.5);
+        ContrastRatio.Between(text, "#FFFFFF").Should().BeGreaterThanOrEqualTo(4.5);
+    }
+
+    private IRenderedComponent<MaviCssGridTable> RenderGrid() => RenderGridWith(_ => { });
+
+    private IRenderedComponent<MaviCssGridTable> RenderGridWith(Action<ComponentParameterCollectionBuilder<MaviCssGridTable>> configure) =>
+        Render<MaviCssGridTable>(p =>
+        {
+            p.Add(x => x.FetchData, Load);
+            configure(p);
+        });
 
     private static AngleSharp.Dom.IElement Button(IRenderedComponent<MaviCssGridTable> cut, string label) =>
         cut.Find($"nav[aria-label=Pagination] button[aria-label='{label}']");

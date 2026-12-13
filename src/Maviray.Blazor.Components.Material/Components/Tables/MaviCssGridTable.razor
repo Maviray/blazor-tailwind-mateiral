@@ -6,10 +6,10 @@
 @using Maviray.Blazor.Components.Material.Constants
 @inherits MaviInMemoryTableBase
 
-<div class="w-full overflow-hidden rounded-xl border border-zinc-200 text-sm min-h-40 relative">
+<div class="w-full overflow-hidden rounded-xl border border-(--theme-default-two) text-sm min-h-40 relative">
     <MaviBackdrop @ref="_maviBackdrop"
-                  Opacity="BackdropOpacity.Lighten"
-                  ZIndex="ZIndex.Fifty"
+                  Opacity="BackdropOpacity"
+                  ZIndex="ZIndex"
                   CloseOnBackdropClick="false"
                   InitiallyActive="_backdropInitialState"
                   CenterContent="true">
@@ -48,8 +48,8 @@
                     <!-- The table's menu button -->
                     <MaviMenuPopup Id="@ContextMenuId"
                                    Class="flex justify-end"
-                                   Title="@Parameters?.ContentMenuTitle"
-                                   TriggerLabel="@Parameters?.ContentMenuTitle"
+                                   Title="@EffectiveParameters.ContentMenuTitle"
+                                   TriggerLabel="@EffectiveParameters.ContentMenuTitle"
                                    TriggerClass="@MENU_TRIGGER_CLASS"
                                    Items="ToMenuItems(MainMenuItems)"
                                    MenuAlignment="ElementHorizontalAlignment.Right"
@@ -62,22 +62,22 @@
             </div>
             </div>
             @* Filter row *@
-            @if (Parameters?.EnableFilters == true)
+            @if (EffectiveParameters.EnableFilters)
             {
                 <div role="row" class="contents">
                 @foreach (var column in VisibleColumns)
                 {
-                    <div role="cell" class="px-4 py-2 bg-zinc-50 border-b @Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER">
+                    <div role="cell" class="px-4 py-2 bg-(--theme-default-one) border-b @Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER">
                         <input type="text"
                                id="@($"filter-{column.Key}-{Id}")"
                                class="@GetSearchInputCss()"
-                               placeholder="@Parameters?.FilterPlaceholderText"
+                               placeholder="@EffectiveParameters.FilterPlaceholderText"
                                aria-label="@($"Filter {column.Title}")"
                                @oninput="e => UpdateColumnFilter(column.Key, e)"/>
                     </div>
                 }
 
-                <div role="cell" class="px-4 py-2 bg-zinc-50 border-b @Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER"></div>
+                <div role="cell" class="px-4 py-2 bg-(--theme-default-one) border-b @Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER"></div>
                 </div>
             }
           </div>
@@ -132,8 +132,8 @@
                                     {
                                         <!-- The row's menu button: its menu opens below it, or above it on the last rows -->
                                         <MaviMenuPopup Id="@row.ContextMenuId"
-                                                       Title="@Parameters?.ContentMenuTitle"
-                                                       TriggerLabel="@Parameters?.ContentMenuTitle"
+                                                       Title="@EffectiveParameters.ContentMenuTitle"
+                                                       TriggerLabel="@EffectiveParameters.ContentMenuTitle"
                                                        TriggerClass="@MENU_TRIGGER_CLASS"
                                                        Items="ToMenuItems(row)"
                                                        MenuAlignment="ElementHorizontalAlignment.Right"
@@ -158,12 +158,12 @@
         <div id="@($"pagination-{Id}")" class="border-t @Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER" @onclick:stopPropagation="true">
             <div class="@GetFooterRowCss()">
                 <div class="flex items-center gap-2">
-                    <span class="@GetPaginationTextCss()">@Parameters?.RowsPerPageText</span>
+                    <span class="@GetPaginationTextCss()">@EffectiveParameters.RowsPerPageText</span>
                     <select id="@($"select-row-number-{Id}")"
                             class="@GetCountPerPageSelectCss()"
                             @onchange="UpdatePageSize"
                             @onclick:stopPropagation="true"
-                            title="@Parameters?.SelectNumberOfRowsToDisplayText">
+                            title="@EffectiveParameters.SelectNumberOfRowsToDisplayText">
                         <option value="10">10</option>
                         <option value="25">25</option>
                         <option value="50">50</option>
@@ -179,6 +179,10 @@
                         </span>
                         <MaviTablePagination CurrentPage="Collection!.CurrentPage"
                                              PageCount="Collection!.TotalPages"
+                                             FirstPageText="@EffectiveParameters.GoToFirstPageText"
+                                             PreviousPageText="@EffectiveParameters.GoToPreviousPageText"
+                                             NextPageText="@EffectiveParameters.GoToNextPageText"
+                                             LastPageText="@EffectiveParameters.GoToLastPageText"
                                              PageChanged="GoToPage"/>
                     }
                 </div>
@@ -194,7 +198,7 @@
         else
         {
             <div class="w-full min-h-40 flex items-center justify-center">
-                <div class="@Tailwind.Theme.Typography.BODY_LARGE @Tailwind.Theme.Colors.Text.THEME_DEFAULT_SEVEN_TEXT">@Parameters?.NoDataAvailableTitle</div>
+                <div class="@Tailwind.Theme.Typography.BODY_LARGE @Tailwind.Theme.Colors.Text.THEME_DEFAULT_SEVEN_TEXT">@EffectiveParameters.NoDataAvailableTitle</div>
             </div>
         }
     }
@@ -234,13 +238,13 @@
     }
 
     private string GetCellBoxClass(int rowIndex, string textAlignment) =>
-        $"{GetRowBackground(rowIndex)} {textAlignment} {GetCellSpacing()} text-zinc-800 truncate flex items-center border-b {Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER} group-hover:bg-zinc-100";
+        $"{GetRowBackground(rowIndex)} {textAlignment} {GetCellSpacing()} text-(--theme-default-nine) truncate flex items-center border-b {Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER} group-hover:bg-(--theme-default-two)";
 
     // The cell of a row's menu button doesn't truncate: a cell that hides its overflow would cut off the open menu.
     private string GetMenuCellBoxClass(int rowIndex) =>
-        $"{GetRowBackground(rowIndex)} text-right {GetCellSpacing()} text-zinc-800 flex items-center border-b {Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER} group-hover:bg-zinc-100";
+        $"{GetRowBackground(rowIndex)} text-right {GetCellSpacing()} text-(--theme-default-nine) flex items-center border-b {Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER} group-hover:bg-(--theme-default-two)";
 
-    private string GetRowBackground(int rowIndex) => Parameters?.Striped == true && rowIndex % 2 != 0 ? "bg-zinc-50" : "bg-white";
+    private string GetRowBackground(int rowIndex) => EffectiveParameters.Striped && rowIndex % 2 != 0 ? "bg-(--theme-default-one)" : "bg-white";
 
     private string GetCellContentAlignment(MaviTableColumn column)
     {
@@ -280,7 +284,7 @@
     {
         if (string.IsNullOrWhiteSpace(_cellSpacing))
         {
-            _cellSpacing = Parameters?.Condensed == true ? "px-2 py-1.5" : "px-4 py-3";
+            _cellSpacing = EffectiveParameters.Condensed ? "px-2 py-1.5" : "px-4 py-3";
         }
 
         return _cellSpacing;
@@ -290,7 +294,7 @@
     {
         if (string.IsNullOrWhiteSpace(_contextTextSize))
         {
-            _contextTextSize = Parameters?.Condensed == true ? Tailwind.Theme.Typography.BODY_SMALL : Tailwind.Theme.Typography.BODY_MEDIUM;
+            _contextTextSize = EffectiveParameters.Condensed ? Tailwind.Theme.Typography.BODY_SMALL : Tailwind.Theme.Typography.BODY_MEDIUM;
         }
 
         return _contextTextSize;
@@ -300,16 +304,13 @@
 
     private string GetCountPerPageSelectCss()
     {
-        // "@Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT @Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG @Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER border rounded-md px-2 py-1 cursor-pointer @Tailwind.Theme.Colors.Ring.Focus.THEME_PRIMARY_SIX_RING_FOCUS transition-shadow w-[70px]"
-
         if (string.IsNullOrWhiteSpace(_countPerPageDropdownCss))
         {
             _countPerPageDropdownCss = GetContextTextSize() + " " +
                                        Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT + " " +
                                        Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG + " " +
                                        Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER + " " +
-                                       Tailwind.Theme.Colors.Ring.Focus.THEME_PRIMARY_SIX_RING_FOCUS + " " +
-                                       "border rounded-md px-2 py-1 cursor-pointer " +
+                                       "border rounded-md px-2 py-1 cursor-pointer focus:ring-0 " +
                                        "transition-shadow w-[70px]";
         }
 

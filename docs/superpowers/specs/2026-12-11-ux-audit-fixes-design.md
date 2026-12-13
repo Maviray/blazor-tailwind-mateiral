@@ -181,6 +181,7 @@ Components that this work removes (the spinners, Toggle and RadioButton) aren't 
   - The unchecked box, the radio ring and the switch track's border are 2px default-eight.
   - Checked states use the fill.
   - The slider's inactive track is default-seven (3.36:1), and its active track and thumb use the fill.
+    - 2026-12-12: replaced for Default and Dark by `2026-12-12-ux-audit-follow-ups-design.md` §4 "Slider track".
 - **Date picker** (F9):
   - Day numbers are default-nine.
   - The selected day uses fill and on.

@@ -119,17 +119,21 @@ font-ui  font-heading               (font tokens work as utilities)
 for every focusable element on the page, your own markup included:
 
 ```css
-:focus-visible {
+:focus:focus-visible {
     outline: 2px solid var(--mavi-focus-color, var(--mavi-focus-default));
     outline-offset: 2px;
 }
 ```
 
-The rule sits in the stylesheet's base layer, so any utility overrides it;
-that is why your own `outline-none` would remove it. The library's text fields
-use `outline-none` on purpose: the field's 2px border in the role's text color
-is their one focus indicator. A native `input`, `select` or `textarea` outside
-a text field gets the outline in place of the `@tailwindcss/forms` ring.
+The rule sits in the stylesheet's base layer, so any utility and any
+component-layer rule overrides it; that is why your own `outline-none` would
+remove it. The extra `:focus` outranks the Firefox rule (`:-moz-focusring`)
+that your own Tailwind build adds to the same layer, whatever the order of the
+stylesheets. A heading that `FocusOnNavigate` focuses shows no outline. The
+library's text fields use `outline-none` on purpose: the field's 2px border in
+the role's text color is their one focus indicator. A native `input`, `select`
+or `textarea` outside a text field gets the outline in place of the
+`@tailwindcss/forms` ring.
 
 `--mavi-focus-default` is `primary-ten` (set on `:root`). On a dark surface, set
 `--mavi-focus-color` on the container so the outline stays visible there:
@@ -159,7 +163,7 @@ class string** for themeable properties. Namespace:
 | `Theme.Colors.{Background,Border,Text,Outline,Ring,Divide}` | `THEME_{ROLE}_{SHADE}_{BG\|BORDER\|TEXT\|OUTLINE\|RING\|DIVIDE}` — e.g. `THEME_PRIMARY_SIX_BG` → `bg-(--theme-primary-six)` |
 | …`.{Hover,Focus,Active}` (nested) | append state, e.g. `THEME_PRIMARY_SIX_BG_HOVER` → `hover:bg-(--theme-primary-six)` |
 | `Theme.Typography.*` | Material type scale (below) |
-| `Theme.Button` `.NavLink` `.Badge` `.Dialog` `.ZIndex` | pre-composed recipes / z-index steps |
+| `Theme.Button` `.Badge` `.Dialog` `.ZIndex` | pre-composed recipes / z-index steps |
 
 The color constants cover the raw shades only; there are no constants for the
 role tokens, so write those as `(--theme-…)` class strings. The `Button` and
@@ -243,6 +247,9 @@ above, mapping each `ThemeColorScheme` to role-token class strings with a
   `maviray-blazor-components` setup). It defines all the `--theme-*` vars and
   ships the `Mavi*` component classes **and every class a `Tailwind.Theme.*`
   constant produces** — so constants work without any Tailwind build of your own.
+  Link it **first**, and your app's own build (below) after it, so the
+  utilities you pass through `Class` win. The focus outline doesn't depend on
+  the order.
 - **Raw class strings you write** (`gap-4`, `bg-(--theme-primary-fill)` typed in
   your markup) need **your own Tailwind 4 build** over *your* app's markup, using
   Tailwind 4.3 or later (the library CSS is built with 4.3.5). A source CSS:
@@ -261,7 +268,8 @@ above, mapping each `ThemeColorScheme` to role-token class strings with a
   }
   ```
   Compile with the Tailwind CLI (e.g. `npx @tailwindcss/cli -i in.css -o
-  out.min.css --minify`) and link the output after the library stylesheet.
+  out.min.css --minify`) and link the output after the library stylesheet, so
+  your utilities win where they set the same property as the library's.
 - The `(--theme-*)` vars resolve **at runtime** from the loaded library CSS, so
   your `bg-(--theme-primary-fill)` classes work without redefining the palette
   in your build.

@@ -45,6 +45,6 @@
 }
 
 [data-mavi-wysiwyg-surface] ::deep a {
-    color: var(--theme-primary-seven);
+    color: var(--theme-primary-text);
     text-decoration: underline;
 }

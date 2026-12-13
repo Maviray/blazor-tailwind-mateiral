@@ -9,8 +9,14 @@ public class MaviDialogBaseParameters
     public ZIndex ZIndex { get; set; } = ZIndex.Forty;
     public BackdropOpacity BackdropOpacity { get; set; } = BackdropOpacity.Lighten;
     public ComponentRelativePosition ComponentRelativePosition { get; set; } = ComponentRelativePosition.Center;
-    public ElementSize SpinnerSize { get; set; }
+    public ElementSize ProgressSize { get; set; }
 
+    /// <summary>
+    ///     Closes the dialog when the user clicks the backdrop, as the Close button does (and, as Escape does, not while
+    ///     the dialog is busy). A click counts when both the press and the release land on the backdrop: the area around
+    ///     the dialog box, whatever the position. A press inside the box that is released on the backdrop, such as a text
+    ///     selection that overshoots the box, doesn't close the dialog. Off by default.
+    /// </summary>
     public bool CloseOnBackdropClick { get; set; }
     public bool CloseOnUserAction { get; set; } = true;
 
@@ -49,7 +55,7 @@ public class MaviDialogBaseParameters
 
         Width = parameters.Width;
         BackgroundColor = parameters.BackgroundColor;
-        SpinnerSize = parameters.SpinnerSize;
+        ProgressSize = parameters.ProgressSize;
         DialogBoxCss = parameters.DialogBoxCss;
     }
 

@@ -146,6 +146,16 @@ public class ProgressTests : ComponentTestBase
     }
 
     [Fact]
+    public async Task Dialog_BusyProgressSize_SizesTheProgressCircle()
+    {
+        var dialog = Render<MaviDialog>(p => p.Add(x => x.Id, "dlg"));
+        await dialog.InvokeAsync(() => dialog.Instance.Display(new MaviDialogBaseParameters { Title = "Dialog", ProgressSize = ElementSize.Large }));
+        await dialog.InvokeAsync(() => dialog.Instance.SetBusy());
+
+        dialog.Find("[role=progressbar]").ClassList.Should().Contain("size-12");
+    }
+
+    [Fact]
     public void Table_LoadingShowsCircularProgress_InMemory()
     {
         var cut = Render<MaviInMemoryTable>(p => p.Add(x => x.FetchData, NeverLoads));

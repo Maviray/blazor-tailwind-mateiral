@@ -1,4 +1,6 @@
 using Maviray.Blazor.Components.Core.Constants;
+using Maviray.Blazor.Components.Core.Enums;
+using Maviray.Blazor.Components.Material.Constants;
 using Maviray.Blazor.Components.Core.Extensions;
 using Ganss.Xss;
 using Maviray.Blazor.Components.Material.Components.Interop;
@@ -16,17 +18,23 @@ public partial class WysiwygEditor : IAsyncDisposable
 
     private ElementReference _surfaceRef;
 
-    // Set only once start-up has written Content to the surface, so every "_jsModule is null" check also covers
-    // start-up: reads return Content and commands do nothing. _importedModule is kept for disposal.
+    // Set only once start-up has written the HTML to the surface, so every "_jsModule is null" check also covers
+    // start-up: reads return the HTML and commands do nothing. _importedModule is kept for disposal.
     private IJSObjectReference? _jsModule;
     private IJSObjectReference? _importedModule;
     private bool _disposed;
     private DotNetObjectReference<WysiwygEditor>? _dotNetRef;
     private readonly OutsideClickListener _outsideClick = new();
     private IHtmlSanitizer _sanitizer = WysiwygHtmlSanitizer.Default;
+    private static readonly ThemeRoleClassSet _primary = ThemeRoleClasses.For(ThemeColorScheme.Primary);
     private string? _openPopover;
     private string _linkUrl = string.Empty;
     private string _linkText = string.Empty;
+
+    // The editor's current sanitized HTML, and the last Content parameter seen. The editor never writes Content: a
+    // parent re-render re-sends it and would reset the write. A Content the parent changes replaces _html.
+    private string? _html;
+    private string? _lastContent;
 
     private const int TableGridMax = 8;
     private int _tableHoverRows;
@@ -95,6 +103,43 @@ public partial class WysiwygEditor : IAsyncDisposable
         _sanitizer = ServiceProvider.GetService<IHtmlSanitizer>() ?? WysiwygHtmlSanitizer.Default;
     }
 
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+
+        if (string.Equals(Content, _lastContent, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _lastContent = Content;
+
+        // A Content that is already the editor's HTML (the parent echoing a ContentChanged value) writes nothing.
+        if (string.Equals(Content, _html, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _html = Sanitize(Content);
+
+        // Before start-up completes, the start-up loop writes _html.
+        if (_jsModule is not null)
+        {
+            try
+            {
+                await _jsModule.InvokeVoidAsync("setHtml", _surfaceRef, _html ?? string.Empty);
+            }
+            catch (JSException ex)
+            {
+                Logger?.Error(ex, ex.Message);
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or ObjectDisposedException)
+            {
+                // The circuit or the module is gone, so there is no surface left to write to.
+            }
+        }
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
@@ -119,8 +164,8 @@ public partial class WysiwygEditor : IAsyncDisposable
     }
 
     /// <summary>
-    ///     Imports the script, connects the surface and writes Content to it. The surface renders empty, so the module is
-    ///     published to <see cref="_jsModule" /> only at the end, once the surface holds Content.
+    ///     Imports the script, connects the surface and writes the editor's HTML to it. The surface renders empty, so the module is
+    ///     published to <see cref="_jsModule" /> only at the end, once the surface holds the HTML.
     /// </summary>
     private async Task StartEditorAsync(IJSRuntime jsRuntime)
     {
@@ -135,13 +180,13 @@ public partial class WysiwygEditor : IAsyncDisposable
         _dotNetRef = DotNetObjectReference.Create(this);
         await module.InvokeVoidAsync("initialize", _surfaceRef, _dotNetRef);
 
-        // SetContentAsync can change Content while a call is in flight, so write until the surface holds the latest.
+        // SetContentAsync or the parent can change the HTML while a call is in flight, so write until the surface holds the latest.
         var written = string.Empty;
 
-        while (!_disposed && !string.Equals(written, Content ?? string.Empty, StringComparison.Ordinal))
+        while (!_disposed && !string.Equals(written, _html ?? string.Empty, StringComparison.Ordinal))
         {
-            written = Content ?? string.Empty;
-            await module.InvokeVoidAsync("setHtml", _surfaceRef, Sanitize(written));
+            written = _html ?? string.Empty;
+            await module.InvokeVoidAsync("setHtml", _surfaceRef, written);
         }
 
         if (!_disposed)
@@ -181,7 +226,7 @@ public partial class WysiwygEditor : IAsyncDisposable
     /// <summary>Returns the editor's current HTML, sanitized.</summary>
     public async Task<string> GetContentAsync()
     {
-        if (_jsModule is null) return Sanitize(Content) ?? string.Empty;
+        if (_jsModule is null) return _html ?? string.Empty;
         return Sanitize(await _jsModule.InvokeAsync<string>("getHtml", _surfaceRef)) ?? string.Empty;
     }
 
@@ -233,12 +278,12 @@ public partial class WysiwygEditor : IAsyncDisposable
 
     private async Task RaiseContentChangedAsync(string? html)
     {
-        if (string.Equals(Content, html, StringComparison.Ordinal))
+        if (string.Equals(_html, html, StringComparison.Ordinal))
         {
             return;
         }
 
-        Content = html;
+        _html = html;
         if (ContentChanged.HasDelegate)
         {
             await ContentChanged.InvokeAsync(html);
@@ -248,7 +293,7 @@ public partial class WysiwygEditor : IAsyncDisposable
     [JSInvokable]
     public async Task OnEditorBlurAsync(string html)
     {
-        // Until start-up has written Content, the surface is empty and does not hold the content.
+        // Until start-up has written the HTML, the surface is empty and does not hold the content.
         if (_jsModule is null)
         {
             return;

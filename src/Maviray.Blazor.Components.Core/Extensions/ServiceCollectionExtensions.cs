@@ -1,4 +1,5 @@
 ﻿using Maviray.Blazor.Components.Core.Options;
+using Maviray.Blazor.Components.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Maviray.Blazor.Components.Core.Extensions;
@@ -24,6 +25,7 @@ public static class ServiceCollectionExtensions
             configure(options);
 
             services.AddSingleton<IMaviComponentOptions>(options);
+            services.AddScoped<MaviToastLayer>();
 
             return services;
         }

@@ -3,6 +3,13 @@
 
     // Close calendar when clicking outside
     const clickHandler = (e) => {
+        // The picker left the page without its cleanup, as when it was disposed after the element was already gone. The
+        // listener releases itself instead of calling a .NET object that no longer exists.
+        if (!container.isConnected) {
+            disposeDatePicker(container);
+            return;
+        }
+
         if (!container.contains(e.target)) {
             dotNetRef.invokeMethodAsync('CloseCalendar');
         }

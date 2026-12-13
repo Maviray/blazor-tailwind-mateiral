@@ -7,7 +7,7 @@
          class="@GetAlertClasses()"
          style="@Style"
          role="alert"
-         title="@Title">
+         title="@_title">
 
         <div class="flex items-start gap-3">
             @* Icon *@
@@ -24,15 +24,15 @@
 
             @* Content *@
             <div class="flex-1 min-w-0">
-                @if (!string.IsNullOrEmpty(Title))
+                @if (!string.IsNullOrEmpty(_title))
                 {
                     <div class="@Tailwind.Theme.Typography.TITLE_SMALL font-semibold mb-1">
-                        @Title
+                        @_title
                     </div>
                 }
 
                 <div class="@Tailwind.Theme.Typography.BODY_MEDIUM">
-                    @Text
+                    @_text
                 </div>
             </div>
 
@@ -76,18 +76,58 @@
 
     protected bool IsVisible { get; set; }
 
+    // What the alert shows. Display writes these, never the parameters: a parent re-render re-sends the parameters,
+    // so a written parameter would be reset. Each shown value follows its parameter only when the parameter changed.
+    private string? _title;
+    private string? _text;
+    private ThemeColorScheme _scheme;
+    private ElementVariant _variant;
+    private string? _lastTitle;
+    private string? _lastText;
+    private ThemeColorScheme _lastScheme;
+    private ElementVariant _lastVariant;
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+
+        if (Title != _lastTitle)
+        {
+            _lastTitle = Title;
+            _title = Title;
+        }
+
+        if (Text != _lastText)
+        {
+            _lastText = Text;
+            _text = Text;
+        }
+
+        if (ThemeColorScheme != _lastScheme)
+        {
+            _lastScheme = ThemeColorScheme;
+            _scheme = ThemeColorScheme;
+        }
+
+        if (ElementVariant != _lastVariant)
+        {
+            _lastVariant = ElementVariant;
+            _variant = ElementVariant;
+        }
+    }
+
     protected async Task HandleDismiss()
     {
         IsVisible = false;
-        Title = string.Empty;
-        Text = string.Empty;
+        _title = string.Empty;
+        _text = string.Empty;
         await OnDismiss.InvokeAsync(Id);
         StateHasChanged();
     }
 
     protected IconName GetDefaultIcon()
     {
-        return ThemeColorScheme switch
+        return _scheme switch
         {
             ThemeColorScheme.Success => IconName.CheckCircle,
             ThemeColorScheme.Info => IconName.LightBulb,
@@ -99,7 +139,7 @@
 
     private string GetAlertClasses()
     {
-        var baseClasses = GetAlertClass(ElementVariant, ThemeColorScheme);
+        var baseClasses = GetAlertClass(_variant, _scheme);
         var allClasses = $"{baseClasses} {Tailwind.Theme.Typography.BODY_MEDIUM}";
 
         return string.IsNullOrEmpty(Class) ? allClasses : $"{allClasses} {Class}";
@@ -121,15 +161,21 @@
     {
         const string baseClass = "flex-shrink-0 ml-auto -mt-1 -mr-1 p-1 rounded-full hover:opacity-70 transition-opacity cursor-pointer text-2xl size-8 flex items-center justify-center";
 
-        return ElementVariant == ElementVariant.Filled
-            ? $"{baseClass} {ThemeRoleClasses.For(ThemeColorScheme).FillHover}"
+        return _variant == ElementVariant.Filled
+            ? $"{baseClass} {ThemeRoleClasses.For(_scheme).FillHover}"
             : $"{baseClass} hover:bg-(--color-black)/5";
     }
 
+    /// <summary>
+    ///     Shows the alert with this title and text, in its configured <see cref="ThemeColorScheme" /> and
+    ///     <see cref="ElementVariant" />, whatever an earlier four-argument <c>Display</c> showed.
+    /// </summary>
     public async Task Display(string? title, string? text)
     {
-        Title = title;
-        Text = text;
+        _scheme = ThemeColorScheme;
+        _variant = ElementVariant;
+        _title = title;
+        _text = text;
         IsVisible = true;
 
         await InvokeAsync(StateHasChanged);
@@ -137,10 +183,10 @@
 
     public async Task Display(string? title, string? text, ElementVariant variant, ThemeColorScheme colorScheme)
     {
-        ElementVariant = variant;
-        ThemeColorScheme = colorScheme;
-        Title = title;
-        Text = text;
+        _variant = variant;
+        _scheme = colorScheme;
+        _title = title;
+        _text = text;
         IsVisible = true;
 
         await InvokeAsync(StateHasChanged);
@@ -148,8 +194,8 @@
 
     public async Task Hide()
     {
-        Title = string.Empty;
-        Text = string.Empty;
+        _title = string.Empty;
+        _text = string.Empty;
 
         if (IsVisible)
         {

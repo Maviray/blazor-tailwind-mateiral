@@ -326,9 +326,10 @@
         await base.HandleEndIconClick(args);
     }
 
-    // Once per field, on its first focus: Enter on a highlighted option would also submit an enclosing form, and
-    // Escape on an open list would reach an enclosing dialog, so a small script cancels just those two keys. The
-    // field works without it, so a failure is logged and the next focus tries again.
+    // Once per field, on its first focus: a small script cancels the browser default of Enter and Escape. A cancelled
+    // Enter does not submit an enclosing form, and a cancelled Escape keydown means an enclosing dialog sends no
+    // cancel event, so the dialog stays open. The event still propagates. The field works without the script, so a
+    // failure is logged and the next focus tries again.
     private async Task OnInputFocusAsync()
     {
         if (Disabled || _inputKeysAttached)

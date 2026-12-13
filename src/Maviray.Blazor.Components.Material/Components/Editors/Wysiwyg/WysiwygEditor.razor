@@ -164,7 +164,7 @@
                     <div class="flex justify-end gap-2">
                         <button type="button" class="rounded px-3 py-1 text-sm hover:bg-(--theme-light-three)"
                                 @onmousedown:preventDefault="true" @onclick="CloseLinkPopover">Cancel</button>
-                        <button type="button" class="rounded bg-(--theme-primary-seven) px-3 py-1 text-sm text-white hover:bg-(--theme-primary-eight)"
+                        <button type="button" class="rounded @_primary.Fill px-3 py-1 text-sm @_primary.OnFill @_primary.FillHover"
                                 data-mavi-link-insert @onmousedown:preventDefault="true" @onclick="InsertLinkAsync">Insert</button>
                     </div>
                 </div>
@@ -195,7 +195,7 @@
                                 var col = c;
                                 var active = row <= _tableHoverRows && col <= _tableHoverCols;
                                 <button type="button"
-                                        class="@(active ? "h-4 w-4 border border-(--theme-primary-seven) bg-(--theme-primary-two)" : "h-4 w-4 border border-(--theme-light-six)")"
+                                        class="@(active ? $"h-4 w-4 border {_primary.FillBorder} {_primary.Tonal}" : "h-4 w-4 border border-(--theme-light-six)")"
                                         aria-label="@(row) × @(col) table"
                                         data-mavi-table-cell="@(row)x@(col)"
                                         @onmousedown:preventDefault="true"
@@ -246,7 +246,7 @@
 
     @if (_codeView)
     {
-        <textarea class="w-full bg-(--theme-dark-nine) p-4 font-mono text-sm text-(--theme-light-two)"
+        <textarea class="w-full border border-(--theme-light-six) focus:border-(--theme-light-six) focus:ring-0 bg-(--theme-dark-nine) p-4 font-mono text-sm text-(--theme-light-two)"
                   style="min-height:@MinHeight"
                   value="@_codeHtml"
                   @oninput="e => _codeHtml = e.Value?.ToString() ?? string.Empty"

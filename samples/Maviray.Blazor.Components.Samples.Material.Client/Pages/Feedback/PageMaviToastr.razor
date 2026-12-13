@@ -1,6 +1,6 @@
 ﻿@page "/PageMaviToastr"
 @using Maviray.Blazor.Components.Material.Components.DataDisplay
-@using Maviray.Blazor.Components.Material.Components.DataDisplay.MaviToastr
+@using Maviray.Blazor.Components.Material.Components.Feedback
 @inherits SamplePageBase
 
 <PageTitle>MaviToastr</PageTitle>
@@ -86,6 +86,42 @@
             </div>
         </div>
     </EditForm>
+</section>
+
+<!-- Toasts Inside a Dialog Section -->
+<section class="space-y-4">
+    <div class="space-y-2">
+        <h2 class="@Tailwind.Theme.Typography.HEADLINE_MEDIUM">Toasts Inside a Dialog</h2>
+        <p class="@Tailwind.Theme.Typography.BODY_MEDIUM text-gray-600">
+            An open MaviDialog makes the page around it inert, so while a dialog is open the toasts show inside the
+            topmost one: they can be seen, clicked, paused by hovering and heard by a screen reader. When it closes they
+            move to the dialog below it, or back to their place in the page. MaviDialog and MaviToastr need
+            AddMaviComponents().
+        </p>
+    </div>
+
+    <MaviDialog @ref="_dialog" MaviDialogBaseParameters="_dialogParameters">
+        <div class="space-y-4">
+            <p class="@Tailwind.Theme.Typography.BODY_MEDIUM">Display a toast while this dialog is open.</p>
+            <MaviButton ThemeColorScheme="ThemeColorScheme.Primary"
+                        ElementSize="ElementSize.Regular"
+                        Title="Display Toast"
+                        ButtonRole="ButtonRole.Button"
+                        ElementVariant="ElementVariant.Filled"
+                        OnClick="DisplayToastFromDialog">
+            </MaviButton>
+        </div>
+    </MaviDialog>
+
+    <div>
+        <MaviButton ThemeColorScheme="ThemeColorScheme.Primary"
+                    ElementSize="ElementSize.Regular"
+                    Title="Open Dialog"
+                    ButtonRole="ButtonRole.Button"
+                    ElementVariant="ElementVariant.Outlined"
+                    OnClick="OpenDialog">
+        </MaviButton>
+    </div>
 </section>
 
 <!-- Component Parameters Section -->
@@ -588,7 +624,17 @@ _toasts.Add(new MaviToastNotification(
     private readonly IEnumerable<ElementSize> _size = Enum.GetValues<ElementSize>();
     private readonly IEnumerable<ElementRelativePosition> _relativePosition = Enum.GetValues<ElementRelativePosition>();
 
-    private void OnValidFormSubmit(EditContext context)
+    private MaviDialog? _dialog;
+
+    private readonly MaviDialogBaseParameters _dialogParameters = new() { Title = "A dialog with toasts" };
+
+    private void OnValidFormSubmit(EditContext context) => DisplayToast();
+
+    private Task OpenDialog(MouseClickEventArgs args) => _dialog!.Display();
+
+    private void DisplayToastFromDialog(MouseClickEventArgs args) => DisplayToast();
+
+    private void DisplayToast()
     {
         var id = Guid.NewGuid().ToString("N");
         _toasts.Insert(0, new(
