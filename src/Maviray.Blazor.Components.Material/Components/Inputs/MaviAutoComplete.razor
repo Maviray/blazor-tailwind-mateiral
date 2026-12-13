@@ -82,11 +82,11 @@
                             @* A hover can arrive after Reset dropped the options: Blazor Server keeps a removed option's
                                handlers until the browser acknowledges the render. *@
                             <div id="@OptionId(index)"
-                                 class="@(index == Navigator.ActiveIndex ? _activeOptionClass : _optionClass)"
+                                 class="@GetOptionClass(index == Navigator.ActiveIndex)"
                                  role="option"
                                  aria-selected="@(index == Navigator.ActiveIndex ? "true" : "false")"
                                  @onclick="() => SelectOption(option)"
-                                 @onmouseenter="() => Navigator.Reset(_options?.Count ?? 0, index)">
+                                 @onmouseenter="() => ActivateHoveredOption(index)">
                                 @if (ItemTemplate != null)
                                 {
                                     @ItemTemplate(option)
@@ -125,6 +125,11 @@
 
     // Set by the keys that move the active option, so the next render scrolls it into view. Hovering doesn't scroll.
     private bool _scrollActiveOption;
+
+    // Whether an arrow opened the list or moved its active option, the way :focus-visible works for focus. Only then
+    // does the active option draw the outline, the keyboard's focus indicator inside the list. Results and hovering
+    // make an option active without the keys.
+    private bool _isKeyboardNavigating;
     private string? _searchText;
     private TItem? _selectedItem;
     private bool _isEndIconLoading;
@@ -384,11 +389,13 @@
             case "ArrowDown":
                 Navigator.MoveNext();
                 _scrollActiveOption = true;
+                _isKeyboardNavigating = true;
                 break;
 
             case "ArrowUp":
                 Navigator.MovePrevious();
                 _scrollActiveOption = true;
+                _isKeyboardNavigating = true;
                 break;
 
             case "Escape":
@@ -449,11 +456,19 @@
         }
     }
 
+    // Only the arrows open a list that has results, so the active option draws the outline.
     private void OpenList(int activeIndex)
     {
         _isDropdownOpen = true;
         Navigator.Reset(_options?.Count ?? 0, activeIndex);
         _scrollActiveOption = true;
+        _isKeyboardNavigating = true;
+    }
+
+    private void ActivateHoveredOption(int index)
+    {
+        Navigator.Reset(_options?.Count ?? 0, index);
+        _isKeyboardNavigating = false;
     }
 
     private async Task PerformSearch(bool immediate = false)
@@ -502,6 +517,7 @@
             _options ??= [];
 
             Navigator.Reset(_options.Count, _options.Count > 0 ? 0 : -1);
+            _isKeyboardNavigating = false;
             _isDropdownOpen = true;
             _status = ResultStatus(_options.Count);
         }
@@ -690,15 +706,24 @@
 
     private static string GetOptionsContainerClass() => CssManager.Combine("max-h-60", ComboboxClasses.OPTIONS_CONTAINER);
 
-    // Theme and size only change with parameters, so the option styles are built once here. The active option is
-    // the keyboard focus inside the list: the role's tonal background and a 2px inset outline in its text color.
+    // The active option adds the outline while the arrows move through the list.
+    private string GetOptionClass(bool isActive)
+    {
+        if (!isActive)
+            return _optionClass;
+
+        return _isKeyboardNavigating ? $"{_activeOptionClass} {ComboboxClasses.OPTION_ACTIVE_OUTLINE}" : _activeOptionClass;
+    }
+
+    // Theme and size only change with parameters, so the option styles are built once here. The active option takes
+    // the role's tonal background.
     private void BuildOptionClasses()
     {
         var fontSize = ComboboxClasses.FontSize(ElementSize);
         var baseClasses = $"{ComboboxClasses.OPTION} {ComboboxClasses.OPTION_TRANSITION}";
 
         _optionClass = $"{baseClasses} {ComboboxClasses.OPTION_RESTING_COLORS} {fontSize}";
-        _activeOptionClass = $"{baseClasses} {_roleClasses.Tonal} {_roleClasses.OnTonal} {ComboboxClasses.OPTION_ACTIVE_OUTLINE} {fontSize}";
+        _activeOptionClass = $"{baseClasses} {_roleClasses.Tonal} {_roleClasses.OnTonal} {fontSize}";
         _emptyTextClass = $"{ComboboxClasses.EMPTY_TEXT} {fontSize}";
     }
 

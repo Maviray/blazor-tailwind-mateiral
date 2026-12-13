@@ -51,10 +51,10 @@ public class SelectionListTests : ComponentTestBase
 
         cut.Find("[role=combobox]").Click();
 
-        // The list opens with the selected option active.
+        // The list opens with the selected option active. The mouse opened it, so the option has no outline.
         OptionClass(cut.FindAll("[role=option]"), "banana").Should().Be(
             "relative px-3.5 py-2.5 cursor-pointer select-none flex items-center justify-between transition-colors duration-150 " +
-            "bg-(--theme-primary-tonal) text-(--theme-on-primary-tonal) outline-2 -outline-offset-2 outline-current font-semibold text-base");
+            "bg-(--theme-primary-tonal) text-(--theme-on-primary-tonal) font-semibold text-base");
         OptionClass(cut.FindAll("[role=option]"), "apple").Should().Be(
             "relative px-3.5 py-2.5 cursor-pointer select-none flex items-center justify-between transition-colors duration-150 " +
             "text-(--theme-default-ten) hover:bg-(--theme-default-two) text-base");
@@ -64,9 +64,10 @@ public class SelectionListTests : ComponentTestBase
         OptionClass(cut.FindAll("[role=option]"), "banana").Should().Be(
             "relative px-3.5 py-2.5 cursor-pointer select-none flex items-center justify-between transition-colors duration-150 " +
             "text-(--theme-default-ten) hover:bg-(--theme-default-two) font-semibold text-base");
+        // A key moved the active option, so it has the outline.
         OptionClass(cut.FindAll("[role=option]"), "apple").Should().Be(
             "relative px-3.5 py-2.5 cursor-pointer select-none flex items-center justify-between transition-colors duration-150 " +
-            "bg-(--theme-primary-tonal) text-(--theme-on-primary-tonal) outline-2 -outline-offset-2 outline-current text-base");
+            "bg-(--theme-primary-tonal) text-(--theme-on-primary-tonal) text-base outline-2 -outline-offset-2 outline-current");
     }
 
     [Fact]
@@ -79,10 +80,10 @@ public class SelectionListTests : ComponentTestBase
 
         cut.Find("[role=combobox]").Click();
 
-        // The list opens with the first selected option active.
+        // The list opens with the first selected option active. The mouse opened it, so the option has no outline.
         OptionClass(cut.FindAll("[role=option]"), "banana").Should().Be(
             "relative px-3.5 py-2.5 cursor-pointer select-none flex items-center gap-3 transition-colors duration-150 " +
-            "bg-(--theme-primary-tonal) text-(--theme-on-primary-tonal) outline-2 -outline-offset-2 outline-current font-semibold text-base");
+            "bg-(--theme-primary-tonal) text-(--theme-on-primary-tonal) font-semibold text-base");
         OptionClass(cut.FindAll("[role=option]"), "apple").Should().Be(
             "relative px-3.5 py-2.5 cursor-pointer select-none flex items-center gap-3 transition-colors duration-150 " +
             "text-(--theme-default-ten) hover:bg-(--theme-default-two) text-base");
