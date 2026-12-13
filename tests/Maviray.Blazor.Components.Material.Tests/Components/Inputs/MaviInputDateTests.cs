@@ -119,6 +119,38 @@ public class MaviInputDateTests : ComponentTestBase
         editContext.GetValidationMessages(field).Should().BeEmpty();
     }
 
+    // The calendar highlights the date the field held, so picking it again is the natural way to drop rejected text;
+    // the value doesn't change then, and only the validation-state notification reaches a ValidationMessage.
+    [Theory]
+    [InlineData("Sunday, 31 January 2027", "31/01/2027")]
+    [InlineData("Saturday, 30 January 2027", "30/01/2027")]
+    public void RejectedText_ClearedByPickingADate_ClearsTheValidationMessage(string day, string shown)
+    {
+        var model = new DateModel { Start = new DateTime(2027, 1, 31) };
+        var editContext = new EditContext(model);
+        var cut = Render<MaviInputDate<DateTime>>(p => p
+            .AddCascadingValue(editContext)
+            .Add(x => x.Value, model.Start)
+            .Add(x => x.ValueChanged, EventCallback.Factory.Create<DateTime>(this, v => model.Start = v))
+            .Add(x => x.ValueExpression, () => model.Start)
+            .Add(x => x.Label, "Start")
+            .Add(x => x.FormatCulture, BritishEnglish));
+        var message = Render<ValidationMessage<DateTime>>(p => p
+            .AddCascadingValue(editContext)
+            .Add(x => x.For, () => model.Start));
+
+        cut.Find("input").Change("31/02/2027");
+        cut.Find("input").Blur();
+        message.FindAll(".validation-message").Should().ContainSingle();
+
+        cut.Find("button[aria-label='Choose date']").Click();
+        cut.Find($"[role=dialog] [role=gridcell] button[aria-label='{day}']").Click();
+
+        cut.Find("input").GetAttribute("value").Should().Be(shown);
+        editContext.GetValidationMessages().Should().BeEmpty();
+        message.FindAll(".validation-message").Should().BeEmpty();
+    }
+
     [Fact]
     public void RejectedText_GoesWhenValueChangesFromOutside()
     {
