@@ -79,6 +79,17 @@ public class StylesheetTests
         css.Should().Contain("[data-mavi-motion=essential]");
     }
 
+    // Blazor's own ValidationMessage renders class="validation-message"; it takes the alert text token, as the fields'
+    // error text does.
+    [Fact]
+    public void ValidationMessage_UsesTheAlertTextToken()
+    {
+        var rule = LibraryStylesheet.RulesDeclaring("color:").Should().ContainSingle(r => r.Selector == ".validation-message").Subject;
+
+        rule.Declarations.Should().Contain("color:var(--theme-alert-text)");
+        RoleShadeGuard.ShouldUseRoleTokensOnly(rule.Declarations);
+    }
+
     [Fact]
     public void OpenDialog_LocksBodyScroll()
     {

@@ -100,7 +100,7 @@ This design records those decisions and the small fixes that came with them. Aft
 - **Focus styling.**
   - The Wysiwyg code-view textarea gets the field border tokens and loses the forms plugin's grey border and blue focus border. It shows the shared focus outline.
   - The Wysiwyg's last four raw role shades (`--theme-primary-*`) become primary role tokens, and so do the editor's content links in its scoped CSS (`--theme-primary-text`).
-  - `MaviValidationMessage`'s text, the tables' rows-per-page selects (a dead `focus:ring-(--theme-primary-six)`) and the unused `MaviMaterialInputBase.BorderAlertColor` drop their raw role shades too. Every component the `RoleShadeGuard` tests render passes it, and no component's markup or scoped CSS holds another raw role shade. The guard runs only in those tests, not over every component. The library stylesheet's `.validation-message` rule, which styles Blazor's own `ValidationMessage`, still uses `--theme-alert-nine`.
+  - `MaviValidationMessage`'s text, the tables' rows-per-page selects (a dead `focus:ring-(--theme-primary-six)`), the unused `MaviMaterialInputBase.BorderAlertColor` and the stylesheet's `.validation-message` rule (Blazor's own `ValidationMessage`) drop their raw role shades too. Every component the `RoleShadeGuard` tests render passes it, and no component's markup or scoped CSS holds another raw role shade. The guard runs only in those tests, not over every component.
   - The tables' rows-per-page selects add `focus:ring-0`.
 - **Slider track (owner, 2026-12-12).** On Default and Dark, the inactive track was too close to the active one.
   - For those two roles the inactive track becomes `--theme-default-five` (#BFBFBF). This is the darkest neutral that keeps ≥3:1 against the Default fill.

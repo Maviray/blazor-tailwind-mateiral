@@ -134,6 +134,17 @@ public class MaviSliderTests : ComponentTestBase
         input.GetAttribute("aria-valuemax").Should().Be("1.5");
     }
 
+    // A comma is not a decimal separator in CSS, so "width: 33,3%" would leave the active track without a width.
+    [Fact]
+    public void ActiveTrackUnderGermanCulture_RendersInvariantWidth()
+    {
+        using var _ = new CultureScope("de-DE", "de-DE");
+
+        var cut = Render<MaviSlider>(p => p.Add(x => x.Max, 3).Add(x => x.Value, 1));
+
+        cut.Find("div.pointer-events-none > div").GetAttribute("style").Should().MatchRegex(@"^width: 33\.\d+%$");
+    }
+
     [Theory]
     [InlineData(ThemeColorScheme.Default)]
     [InlineData(ThemeColorScheme.Dark)]

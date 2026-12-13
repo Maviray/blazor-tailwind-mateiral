@@ -17,7 +17,7 @@
 
         <!-- Active track (progress) -->
         <div class="absolute inset-0 flex items-center pointer-events-none">
-            <div class="@GetActiveTrackClass()" style="width: @GetPercentage()%"></div>
+            <div class="@GetActiveTrackClass()" style="width: @GetPercentage().ToString(CultureInfo.InvariantCulture)%"></div>
         </div>
 
         <!-- Actual input -->
