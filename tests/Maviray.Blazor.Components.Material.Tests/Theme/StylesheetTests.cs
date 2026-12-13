@@ -151,13 +151,19 @@ public class StylesheetTests
     {
         var css = LibraryStylesheet.Minified();
 
-        foreach (var removed in new[]
-                 {
-                     "mavi-spinner-pulse", "mavi-loader-equalizer", "mavi-loader-grid", "mavi-spinner-start-rotate",
-                     "mavi-spinner-roller", "mavi-swing-rotate", "--animate-mavi-swing-rotate", "--font-lato"
-                 })
+        foreach (var removed in new[] { "--animate-mavi-swing-rotate", "--font-lato" })
             css.Should().NotContain(removed);
 
         css.Should().Contain("mavi-skeleton-wave");
     }
+
+    [Theory]
+    [InlineData("mavi-spinner-pulse")]
+    [InlineData("mavi-loader-equalizer")]
+    [InlineData("mavi-loader-grid")]
+    [InlineData("mavi-spinner-start-rotate")]
+    [InlineData("mavi-spinner-roller")]
+    [InlineData("mavi-swing-rotate")]
+    public void BuiltCss_HasTheSpinnerKeyframes(string keyframes) =>
+        LibraryStylesheet.Minified().Should().Contain($"@keyframes {keyframes}{{");
 }

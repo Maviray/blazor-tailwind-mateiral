@@ -1,0 +1,93 @@
+﻿@using Maviray.Blazor.Components.Material.Constants
+@inherits MaviSpinnerBase
+
+@* A row of bars that rise and fall like an equalizer, with an optional label below. *@
+<div id="@Id" role="progressbar" aria-label="@AriaLabel" title="@Title"
+     class="@CssManager.Combine("inline-flex flex-col items-center gap-2 select-none", REDUCED_MOTION_PACE, Class)"
+     style="@Style"
+     @attributes="AdditionalAttributes">
+    <div class="@CssManager.Combine("inline-flex items-end justify-center", WaveGapClass)">
+        @for (var line = 0; line < Lines; line++)
+        {
+            <span class="@CssManager.Combine("rounded-full origin-bottom", LineSizeClass, BackgroundColorClass)"
+                  data-mavi-motion="essential"
+                  style="height: @Invariant(LineHeight(line))px; @LineAnimation(line)"></span>
+        }
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Label))
+    {
+        <span class="@CssManager.Combine(LabelTypographyClass, LabelColorClass)">@Label</span>
+    }
+</div>
+
+@code
+{
+    /// <summary>Number of vertical lines in the equalizer wave.</summary>
+    [Parameter]
+    public int Lines { get; set; } = 7;
+
+    /// <summary>Optional text shown below the spinner.</summary>
+    [Parameter]
+    public string? Label { get; set; }
+
+    // 0 for the centre line, rising to 1 for the outermost ones.
+    private double Distance(int line) => Math.Abs(line - (Lines - 1) / 2.0);
+
+    // The centre line is the tallest; the outermost ones are 55% of its height.
+    private double LineHeight(int line)
+    {
+        var edge = Math.Clamp(Distance(line) / Math.Max((Lines - 1) / 2.0, 1.0), 0.0, 1.0);
+        var tallest = ElementSize switch
+        {
+            ElementSize.Small => 12.0,
+            ElementSize.Large => 24.0,
+            _ => 18.0
+        };
+
+        return Math.Round(tallest * (1.0 - edge * 0.45), 1);
+    }
+
+    // Odd and even lines run at slightly different speeds, so the bars drift in and out of step. The wave starts
+    // from the centre: each line is 120ms behind its inner neighbour.
+    private string LineAnimation(int line) =>
+        Animation("mavi-loader-equalizer", line % 2 == 0 ? 1.0 : 1.2, "ease-in-out", -Math.Round(Distance(line) * 120) / 1000.0);
+
+    private string WaveGapClass => ElementSize switch
+    {
+        ElementSize.Small => "gap-1",
+        ElementSize.Large => "gap-1.5",
+        _ => "gap-1.25"
+    };
+
+    // The base height; the inline height and the animation's scale take over from it.
+    private string LineSizeClass => ElementSize switch
+    {
+        ElementSize.Small => "w-0.5 h-3",
+        ElementSize.Large => "w-1 h-6",
+        _ => "w-0.75 h-4.5"
+    };
+
+    private string LabelTypographyClass => ElementSize switch
+    {
+        ElementSize.Small => Tailwind.Theme.Typography.LABEL_SMALL,
+        ElementSize.Large => Tailwind.Theme.Typography.LABEL_LARGE,
+        _ => Tailwind.Theme.Typography.LABEL_MEDIUM
+    };
+
+    private string LabelColorClass => ThemeColorScheme switch
+    {
+        ThemeColorScheme.Primary => "text-(--theme-primary-seven)",
+        ThemeColorScheme.Secondary => "text-(--theme-secondary-seven)",
+        ThemeColorScheme.Tertiary => "text-(--theme-tertiary-seven)",
+        ThemeColorScheme.Accent => "text-(--theme-accent-seven)",
+        ThemeColorScheme.Highlight => "text-(--theme-highlight-seven)",
+        ThemeColorScheme.Success => "text-(--theme-success-seven)",
+        ThemeColorScheme.Alert => "text-(--theme-alert-seven)",
+        ThemeColorScheme.Warning => "text-(--theme-warning-seven)",
+        ThemeColorScheme.Info => "text-(--theme-info-seven)",
+        ThemeColorScheme.Dark => "text-(--theme-dark-seven)",
+        ThemeColorScheme.Light => "text-(--theme-light-seven)",
+        _ => "text-(--theme-default-seven)"
+    };
+}

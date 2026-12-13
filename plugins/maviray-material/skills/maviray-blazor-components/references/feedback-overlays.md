@@ -1,8 +1,9 @@
 # Feedback & Overlays
 
-Alerts, toasts, dialogs, backdrops, skeletons, progress indicators. Namespace:
+Alerts, toasts, dialogs, backdrops, skeletons, progress indicators, spinners. Namespace:
 `…Components.Feedback` (`MaviAlert`, `MaviBackdrop`, `MaviDialog`, `MaviSkeleton`,
-`MaviProgressCircular`, `MaviProgressLinear`, `MaviToastr`, `MaviToastNotification`).
+`MaviProgressCircular`, `MaviProgressLinear`, `MaviToastr`, `MaviToastNotification`);
+the spinners are in `…Components.Spinner`.
 
 Several of these are **imperatively driven** — hold an `@ref` and call methods.
 
@@ -246,4 +247,44 @@ reduced-motion setting they keep turning, more slowly
 
 <MaviProgressLinear Value="@_uploadPercent" Label="Upload progress"
                     ThemeColorScheme="ThemeColorScheme.Success" />
+```
+
+---
+
+## Spinners  (`…Components.Spinner`, `MaviSpinnerBase`)
+
+Six decorative loading spinners, each with its own shape and motion. They show
+that something is loading; for a wait with a known length use a progress
+indicator. Each draws in the role's six shade (`--theme-<role>-six`), as before
+1.0, so it is brighter than the progress indicators' role text token. The root
+has `role="progressbar"` and an `aria-label` from `AriaLabel`, and takes `Id`,
+`Class`, `Style`, `Title` and any other attribute. Under the reduced-motion
+setting every spinner keeps moving, three times slower
+(`data-mavi-motion="essential"`).
+
+| Component | What it draws | Drawing |
+|-----------|---------------|---------|
+| `MaviSpinner` | A ring of twelve dots that turns | 80px, scaled |
+| `MaviSpinnerStarRotate` | Twelve bars that fade in turn, so the star seems to turn | 80px, scaled |
+| `MaviSpinnerRoller` | Eight dots that roll around the centre | 80px, scaled |
+| `MaviSpinnerGrid` | A 3×3 grid of dots that pulse corner to corner | 80px, scaled |
+| `MaviSpinnerStar` | Eight star rays that pulse in turn | 48px, scaled |
+| `MaviSpinnerEqualizer` | Bars that rise and fall, with an optional label | Sized bars, not scaled |
+
+| Parameter | Type | Default | Purpose |
+|-----------|------|---------|---------|
+| `ElementSize` | `ElementSize` | `Regular` | Scales the drawing: Small 0.5, Regular 0.75, Large 1. The equalizer sizes its bars instead. |
+| `ThemeColorScheme` | `ThemeColorScheme` | `Default` | The role whose six shade draws the spinner. |
+| `Scale` | `double` | `0` | A scale from 0 to 1 that replaces `ElementSize`'s. Not used by the equalizer. |
+| `AriaLabel` | `string` | `"Loading"` | Accessible name. |
+| `Lines` | `int` | `7` | Equalizer only: the number of bars. |
+| `Label` | `string?` | — | Equalizer only: text shown below the bars. |
+
+The scale is a CSS transform, so a scaled spinner still takes its full drawing
+size (80 or 48px) in the layout.
+
+```razor
+<MaviSpinnerStar ThemeColorScheme="ThemeColorScheme.Primary" ElementSize="ElementSize.Small" />
+<MaviSpinnerRoller AriaLabel="Loading orders" />
+<MaviSpinnerEqualizer Lines="9" Label="Loading..." ThemeColorScheme="ThemeColorScheme.Info" />
 ```

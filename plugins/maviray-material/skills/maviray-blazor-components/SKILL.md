@@ -72,6 +72,7 @@ companion **`material-css-styling`** skill.
 | Loading overlay | `MaviBackdrop` + `MaviProgressCircular` | feedback-overlays |
 | Loading placeholder | `MaviSkeleton` | feedback-overlays |
 | Loading spinner / progress bar | `MaviProgressCircular`, `MaviProgressLinear` | feedback-overlays |
+| Decorative loading spinner (star, equalizer, grid, roller, dot ring) | `MaviSpinner`, `MaviSpinnerEqualizer`, `MaviSpinnerGrid`, `MaviSpinnerRoller`, `MaviSpinnerStar`, `MaviSpinnerStarRotate` | feedback-overlays |
 | Card / titled panel | `MaviCard`, `MaviPanel` | layout-navigation |
 | Expandable sections | `MaviAccordion` + `MaviAccordionItem` | layout-navigation |
 | Tabs | `MaviTabNavBar` + `MaviTab` + `MaviTabContent` | layout-navigation |
@@ -92,7 +93,8 @@ companion **`material-css-styling`** skill.
 > `MaviRadioGroupItem`; `MaviIconOnline`, `MaviIconSolid` and `MaviIconMini` by
 > `MaviIcon`; the `MaviSpinner*` components by `MaviProgressCircular` and
 > `MaviProgressLinear`. The library repository's `docs/migration-1.0.md` lists
-> every change.
+> every change. 1.1.0 brings the six `MaviSpinner*` components back, with their
+> pre-1.0 look and parameters.
 
 ## Setup (consuming project)
 
@@ -193,6 +195,7 @@ companion **`material-css-styling`** skill.
 | `MaviAlert`, `MaviBackdrop`, `MaviDialog`, `MaviSkeleton`, `MaviProgressCircular`, `MaviProgressLinear` | `…Components.Feedback` |
 | `MaviToastr` | `…Components.Feedback` |
 | `MaviToastNotification` | `…Components.Feedback` |
+| `MaviSpinner`, `MaviSpinnerEqualizer`, `MaviSpinnerGrid`, `MaviSpinnerRoller`, `MaviSpinnerStar`, `MaviSpinnerStarRotate` | `…Components.Spinner` |
 | `MaviErrorHandler` | `…Components.ErrorHandlers` |
 | `MaviAccordion`, `MaviCard`, `MaviPanel` | `…Components.Surfaces` |
 | Tabs | `…Components.Tabs` |
