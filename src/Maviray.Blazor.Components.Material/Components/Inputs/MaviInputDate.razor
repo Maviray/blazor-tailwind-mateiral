@@ -106,10 +106,15 @@
                 return;
             }
 
-            ClearRejection();
+            var hadRejection = ClearRejection();
             _rawInputValue = null;
             CurrentValue = FromDate(value);
             RememberValue();
+
+            if (hadRejection)
+            {
+                EditContext?.NotifyValidationStateChanged();
+            }
         }
     }
 
