@@ -2,6 +2,7 @@
 using Maviray.Blazor.Components.Core.Models.Tables;
 using Maviray.Blazor.Components.Material.Components.Feedback;
 using Maviray.Blazor.Components.Material.Components.Tables;
+using Maviray.Blazor.Components.Material.Constants;
 using Maviray.Blazor.Components.Material.Tests.TestUtilities;
 
 namespace Maviray.Blazor.Components.Material.Tests.Components.Tables;
@@ -251,6 +252,28 @@ public class MaviCssGridTableTests : ComponentTestBase
     }
 
     [Fact]
+    public void Condensed_SetAfterTheFirstRender_CompactsCellsAndText()
+    {
+        var cut = RenderGridWith(p => p.Add(x => x.Parameters, new TableParameters()));
+
+        cut.Render(p => p.Add(x => x.Parameters, new TableParameters { Condensed = true }));
+
+        ShouldUseSpacingAndText(cut, ["px-2", "py-1.5"], Tailwind.Theme.Typography.BODY_SMALL);
+    }
+
+    [Fact]
+    public void Condensed_ClearedOnTheSameParameters_RestoresRegularCellsAndText()
+    {
+        var parameters = new TableParameters { Condensed = true };
+        var cut = RenderGridWith(p => p.Add(x => x.Parameters, parameters));
+
+        parameters.Condensed = false;
+        cut.Render(p => p.Add(x => x.Parameters, parameters));
+
+        ShouldUseSpacingAndText(cut, ["px-4", "py-3"], Tailwind.Theme.Typography.BODY_MEDIUM);
+    }
+
+    [Fact]
     public void TableParameters_DefaultZIndex_IsFifty()
     {
         new TableParameters().ZIndex.Should().Be(ZIndex.Fifty);
@@ -263,6 +286,20 @@ public class MaviCssGridTableTests : ComponentTestBase
 
         ContrastRatio.Between(text, ThemeVariables.ResolveHex("--theme-default-one")).Should().BeGreaterThanOrEqualTo(4.5);
         ContrastRatio.Between(text, "#FFFFFF").Should().BeGreaterThanOrEqualTo(4.5);
+    }
+
+    // The header, body and menu cells and the footer row take the spacing; the footer's text and select take the text size.
+    private static void ShouldUseSpacingAndText(IRenderedComponent<MaviCssGridTable> cut, string[] spacing, string textSize)
+    {
+        var spacedElements = cut.FindAll("[role=columnheader], [role=cell]").Append(cut.Find("[id^=pagination-] > div"));
+        foreach (var element in spacedElements)
+        {
+            element.ClassList.Should().Contain(spacing);
+        }
+
+        var textClasses = textSize.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        cut.Find("[id^=pagination-] span").ClassList.Should().Contain(textClasses);
+        cut.Find("select").ClassList.Should().Contain(textClasses);
     }
 
     private IRenderedComponent<MaviCssGridTable> RenderGrid() => RenderGridWith(_ => { });
