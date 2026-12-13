@@ -72,6 +72,7 @@ Tailwind build.
 | `MaviBackdrop` | Loading overlay |
 | `MaviSkeleton` | Loading placeholders |
 | `MaviProgressCircular`, `MaviProgressLinear` | Progress indicators, indeterminate or 0 to 100% |
+| `MaviSpinner`, `MaviSpinnerEqualizer`, `MaviSpinnerGrid`, `MaviSpinnerRoller`, `MaviSpinnerStar`, `MaviSpinnerStarRotate` | Loading spinners, each with its own shape and motion |
 
 ### Surfaces, editor and errors
 

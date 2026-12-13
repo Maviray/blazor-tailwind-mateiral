@@ -2,6 +2,23 @@
 
 Changes to the Maviray.Blazor.Components packages (Core, Material, Tailwind).
 
+## 1.1.0 (2026-12-13)
+
+### Added
+
+- The six spinners are back: `MaviSpinner`, `MaviSpinnerEqualizer`, `MaviSpinnerGrid`, `MaviSpinnerRoller`,
+  `MaviSpinnerStar` and `MaviSpinnerStarRotate`, in `Maviray.Blazor.Components.Material.Components.Spinner`. They have
+  their pre-1.0 look, names and parameters, so markup written for 0.x works unchanged. `MaviProgressCircular` and
+  `MaviProgressLinear` stay as they are, and the dialog and table overlays still use them. The sample app has a
+  Spinners page again.
+- Compared with 0.x, the spinners:
+  - have an accessible name, "Loading" by default, which `AriaLabel` changes;
+  - pass `Id`, `Class`, `Style` and other attributes to their root element;
+  - keep moving at a third of the speed when the user asks for reduced motion;
+  - show Tertiary, Accent and Highlight in their own colors instead of grey;
+  - apply `Scale` in every culture (a decimal comma used to leave them at full size);
+  - start the equalizer's bars out of step, as intended, and draw a Large equalizer's label at 14px.
+
 ## 1.0.3 (2026-12-13)
 
 ### Fixed

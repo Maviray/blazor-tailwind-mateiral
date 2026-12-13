@@ -1,0 +1,33 @@
+﻿@inherits MaviSpinnerBase
+
+@* Eight dots on an arc roll around the centre, each a little behind the one before. *@
+<div id="@Id" role="progressbar" aria-label="@AriaLabel" title="@Title"
+     class="@CssManager.Combine("inline-block relative w-20 h-20", TextColorClass, REDUCED_MOTION_PACE, Class)"
+     style="@ScaledRootStyle"
+     @attributes="AdditionalAttributes">
+    @for (var dot = 0; dot < Dots.Length; dot++)
+    {
+        <div class="absolute inset-0 [transform-origin:40px_40px]" data-mavi-motion="essential"
+             style="@Animation("mavi-spinner-roller", 1.2, "cubic-bezier(0.5, 0, 0.5, 1)", -0.036 * (dot + 1))">
+            <div class="absolute w-[7.2px] h-[7.2px] rounded-full bg-current -translate-x-1/2 -translate-y-1/2"
+                 style="top: @(Dots[dot].Top)px; left: @(Dots[dot].Left)px;"></div>
+        </div>
+    }
+</div>
+
+@code {
+
+    // The dots' centres in the 80px drawing: 45 to 150 degrees on a 32px circle around its centre, 15 degrees apart.
+    private static readonly (string Top, string Left)[] Dots =
+    [
+        ("62.62742", "62.62742"),
+        ("67.71281", "56"),
+        ("70.90963", "48.28221"),
+        ("72", "40"),
+        ("70.90963", "31.71779"),
+        ("67.71281", "24"),
+        ("62.62742", "17.37258"),
+        ("56", "12.28719")
+    ];
+
+}

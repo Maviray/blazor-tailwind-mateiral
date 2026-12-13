@@ -1,0 +1,30 @@
+﻿@inherits MaviSpinnerBase
+
+@* Eight rays of a star pulse one after another. *@
+<div id="@Id" role="progressbar" aria-label="@AriaLabel" title="@Title"
+     class="@CssManager.Combine("size-12 relative", REDUCED_MOTION_PACE, Class)"
+     style="@ScaledRootStyle"
+     @attributes="AdditionalAttributes">
+    @for (var ray = 0; ray < Rays.Length; ray++)
+    {
+        <div class="@CssManager.Combine(Rays[ray], "absolute rounded-[900px]", BackgroundColorClass)" data-mavi-motion="essential"
+             style="@Animation("mavi-spinner-pulse", 1, "linear", ray * 0.125)"></div>
+    }
+</div>
+
+@code {
+
+    // Where each ray sits in the 48px drawing, in the order they pulse.
+    private static readonly string[] Rays =
+    [
+        "w-1 h-3 left-[22px] top-0",
+        "w-1 h-3 left-[22px] top-[36px]",
+        "w-1 h-3 left-0 top-[26px] origin-top-left -rotate-90",
+        "w-1 h-3 left-[36px] top-[26px] origin-top-left -rotate-90",
+        "w-3 h-1 left-[31px] top-[14.10px] origin-top-left -rotate-45",
+        "w-3 h-1 left-[7px] top-[39.56px] origin-top-left -rotate-45",
+        "w-3 h-1 left-[39px] top-[42.38px] origin-top-left rotate-[-135deg]",
+        "w-3 h-1 left-[14px] top-[16.93px] origin-top-left rotate-[-135deg]"
+    ];
+
+}

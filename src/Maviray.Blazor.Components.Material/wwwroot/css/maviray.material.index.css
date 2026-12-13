@@ -53,6 +53,44 @@
     to { transform: translateX(250%); }
 }
 
+/* The spinners (Components/Spinner). Each part sets its own duration and delay, see MaviSpinnerBase.Animation. */
+
+/* MaviSpinnerStar: a ray fades from light to full and back. */
+@keyframes mavi-spinner-pulse {
+    0%, 80%, 100% { opacity: 0.25; }
+    40%, 60% { opacity: 1; }
+}
+
+/* MaviSpinnerEqualizer: a bar rises from its foot and falls back. */
+@keyframes mavi-loader-equalizer {
+    0%, 100% { transform: scaleY(0.35); opacity: 0.65; }
+    50% { transform: scaleY(1); opacity: 1; }
+}
+
+/* MaviSpinnerGrid: a dot dims and brightens. */
+@keyframes mavi-loader-grid {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+/* MaviSpinnerStarRotate: a bar fades out. */
+@keyframes mavi-spinner-start-rotate {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+/* MaviSpinnerRoller: a dot circles the centre. */
+@keyframes mavi-spinner-roller {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* MaviSpinner: the ring of dots turns. */
+@keyframes mavi-swing-rotate {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
 /* Elements that carry meaning in their motion opt out with data-mavi-motion="essential". */
 @media (prefers-reduced-motion: reduce) {
     *:not([data-mavi-motion="essential"]),
