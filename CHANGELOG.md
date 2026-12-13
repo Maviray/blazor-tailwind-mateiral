@@ -2,6 +2,14 @@
 
 Changes to the Maviray.Blazor.Components packages (Core, Material, Tailwind).
 
+## 1.0.3 (2026-12-13)
+
+### Fixed
+
+- `MaviInputDate`: picking a date in the calendar after typing a date the field couldn't read now also clears the error
+  shown by `ValidationMessage` and `ValidationSummary`. Before, the message stayed until something else updated the
+  form.
+
 ## 1.0.2 (2026-12-13)
 
 ### Fixed
