@@ -5,59 +5,53 @@
 @using Maviray.Blazor.Components.Core.Services
 @using Maviray.Blazor.Components.Material.Constants
 @implements IDisposable
+@using Microsoft.AspNetCore.Components.Routing
+@inject NavigationManager NavigationManager
 
-<div id="@Id" class="@GetRootContainerCss()">
-    @foreach (var item in _menuItems)
-    {
-        <div class="@GetItemContainerCss(item)" style="@GetItemBoxStyle(item)">
-            <div class="@GetItemBoxCss(item)" @onclick="async () => { await ItemClick(item); }">
-                <div class="@GetItemIconContainerCss(item)" style="@GetItemTitleStyle(item)">
-                    <i class="@item.Icon" title="@item.Title"></i>
-                </div>
-
-                @if (Expanded)
+<nav id="@Id" aria-label="@AriaLabel" class="@GetRootContainerCss()">
+    @{ _anySelected = AnySelected(); }
+    <ul class="m-0 flex list-none flex-col p-0">
+        @foreach (var (item, index) in _menuItems.Select((item, index) => (item, index)))
+        {
+            <li class="@GetItemContainerCss(item)" style="@GetItemBoxStyle(item)">
+                @if (item is MenuItemGroup menuGroup)
                 {
-                    <div class="@GetItemTitleCss(item)" style="@GetItemTitleStyle(item)">@item.Title</div>
-                    @if (!string.IsNullOrWhiteSpace(item.BadgeText))
-                    {
-                        <div class="@GetBadgeCss(item)">@item.BadgeText</div>
-                    }
-                }
-            </div>
+                    var listId = GetGroupListId(index);
 
-            @if (item is MenuItemGroup { Expanded: true } menuGroup)
-            {
-                <div class="@GetItemGroupContainerCss()">
-                    @foreach (var subItem in menuGroup.Items)
-                    {
-                        <div class="@GetItemBoxCss(subItem)" @onclick="async () => { await ItemClick(subItem); }">
-                            <div class="@GetItemIconContainerCss(subItem)" style="@GetItemTitleStyle(subItem)">
-                                <i class="@subItem.Icon" title="@subItem.Title"></i>
-                            </div>
+                    <button type="button" class="@GetItemBoxCss(item)" title="@item.Title" aria-expanded="@(menuGroup.Expanded ? "true" : "false")" aria-controls="@listId" @onclick="async () => { await ItemClick(item); }">
+                        @ItemContent(item)
+                    </button>
 
-                            @if (Expanded)
+                    <ul id="@listId" class="@GetItemGroupContainerCss()" hidden="@(!menuGroup.Expanded)">
+                        @if (menuGroup.Expanded)
+                        {
+                            @foreach (var subItem in menuGroup.Items)
                             {
-                                <div class="@GetItemTitleCss(subItem)" style="@GetItemTitleStyle(subItem)">@subItem.Title</div>
-                                @if (!string.IsNullOrWhiteSpace(subItem.BadgeText))
-                                {
-                                    <div class="@GetBadgeCss(subItem)">@subItem.BadgeText</div>
-                                }
+                                <li>
+                                    @ItemControl(subItem)
+                                </li>
                             }
-                        </div>
-                    }
-                </div>
-            }
-        </div>
-    }
-</div>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    @ItemControl(item)
+                }
+            </li>
+        }
+    </ul>
+</nav>
 
 @code {
 
-    private const string ROOT_CONTAINER_BACKGROUND_COLOR = "bg-(--theme-dark-eight)";
+    private const string ROOT_CONTAINER_BACKGROUND_COLOR = "bg-(--theme-dark-eight) [--mavi-focus-color:var(--theme-light-one)]";
     private const string ITEM_GROUP_BOX_BACKGROUND_COLOR_DARK = "bg-(--theme-dark-seven)";
     private const string ITEM_GROUP_BOX_BACKGROUND_COLOR_LIGHT = "bg-(--theme-light-one)";
 
     public bool Expanded { get; set; } = true;
+
+    private bool _anySelected;
 
     private IEnumerable<IMenuItem> _menuItems = [];
 
@@ -71,6 +65,9 @@
     public bool DarkMode { get; set; }
 
     [Parameter]
+    public string AriaLabel { get; set; } = "Main";
+
+    [Parameter]
     public EventCallback<MenuItem> ItemClicked { get; set; }
 
     [Parameter]
@@ -81,6 +78,7 @@
         await base.OnInitializedAsync();
 
         SubscribeToCircuitState();
+        NavigationManager.LocationChanged += OnLocationChanged;
 
         await LoadMenuItems();
 
@@ -106,6 +104,86 @@
         }
     }
 
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args) => InvokeAsync(StateHasChanged);
+
+    private RenderFragment ItemControl(IMenuItem item) => builder =>
+    {
+        var active = IsActive(item);
+
+        if (string.IsNullOrWhiteSpace(item.NavigateTo))
+        {
+            builder.OpenElement(0, "button");
+            builder.AddAttribute(1, "type", "button");
+        }
+        else
+        {
+            builder.OpenElement(0, "a");
+            builder.AddAttribute(1, "href", item.NavigateTo);
+            builder.AddAttribute(2, "aria-current", active ? "page" : null);
+
+            // Blazor's router leaves a target="_top" link to the browser, which loads the page; Ctrl or a middle click
+            // still opens it in a new tab.
+            builder.AddAttribute(3, "target", item.RequireFullPageReload ? "_top" : null);
+        }
+
+        builder.AddAttribute(4, "class", GetItemBoxCss(item));
+        builder.AddAttribute(5, "title", item.Title);
+        builder.AddAttribute(6, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, () => ItemClick(item)));
+        builder.AddContent(7, ItemContent(item));
+        builder.CloseElement();
+    };
+
+    private RenderFragment ItemContent(IMenuItem item) => @<text>
+        <span class="@GetItemIconContainerCss(item)" style="@GetItemTitleStyle(item)">
+            <i class="@item.Icon" aria-hidden="true"></i>
+        </span>
+
+        @if (Expanded)
+        {
+            <span class="@GetItemTitleCss(item)" style="@GetItemTitleStyle(item)">@item.Title</span>
+            @if (!string.IsNullOrWhiteSpace(item.BadgeText))
+            {
+                <span class="@GetBadgeCss(item)">@item.BadgeText</span>
+            }
+        }
+        else
+        {
+            <span class="sr-only">@item.Title</span>
+        }
+    </text>;
+
+    private static bool IsLink(IMenuItem item) => item is not MenuItemGroup && !string.IsNullOrWhiteSpace(item.NavigateTo);
+
+    private string GetGroupListId(int index) => $"{Id}-group-{index}";
+
+    private bool AnySelected() => _menuItems.Any(item => item.Selected || (item is MenuItemGroup group && group.Items.Any(sub => sub.Selected)));
+
+    private bool IsActive(IMenuItem item)
+    {
+        if (item.Selected)
+        {
+            return true;
+        }
+
+        return !_anySelected && item is not MenuItemGroup && !string.IsNullOrWhiteSpace(item.NavigateTo) && MatchesCurrentPath(item.NavigateTo);
+    }
+
+    private bool MatchesCurrentPath(string href)
+    {
+        var current = new Uri(NavigationManager.Uri);
+        var target = NavigationManager.ToAbsoluteUri(href);
+
+        return string.Equals(target.Authority, current.Authority, StringComparison.OrdinalIgnoreCase)
+               && string.Equals(NormalizePath(target), NormalizePath(current), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string NormalizePath(Uri uri)
+    {
+        var path = uri.AbsolutePath.TrimEnd('/');
+
+        return path.Length == 0 ? "/" : path;
+    }
+
     private void OnButtonClick(object? sender, ButtonClickEventArgs args)
     {
         if (args.ComponentId != ElementConstants.Button.TOGGLE_SIDE_NAV_BAR) return;
@@ -118,7 +196,7 @@
     {
         var width = Expanded ? "w-full" : "w-[54px]";
 
-        return DarkMode ? $"flex flex-col {ROOT_CONTAINER_BACKGROUND_COLOR} {width}" : $"flex flex-col {width}";
+        return DarkMode ? $"{ROOT_CONTAINER_BACKGROUND_COLOR} {width}" : width;
     }
 
     private string GetItemContainerCss(IMenuItem item) => item is MenuItemGroup { Expanded: true } ? GetBorderCss() : string.Empty;
@@ -129,56 +207,24 @@
 
         if (item is MenuItemGroup { Expanded: true })
         {
-            return DarkMode ? $"p-1 flex gap-2 items-center cursor-pointer {ITEM_GROUP_BOX_BACKGROUND_COLOR_DARK} {hoverColor}" : $"p-1 flex gap-2 items-center cursor-pointer {ITEM_GROUP_BOX_BACKGROUND_COLOR_LIGHT} {hoverColor}";
+            return DarkMode ? $"p-1 w-full text-left flex gap-2 items-center cursor-pointer {ITEM_GROUP_BOX_BACKGROUND_COLOR_DARK} {hoverColor}" : $"p-1 w-full text-left flex gap-2 items-center cursor-pointer {ITEM_GROUP_BOX_BACKGROUND_COLOR_LIGHT} {hoverColor}";
         }
 
-        return $"p-1 flex gap-2 items-center cursor-pointer {hoverColor}";
+        return $"p-1 w-full text-left flex gap-2 items-center cursor-pointer {hoverColor}";
     }
 
     private string GetBadgeCss(IMenuItem item)
     {
-        var size = ElementSize switch
-        {
-            ElementSize.Small => "text-[10px]",
-            ElementSize.Large => "text-[12px]",
-            _ => "text-[11px]"
-        };
-
-        return $"{GetBadgeColorCss(item)} {size}";
+        return $"{GetBadgeColorCss(item)} text-xs font-semibold";
     }
 
     private string GetBadgeColorCss(IMenuItem item)
     {
-        if (DarkMode)
-        {
-            return item.BadgeColor switch
-            {
-                ThemeColorScheme.Default => Tailwind.Theme.Badge.DEFAULT_DARK,
-                ThemeColorScheme.Primary => Tailwind.Theme.Badge.PRIMARY_DARK,
-                ThemeColorScheme.Secondary => Tailwind.Theme.Badge.SECONDARY_DARK,
-                ThemeColorScheme.Success => Tailwind.Theme.Badge.SUCCESS_DARK,
-                ThemeColorScheme.Alert => Tailwind.Theme.Badge.ALERT_DARK,
-                ThemeColorScheme.Warning => Tailwind.Theme.Badge.WARNING_DARK,
-                ThemeColorScheme.Info => Tailwind.Theme.Badge.INFO_DARK,
-                ThemeColorScheme.Dark => Tailwind.Theme.Badge.DARK_DARK,
-                ThemeColorScheme.Light => Tailwind.Theme.Badge.LIGHT_DARK,
-                _ => Tailwind.Theme.Badge.DEFAULT_DARK
-            };
-        }
+        var set = ThemeRoleClasses.For(item.BadgeColor);
 
-        return item.BadgeColor switch
-        {
-            ThemeColorScheme.Default => Tailwind.Theme.Badge.DEFAULT,
-            ThemeColorScheme.Primary => Tailwind.Theme.Badge.PRIMARY,
-            ThemeColorScheme.Secondary => Tailwind.Theme.Badge.SECONDARY,
-            ThemeColorScheme.Success => Tailwind.Theme.Badge.SUCCESS,
-            ThemeColorScheme.Alert => Tailwind.Theme.Badge.ALERT,
-            ThemeColorScheme.Warning => Tailwind.Theme.Badge.WARNING,
-            ThemeColorScheme.Info => Tailwind.Theme.Badge.INFO,
-            ThemeColorScheme.Dark => Tailwind.Theme.Badge.DARK,
-            ThemeColorScheme.Light => Tailwind.Theme.Badge.LIGHT,
-            _ => Tailwind.Theme.Badge.DEFAULT
-        };
+        return DarkMode
+            ? $"inline-flex items-center rounded-full px-2 py-0.5 leading-4 font-ui {set.Fill} {set.OnFill}"
+            : $"inline-flex items-center rounded-full px-2 py-0.5 leading-4 font-ui {set.Tonal} {set.OnTonal}";
     }
 
     private string GetItemIconContainerCss(IMenuItem item)
@@ -197,7 +243,7 @@
             _ => "size-[32px]"
         };
 
-        var hoverActive = DarkMode ? "hover:bg-(--theme-dark-nine) active:bg-(--theme-dark-seven)" : "hover:bg-(--theme-light-two) active:bg-(--theme-primary-two)";
+        var hoverActive = DarkMode ? "hover:bg-(--theme-dark-nine) active:bg-(--theme-dark-seven)" : "hover:bg-(--theme-light-two) active:bg-(--theme-light-three)";
 
         return $"rounded-full p-[4px] {textSize} {boxSize} {hoverActive} {GetTextColorCss(item)} flex items-center justify-center";
     }
@@ -221,32 +267,22 @@
             _ => Tailwind.Theme.Typography.LABEL_LARGE
         };
 
-        var activeColor = DarkMode ? "active:text-(--theme-info-four)" : "active:text-(--theme-primary-ten)";
-
-        return $"hover:font-bold {size} {GetTextColorCss(item)} {activeColor}";
+        return $"hover:font-bold {size} {GetTextColorCss(item)}";
     }
 
     private string GetTextColorCss(IMenuItem item)
     {
-        if (item is MenuItemGroup { Expanded: true })
-        {
-            if (DarkMode)
-            {
-                return item.Selected ? "font-semibold text-(--theme-accent-eight)" : "text-(--theme-light-two)";
-            }
-
-            return item.Selected ? "font-semibold text-(--theme-dark-nine)" : "text-(--theme-dark-eight)";
-        }
+        var active = IsActive(item);
 
         if (DarkMode)
         {
-            return item.Selected ? "font-semibold text-(--theme-info-two)" : "text-(--theme-light-two)";
+            return active ? "font-semibold text-(--theme-light-one)" : "text-(--theme-light-two)";
         }
 
-        return item.Selected ? "font-semibold text-(--theme-primary-eight)" : "text-(--theme-dark-eight)";
+        return active ? "font-semibold text-(--theme-dark-nine)" : "text-(--theme-dark-eight)";
     }
 
-    private static string GetItemGroupContainerCss() => "flex flex-col";
+    private static string GetItemGroupContainerCss() => "m-0 flex list-none flex-col p-0";
 
     private string GetItemBoxStyle(IMenuItem item)
     {
@@ -260,7 +296,7 @@
 
     private string GetBorderCss()
     {
-        var baseCss = "border-l-(--theme-primary-seven)";
+        var baseCss = "border-l-(--theme-primary-text)";
 
         var size = ElementSize switch
         {
@@ -274,9 +310,14 @@
 
     private async Task ItemClick(IMenuItem item)
     {
-        foreach (var menuItem in _menuItems)
+        // A link navigates on its own, a full page reload included, and the address decides which item is current;
+        // only other items are marked.
+        if (!IsLink(item))
         {
-            menuItem.MarkActive(item.Guid);
+            foreach (var menuItem in _menuItems)
+            {
+                menuItem.MarkActive(item.Guid);
+            }
         }
 
         if (item is MenuItem individual && ItemClicked.HasDelegate)
@@ -299,6 +340,7 @@
             }
 
             CircuitStateService?.ButtonClicked -= OnButtonClick;
+            NavigationManager.LocationChanged -= OnLocationChanged;
 
             _disposed = true;
 

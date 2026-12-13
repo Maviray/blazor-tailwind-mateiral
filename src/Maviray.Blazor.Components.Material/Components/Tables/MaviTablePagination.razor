@@ -1,0 +1,83 @@
+﻿@using Microsoft.AspNetCore.Components
+
+<nav aria-label="Pagination" class="flex items-center gap-1">
+    <button type="button"
+            aria-label="@FirstPageName"
+            class="@ButtonCss"
+            disabled="@IsOnFirstPage"
+            @onclick="() => GoToAsync(1)">
+        <MaviIcon Name="IconName.ChevronDoubleLeft" Size="IconSize.Small"/>
+    </button>
+    <button type="button"
+            aria-label="@PreviousPageName"
+            class="@ButtonCss"
+            disabled="@IsOnFirstPage"
+            @onclick="() => GoToAsync(CurrentPage - 1)">
+        <MaviIcon Name="IconName.ChevronLeft" Size="IconSize.Small"/>
+    </button>
+    <button type="button"
+            aria-label="@NextPageName"
+            class="@ButtonCss"
+            disabled="@IsOnLastPage"
+            @onclick="() => GoToAsync(CurrentPage + 1)">
+        <MaviIcon Name="IconName.ChevronRight" Size="IconSize.Small"/>
+    </button>
+    <button type="button"
+            aria-label="@LastPageName"
+            class="@ButtonCss"
+            disabled="@IsOnLastPage"
+            @onclick="() => GoToAsync(PageCount)">
+        <MaviIcon Name="IconName.ChevronDoubleRight" Size="IconSize.Small"/>
+    </button>
+</nav>
+
+@code {
+
+    private const string ButtonCss = "rounded-full p-1 cursor-pointer transition-colors text-(--theme-default-eight) hover:bg-(--theme-default-two) active:bg-(--theme-default-three) disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent";
+
+    [Parameter]
+    public int CurrentPage { get; set; } = 1;
+
+    [Parameter]
+    public int PageCount { get; set; } = 1;
+
+    [Parameter]
+    public EventCallback<int> PageChanged { get; set; }
+
+    [Parameter]
+    public string? FirstPageText { get; set; }
+
+    [Parameter]
+    public string? PreviousPageText { get; set; }
+
+    [Parameter]
+    public string? NextPageText { get; set; }
+
+    [Parameter]
+    public string? LastPageText { get; set; }
+
+    private string FirstPageName => NameOrDefault(FirstPageText, "First page");
+
+    private string PreviousPageName => NameOrDefault(PreviousPageText, "Previous page");
+
+    private string NextPageName => NameOrDefault(NextPageText, "Next page");
+
+    private string LastPageName => NameOrDefault(LastPageText, "Last page");
+
+    private static string NameOrDefault(string? text, string fallback) => string.IsNullOrWhiteSpace(text) ? fallback : text;
+
+    private bool IsOnFirstPage => CurrentPage <= 1;
+
+    private bool IsOnLastPage => CurrentPage >= PageCount;
+
+    private async Task GoToAsync(int page)
+    {
+        var target = Math.Clamp(page, 1, Math.Max(PageCount, 1));
+
+        if (target != CurrentPage)
+        {
+            await PageChanged.InvokeAsync(target);
+        }
+    }
+
+}

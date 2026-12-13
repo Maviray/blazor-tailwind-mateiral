@@ -2,7 +2,87 @@
 
 Changes to the Maviray.Blazor.Components packages (Core, Material, Tailwind).
 
-## Unreleased
+## 1.0.0 (2026-12-13)
+
+The first stable release. It makes the components usable with the keyboard and screen readers, merges near-duplicate
+components, and takes every color from role tokens. It has breaking changes: the
+[migration guide](docs/migration-1.0.md) lists every API, visual and behavior change.
+
+### Upgrade notes
+
+Check these when you update an app:
+
+- **Merged components.**
+  - `MaviIcon` replaces `MaviIconOnline`, `MaviIconSolid` and `MaviIconMini`. Its `IconName` uses the Heroicons names.
+  - `MaviInputNumber<TValue>` replaces the eight number inputs.
+  - `MaviInputDate<TValue>` replaces `MaviInputDateNullable`.
+  - `MaviInputString` with `ConvertEmptyToNull` replaces `MaviInputStringNullable`.
+  - `MaviSwitch` replaces `MaviToggle`, and `MaviRadioGroup` replaces `MaviRadioButton`.
+  - `MaviProgressCircular` and `MaviProgressLinear` replace the six spinners.
+- **Change callbacks.** `ValueChanged` and `@bind-Value` replace `SwitchStatusChange`, `ToggleStatusChange`,
+  `CheckBoxStatusChange` and `SliderValueChanged`. `MaviRadioGroup.ValueChanged` receives the value itself.
+- **App setup.**
+  - Load the Inter font (weights 400 to 700): it replaces Lato as the UI font.
+  - The LineIcons stylesheet is no longer needed.
+  - Link the library stylesheet first and your app's own Tailwind build after it.
+- **Components keep their own state.** These components no longer write their own parameters, so a parent re-render no
+  longer resets what they show:
+  - the text fields;
+  - `MaviRadioGroup`, `MaviSlider` and `MaviDatePicker`;
+  - `MaviAlert` and `WysiwygEditor`.
+
+  Code that read a shown value back through `@ref` now gets the parameter the app set.
+- **Text fields show their own error text.** Remove a separate `<ValidationMessage>` for them, or set
+  `ShowErrorText="false"`.
+- **Menu items with `NavigateTo` are links.** In `MaviDropDownMenu` and `MaviMenuVertical` they navigate by themselves,
+  so an `ItemClicked` handler must not navigate for them too.
+- **Removed and renamed API.**
+  - `MaviMaterialInputBase.SetThemeColors()` and its color fields are removed.
+  - The `Tailwind.Theme.NavLink` color recipes are removed.
+  - `TableParameters.DisplaySelectColumn` and `TableParameters.SortOrder` are removed.
+  - `MaviDialogBaseParameters.SpinnerSize` is renamed `ProgressSize`.
+  - `MaviToastr` and `MaviToastNotification` move to `Maviray.Blazor.Components.Material.Components.Feedback`.
+
+### Accessibility
+
+- Every focusable control shows the same 2px focus outline. Text fields show focus with their own 2px border.
+- These components follow the WAI-ARIA Authoring Practices and work with the keyboard:
+  - `MaviDropdown`, `MaviMultiSelect` and `MaviAutoComplete` are comboboxes.
+  - The date picker is a dialog with a grid of days.
+  - `MaviDropDownMenu` and the tables' menus are menu buttons.
+  - The tabs move with the arrow keys.
+  - `MaviDialog` is a native modal `<dialog>`. It keeps focus inside while open and returns focus to the control that
+    opened it.
+- `MaviMenuVertical` is a navigation landmark made of real links and buttons.
+- The stylesheet honors the reduced-motion setting.
+
+### Look and feel
+
+- Every color role has six tokens: fill, fill hover, on, text, tonal and on tonal. Their contrast is checked, and the
+  components take their colors from them.
+- `ThemeColorScheme` gains Tertiary, Accent and Highlight.
+- Inter is the UI font. Button labels are semibold, and buttons are 32, 40 and 48px high.
+- Toasts show above an open dialog, where they can be clicked and screen readers announce them.
+
+### Fixed
+
+- These parameters had no effect and now work:
+  - `MaviDialog.CloseOnBackdropClick`;
+  - the tables' pagination texts;
+  - `MaviInMemoryTable`'s `Striped` and `Condensed`;
+  - the tables' loading overlay settings.
+- `MaviCssGridTable` now applies a `Condensed` change made after its first render.
+- `MaviSlider` works under cultures that use a decimal comma.
+- A script that fails to load, times out or is called after dispose no longer ends a Blazor Server circuit. The
+  component logs it or ignores it.
+
+### Dependencies
+
+- The packages depend on ASP.NET Core 10.0.16. It fixes a high-severity denial-of-service advisory in
+  `Microsoft.Extensions.Validation` (GHSA-rqwp-67g9-2w53).
+- HtmlSanitizer moves to 11.0.88.
+
+## 0.3.2 (2026-12-10)
 
 ### Fixed
 

@@ -181,14 +181,14 @@
 <!-- Section 5: Event Callbacks -->
 <section class="bg-white border rounded-lg p-6 shadow-sm">
     <h2 class="text-xl font-semibold mb-4">5. Event Handling</h2>
-    <p class="text-gray-600 mb-4">Use the <code class="bg-gray-100 px-1 rounded">CheckBoxStatusChange</code> event to react to changes.</p>
+    <p class="text-gray-600 mb-4">Use the <code class="bg-gray-100 px-1 rounded">@@bind-Value:after</code> callback to react to changes.</p>
 
     <div class="space-y-4">
         <MaviCheckbox @bind-Value="_eventCheckbox"
                       Label="Toggle me and check the log below"
                       ThemeColorScheme="ThemeColorScheme.Primary"
                       ElementSize="ElementSize.Large"
-                      CheckBoxStatusChange="HandleCheckboxChange"/>
+                      @bind-Value:after="HandleCheckboxChange"/>
 
         <div class="bg-gray-100 p-4 rounded">
             <h3 class="font-semibold text-sm mb-2">Event Log:</h3>
@@ -212,14 +212,14 @@
         <h3 class="font-mono text-sm font-semibold mb-2">Usage:</h3>
         <pre class="text-xs overflow-x-auto"><code>&lt;MaviCheckbox @@bind-Value="_checked" 
               Label="Toggle me"
-              CheckBoxStatusChange="HandleCheckboxChange" /&gt;
+              @@bind-Value:after="HandleCheckboxChange" /&gt;
 
 @@code {
     private bool _checked = false;
 
-    private Task HandleCheckboxChange(ValueChangedCallbackParameters&lt;bool&gt; args)
+    private Task HandleCheckboxChange()
     {
-        Logger?.LogInformation("CheckBox: {ElementId} Status: {Status}", args.ElementId, args.Value);
+        Logger?.LogInformation("CheckBox changed: {Status}", _checked);
         return Task.CompletedTask;
     }
 }</code></pre>
@@ -269,14 +269,14 @@
                           Required="true"
                           ThemeColorScheme="ThemeColorScheme.Primary"
                           HelperText="Required to continue"
-                          CheckBoxStatusChange="HandleTermsChange"/>
+                          @bind-Value:after="HandleTermsChange"/>
 
             <MaviCheckbox @bind-Value="_privacyAccepted"
                           Label="I accept the privacy policy"
                           Required="true"
                           ThemeColorScheme="ThemeColorScheme.Primary"
                           HelperText="Required to continue"
-                          CheckBoxStatusChange="HandlePrivacyChange"/>
+                          @bind-Value:after="HandlePrivacyChange"/>
 
             <MaviCheckbox @bind-Value="_newsletterOptIn"
                           Label="Subscribe to newsletter"
@@ -300,22 +300,22 @@
                           Label="Select all items"
                           ThemeColorScheme="ThemeColorScheme.Primary"
                           ElementSize="ElementSize.Large"
-                          CheckBoxStatusChange="HandleSelectAllChange"/>
+                          @bind-Value:after="HandleSelectAllChange"/>
 
             <hr class="my-2"/>
 
             <MaviCheckbox @bind-Value="_item1"
                           Label="Item 1"
-                          CheckBoxStatusChange="HandleItemChange"/>
+                          @bind-Value:after="HandleItemChange"/>
             <MaviCheckbox @bind-Value="_item2"
                           Label="Item 2"
-                          CheckBoxStatusChange="HandleItemChange"/>
+                          @bind-Value:after="HandleItemChange"/>
             <MaviCheckbox @bind-Value="_item3"
                           Label="Item 3"
-                          CheckBoxStatusChange="HandleItemChange"/>
+                          @bind-Value:after="HandleItemChange"/>
             <MaviCheckbox @bind-Value="_item4"
                           Label="Item 4"
-                          CheckBoxStatusChange="HandleItemChange"/>
+                          @bind-Value:after="HandleItemChange"/>
         </div>
     </div>
 
@@ -446,10 +446,10 @@
                 <td class="px-4 py-2">Additional CSS classes</td>
             </tr>
             <tr>
-                <td class="px-4 py-2 font-mono">CheckBoxStatusChange</td>
-                <td class="px-4 py-2">EventCallback&lt;ValueChangedCallbackParameters&lt;bool&gt;&gt;</td>
+                <td class="px-4 py-2 font-mono">ValueChanged</td>
+                <td class="px-4 py-2">EventCallback&lt;bool&gt;</td>
                 <td class="px-4 py-2">-</td>
-                <td class="px-4 py-2">Event fired when checkbox value changes</td>
+                <td class="px-4 py-2">Fired when the value changes; react with <code>@@bind-Value:after</code></td>
             </tr>
             </tbody>
         </table>
@@ -530,34 +530,34 @@
     private bool _pushNotifications;
     private bool _darkMode;
 
-    private Task HandleCheckboxChange(ValueChangedCallbackParameters<bool> args)
+    private Task HandleCheckboxChange()
     {
         var timestamp = DateTime.Now.ToString("HH:mm:ss");
-        _eventLog.Insert(0, $"[{timestamp}] ID: {args.ElementId}, Value: {args.Value}");
-        Logger?.LogInformation("CheckBox: {ElementId} Status: {Status}", args.ElementId, args.Value);
+        _eventLog.Insert(0, $"[{timestamp}] Value: {_eventCheckbox}");
+        Logger?.LogInformation("CheckBox status: {Status}", _eventCheckbox);
         return Task.CompletedTask;
     }
 
-    private Task HandleTermsChange(ValueChangedCallbackParameters<bool> args)
+    private Task HandleTermsChange()
     {
-        Logger?.LogInformation("Terms accepted: {Status}", args.Value);
+        Logger?.LogInformation("Terms accepted: {Status}", _termsAccepted);
         return Task.CompletedTask;
     }
 
-    private Task HandlePrivacyChange(ValueChangedCallbackParameters<bool> args)
+    private Task HandlePrivacyChange()
     {
-        Logger?.LogInformation("Privacy accepted: {Status}", args.Value);
+        Logger?.LogInformation("Privacy accepted: {Status}", _privacyAccepted);
         return Task.CompletedTask;
     }
 
-    private Task HandleSelectAllChange(ValueChangedCallbackParameters<bool> args)
+    private Task HandleSelectAllChange()
     {
-        _item1 = _item2 = _item3 = _item4 = args.Value;
+        _item1 = _item2 = _item3 = _item4 = _selectAll;
         _isIndeterminate = false;
         return Task.CompletedTask;
     }
 
-    private Task HandleItemChange(ValueChangedCallbackParameters<bool> args)
+    private Task HandleItemChange()
     {
         var checkedCount = new[] { _item1, _item2, _item3, _item4 }.Count(x => x);
 

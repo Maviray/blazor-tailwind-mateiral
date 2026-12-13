@@ -11,6 +11,8 @@ Tailwind build.
 - **Forms that validate**: inputs extend Blazor's `InputBase`, so `@bind-Value`, `EditForm` and data-annotation validation
   work as usual, and labels and required markers come from your model's attributes
 - **Themeable at runtime**: 12 color roles × 10 shades, Material type scale and elevation
+- **Usable with the keyboard and screen readers**: comboboxes, menus, tabs, the date picker and dialogs follow the
+  WAI-ARIA Authoring Practices, and every control shows a visible focus outline
 - **Ready for trimmed WebAssembly builds**: the libraries are trimmable and trim-analyzer clean
 
 ## Packages
@@ -27,12 +29,12 @@ Tailwind build.
 
 | Component | What it is |
 |-----------|------------|
-| `MaviInputString`, `MaviInputStringNullable` | Text field: text, password (with show/hide), email, phone, URL or search |
+| `MaviInputString` | Text field: text, password (with show/hide), email, phone, URL or search. `ConvertEmptyToNull` binds empty text as `null`. |
 | `MaviTextArea` | Multi-line text, with an optional character counter |
-| `MaviInputInteger`, `…IntegerNullable`, `…Long`, `…Short`, `…Float`, `…Double`, `…DoubleNullable`, `…Decimal` | Number fields with min/max, step, format masks and culture-aware formatting |
-| `MaviInputDate`, `MaviInputDateNullable` | Date field with a calendar picker |
+| `MaviInputNumber` | Number field for `short`, `int`, `long`, `float`, `double` and `decimal` and their nullables, with min/max, step, format masks and culture-aware formatting |
+| `MaviInputDate` | Date field for `DateTime` or `DateTime?`, with a calendar picker |
 | `MaviDatePicker` | The calendar on its own |
-| `MaviCheckbox`, `MaviSwitch`, `MaviToggle`, `MaviRadioButton` | On/off inputs |
+| `MaviCheckbox`, `MaviSwitch` | On/off inputs |
 | `MaviRadioGroup`, `MaviRadioGroupItem` | One choice from a set |
 | `MaviDropdown` | Single select; fills itself from an enum |
 | `MaviMultiSelect` | Multiple select with chips and select-all / clear-all |
@@ -49,6 +51,7 @@ Tailwind build.
 | `MaviTabNavBar`, `MaviTab`, `MaviTabContent` | Tabs |
 | `MaviMenuVertical` | Collapsible sidebar menu with nested groups and badges |
 | `MaviDropDownMenu` | A button that opens an action menu |
+| `MaviMenuPopup` | The menu button behind the drop-down and table menus, with your own button content |
 | `TopNavBar` | Top app bar with left, center and right slots |
 
 ### Data display
@@ -57,18 +60,18 @@ Tailwind build.
 |-----------|------------|
 | `MaviInMemoryTable`, `MaviCssGridTable` | Data grids with sorting, column filters, paging, and toolbar and row menus. Build the data from `[TableColumn]` attributes on your row type; a helper exports it as CSV. |
 | `MaviBadge`, `MaviChip` | Status badges; chips and tags |
-| `MaviIconMini`, `MaviIconSolid`, `MaviIconOnline` | 859 built-in SVG icons in three sets |
+| `MaviIcon` | 287 built-in Heroicons in outline, solid and mini variants |
 
 ### Feedback and overlays
 
 | Component | What it is |
 |-----------|------------|
 | `MaviAlert` | Inline alert banner |
-| `MaviToastr` | Toast notifications with auto-dismiss and a progress bar |
-| `MaviDialog` | Modal dialog with confirm/cancel buttons and a busy state |
+| `MaviToastr` | Toast notifications with auto-dismiss and a progress bar, shown above an open dialog |
+| `MaviDialog` | Native modal dialog with confirm/cancel buttons and a busy state |
 | `MaviBackdrop` | Loading overlay |
 | `MaviSkeleton` | Loading placeholders |
-| `MaviSpinner`, `…Equalizer`, `…Grid`, `…Roller`, `…Star`, `…StarRotate` | Six spinner styles |
+| `MaviProgressCircular`, `MaviProgressLinear` | Progress indicators, indeterminate or 0 to 100% |
 
 ### Surfaces, editor and errors
 
@@ -149,8 +152,11 @@ Every component needs this registration. Using `MaviMenuVertical` also needs
 <script src="_content/Maviray.Blazor.Components.Material/js/maviJsInterop.js"></script>
 ```
 
-The theme's fonts aren't bundled. Load Lato, Montserrat, Oswald and Roboto Serif (for example from Google Fonts), and
-the [LineIcons](https://lineicons.com/) stylesheet, which the components' default icons use.
+If your app has its own Tailwind build, link its stylesheet after the library's, so the classes you pass through `Class`
+win.
+
+The theme's fonts aren't bundled. Load Inter (weights 400 to 700), Montserrat, Oswald and Roboto Serif, for example from
+Google Fonts. The components' icons are built in, so they need no icon font.
 
 **Use the components** with an interactive render mode:
 
@@ -223,11 +229,12 @@ The last command starts the showcase app, with demo pages for each component are
 
 ## Status
 
-The library is under active development and still below 1.0, so a minor version can contain breaking changes. Each
-release's changes, with upgrade notes, are in the
-[changelog](https://github.com/Maviray/blazor-ui-kit/blob/main/CHANGELOG.md).
+From 1.0 the packages follow semantic versioning, so a breaking change comes with a new major version. Each release's
+changes, with upgrade notes, are in the [changelog](https://github.com/Maviray/blazor-ui-kit/blob/main/CHANGELOG.md).
+To upgrade an app from 0.3, follow the
+[migration guide](https://github.com/Maviray/blazor-ui-kit/blob/main/docs/migration-1.0.md).
 
-Planned: rating, avatar, divider, tooltip, progress bar, breadcrumbs, pagination, stepper and layout components, and the
+Planned: rating, avatar, divider, tooltip, breadcrumbs, pagination, stepper and layout components, and the
 Tailwind-native component set.
 
 ## Contributing

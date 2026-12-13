@@ -10,5 +10,8 @@ public enum ThemeColorScheme
     Warning,
     Info,
     Dark,
-    Light
+    Light,
+    Tertiary,
+    Accent,
+    Highlight
 }

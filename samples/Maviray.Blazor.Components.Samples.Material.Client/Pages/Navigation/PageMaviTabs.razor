@@ -15,6 +15,10 @@
         <strong>MaviTabNavBar</strong>, <strong>MaviTab</strong>, and <strong>MaviTabContent</strong>.
         Together they provide a flexible and customizable tab navigation system.
     </p>
+    <p class="text-sm text-gray-600">
+        Keyboard: Tab enters the tab list on the selected tab. Left and Right move to the previous and next enabled
+        tab and select it, wrapping at the ends; Home and End go to the first and last enabled tab. Disabled tabs are skipped.
+    </p>
 </section>
 
 <!-- Example 1: Basic Usage with Tab Content -->
@@ -236,6 +240,39 @@
                 <MaviTab Title="Tab Two" Icon="lni lni-android-old"></MaviTab>
                 <MaviTab Title="Tab Three" Icon="lni lni-angle-double-right"></MaviTab>
                 <MaviTab Title="Tab Four" Icon="lni lni-home-2"></MaviTab>
+            </MaviTabNavBar>
+        </div>
+
+        <div>
+            <h3 class="font-semibold mb-2">Tertiary Theme</h3>
+            <MaviTabNavBar OnTabClick="OnTabClick"
+                           ThemeColorScheme="ThemeColorScheme.Tertiary"
+                           ElementSize="ElementSize.Regular">
+                <MaviTab Title="Tab One" Icon="lni lni-alarm-1"></MaviTab>
+                <MaviTab Title="Tab Two" Icon="lni lni-android-old"></MaviTab>
+                <MaviTab Title="Tab Three" Icon="lni lni-angle-double-right"></MaviTab>
+            </MaviTabNavBar>
+        </div>
+
+        <div>
+            <h3 class="font-semibold mb-2">Accent Theme</h3>
+            <MaviTabNavBar OnTabClick="OnTabClick"
+                           ThemeColorScheme="ThemeColorScheme.Accent"
+                           ElementSize="ElementSize.Regular">
+                <MaviTab Title="Tab One" Icon="lni lni-alarm-1"></MaviTab>
+                <MaviTab Title="Tab Two" Icon="lni lni-android-old"></MaviTab>
+                <MaviTab Title="Tab Three" Icon="lni lni-angle-double-right"></MaviTab>
+            </MaviTabNavBar>
+        </div>
+
+        <div>
+            <h3 class="font-semibold mb-2">Highlight Theme</h3>
+            <MaviTabNavBar OnTabClick="OnTabClick"
+                           ThemeColorScheme="ThemeColorScheme.Highlight"
+                           ElementSize="ElementSize.Regular">
+                <MaviTab Title="Tab One" Icon="lni lni-alarm-1"></MaviTab>
+                <MaviTab Title="Tab Two" Icon="lni lni-android-old"></MaviTab>
+                <MaviTab Title="Tab Three" Icon="lni lni-angle-double-right"></MaviTab>
             </MaviTabNavBar>
         </div>
 

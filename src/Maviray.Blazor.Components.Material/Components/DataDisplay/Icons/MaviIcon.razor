@@ -1,0 +1,66 @@
+﻿@inherits MaviComponentBase
+
+@if (IsHidden)
+{
+    <svg id="@Id" xmlns="http://www.w3.org/2000/svg" data-icon="@Name" viewBox="@ViewBox" fill="@FillValue" stroke="@StrokeValue" stroke-width="@StrokeWidth" class="@EffectiveCss" style="@Style" aria-hidden="true" focusable="false">
+        @foreach (var path in IconPaths)
+        {
+            @((MarkupString)path)
+        }
+    </svg>
+}
+else
+{
+    <svg id="@Id" xmlns="http://www.w3.org/2000/svg" data-icon="@Name" viewBox="@ViewBox" fill="@FillValue" stroke="@StrokeValue" stroke-width="@StrokeWidth" class="@EffectiveCss" style="@Style" role="img">
+        <title>@Title</title>
+        @foreach (var path in IconPaths)
+        {
+            @((MarkupString)path)
+        }
+    </svg>
+}
+
+@code {
+
+    [Parameter]
+    public IconName Name { get; set; }
+
+    [Parameter]
+    public IconVariant Variant { get; set; } = IconVariant.Outline;
+
+    [Parameter]
+    public IconSize Size { get; set; } = IconSize.Small;
+
+    private bool IsHidden => string.IsNullOrEmpty(Title);
+
+    // Save only exists as a Mini glyph, so every variant draws it from there.
+    private bool UsesMiniPaths => Variant == IconVariant.Mini || Name == IconName.Save;
+
+    private bool IsOutline => Variant == IconVariant.Outline && !UsesMiniPaths;
+
+    private string FillValue => IsOutline ? "none" : "currentColor";
+
+    private string? StrokeValue => IsOutline ? "currentColor" : null;
+
+    private string? StrokeWidth => IsOutline ? "1.5" : null;
+
+    private string ViewBox => Name == IconName.Save ? "0 0 30 30" : UsesMiniPaths ? "0 0 20 20" : "0 0 24 24";
+
+    private IEnumerable<string> IconPaths => UsesMiniPaths
+        ? MaviIconMiniPaths.GetIconPaths(Name)
+        : Variant == IconVariant.Solid
+            ? MaviIconSolidPaths.GetIconPaths(Name)
+            : MaviIconOutlinePaths.GetIconPaths(Name);
+
+    private string EffectiveCss => Size switch
+    {
+        IconSize.Giant => Class + " " + "w-16 h-16",
+        IconSize.ExtraLarge => Class + " " + "w-14 h-14",
+        IconSize.Medium => Class + " " + "w-8 h-8",
+        IconSize.Large => Class + " " + "w-12 h-12",
+        IconSize.Small => Class + " " + "w-6 h-6",
+        IconSize.ExtraSmall => Class + " " + "w-4 h-4",
+        _ => Class + " " + "w-10 h-10"
+    };
+
+}

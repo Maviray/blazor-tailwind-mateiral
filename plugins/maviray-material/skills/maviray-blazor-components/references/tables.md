@@ -11,9 +11,24 @@ context menus. They share **identical API** (both inherit
 
 - **`MaviInMemoryTable`** — semantic HTML `<table>`.
 - **`MaviCssGridTable`** — CSS-grid layout (`grid-template-columns`), better for
-  custom cell layouts.
+  custom cell layouts. It carries the table roles (`table`, `rowgroup`, `row`,
+  `columnheader`, `cell`) and scrolls sideways inside a focusable
+  `role="region"` named by `Title` (default "Table").
 
-Both show a loading backdrop+spinner while data is (re)fetched.
+Both show a loading overlay (`MaviBackdrop` with a `MaviProgressCircular`) while
+data is (re)fetched.
+
+**Keyboard and screen readers.** Each column header holds a button with the
+column title; activating it sorts by that column (again to reverse), and the
+header carries `aria-sort` (`none`, `ascending` or `descending`). The sorted
+column shows an up arrow that turns for descending. When `OnRowClick` is set,
+each cell's content is a button, so cells are tab stops. Pagination is a
+`<nav aria-label="Pagination">` with four buttons, disabled at the ends and
+named by the four page texts of `TableParameters` (below). The shared
+`MaviTablePagination` takes them as `FirstPageText`, `PreviousPageText`,
+`NextPageText` and `LastPageText`; a null or blank text falls back to "First
+page", "Previous page", "Next page" or "Last page". The menus are covered under
+Context-menu models below.
 
 ## Parameters (both components)
 
@@ -37,26 +52,26 @@ Both show a loading backdrop+spinner while data is (re)fetched.
 
 | Property | Default | Purpose |
 |----------|---------|---------|
-| `EnableFilters` | `false` | Show a per-column filter row (debounced ~300ms, contains-match). |
-| `TableRowContextMenuDisplayStyle` | `DropDown` | `DropDown` (meatballs → menu) or `Icons` (inline action icons). |
-| `DisplaySelectColumn` | `false` | Reserve a selection column. |
+| `EnableFilters` | `false` | Show a per-column filter row (debounced ~300ms, contains-match). Each filter is named "Filter {column title}" for screen readers. |
+| `TableRowContextMenuDisplayStyle` | `DropDown` | `DropDown` (meatballs → menu button) or `Icons` (inline action icons). |
 | `PaginationHorizontalAlignment` | `Right` | `Left/Center/Right`. |
-| `Striped` | `false` | Zebra rows. |
-| `Condensed` | `false` | Tighter rows. |
+| `Striped` | `false` | Zebra rows: every second row is `--theme-default-one`. |
+| `Condensed` | `false` | Tighter rows (`px-2 py-1.5`) and small text. |
 | `MaxCellCharsToDisplay` | 0 | Truncate cell text with "…" (0 = no limit). |
-| `SortOrder` | `Ascending` | Initial sort direction. |
-| `BackdropOpacity` / `ZIndex` | `Lighten` / `Forty` | Loading overlay. |
-| `ContentMenuTitle` | `"Actions"` | Toolbar menu button title. |
+| `BackdropOpacity` / `ZIndex` | `Lighten` / `Fifty` | The opacity and z-index of the loading overlay. |
+| `ContentMenuTitle` | `"Actions"` | Name (`aria-label`) and title of the menu buttons. |
 | `NoDataAvailableTitle` | `"No data available to display"` | Empty state. |
-| `RowsPerPageText`, `SelectNumberOfRowsToDisplayText`, `GoToPreviousPageText`, `GoToNextPageText`, `FilterPlaceholderText` | (English defaults) | Pagination/filter localization strings. |
+| `RowsPerPageText`, `SelectNumberOfRowsToDisplayText`, `FilterPlaceholderText` | (English defaults) | Pagination/filter localization strings. |
+| `GoToFirstPageText`, `GoToPreviousPageText`, `GoToNextPageText`, `GoToLastPageText` | `"First page"`, `"Previous page"`, `"Next page"`, `"Last page"` | The accessible names (`aria-label`) of the four pagination buttons. The arrows are `MaviIcon` chevrons. |
 
 ## The data model: `TableDataCollection`
 
 `FetchData` returns a `TableDataCollection` — a set of `Columns`
 (`MaviTableColumn`) and `Rows` (`MaviTableRow`), plus built-in paging/sorting/
 filtering state (`CurrentPage`, `PageSize` (default 10), `TotalPages`,
-`SortColumnKey`, `SortOrder`, `GlobalSearchText`, column filters). The table
-manages this state internally as the user interacts:
+`SortColumnKey`, `SortOrder`, `GlobalSearchText`, column filters). The sort
+direction lives in the collection's `SortOrder`. The table manages this state
+internally as the user interacts:
 
 - **Filtering returns to page 1.** Setting `GlobalSearchText` (case-insensitive
   contains-match over cell text) or a column filter refilters the rows and goes
@@ -136,6 +151,14 @@ that column's `MaviTableCell?` (`Value` is the display text), and
 `MaviTableColumn.Key` values; with `FromDataSource` that's the property name.
 
 ## Context-menu models
+
+The toolbar menu and the `DropDown` row menus are menu buttons (WAI-ARIA APG,
+drawn by `MaviMenuPopup`): Enter, Space or Down opens the menu on its first item,
+Up on its last, the arrows cycle, Escape closes it and refocuses the button. A
+small script places each open menu from its button, so the table's scrolling
+region can't clip it: below the button, or above it when there's more room
+there, cut to that room and scrolling inside when it is taller. A `Disabled`
+item can be focused but does nothing.
 
 - **Toolbar** (`MaviTableContextMenuItem`): `Id`, `Title`, `Disabled?`. Returned
   from `ConstructContextMenu`; clicks raise `OnMainContextMenuClick`.

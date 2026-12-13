@@ -1,4 +1,4 @@
-@page "/PageMaviTextArea"
+﻿@page "/PageMaviTextArea"
 @inherits SamplePageBase
 
 <PageTitle>MaviTextArea</PageTitle>
@@ -33,7 +33,6 @@
                               ElementSize="ElementSize.Small"
                               Rows="3"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Summary)"/>
             </div>
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">
@@ -55,7 +54,6 @@
                               ElementSize="ElementSize.Regular"
                               Rows="3"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Notes)"/>
             </div>
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">
@@ -77,7 +75,6 @@
                               ElementSize="ElementSize.Large"
                               Rows="3"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Biography)"/>
             </div>
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">
@@ -136,7 +133,6 @@
                               Label="Product Review"
                               Rows="8"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Review)"/>
             </div>
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">Rows="8"</code>
@@ -241,7 +237,6 @@
                               ShowCharacterCount="true"
                               Rows="3"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Message)"/>
             </div>
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">
@@ -289,7 +284,8 @@
     <h2 class="@CssManager.Combine(Tailwind.Theme.Typography.HEADLINE_MEDIUM, "mb-3")">5. Validation &amp; Attribute Inference</h2>
     <p class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "text-gray-600 mb-6")">
         Label, Required, MaxLength and helper text are inferred from model data annotations.
-        The <code>ValidationMessage</code> is placed by the consumer, not the component.
+        The field shows its own validation messages below itself, in place of its helper text;
+        set <code>ShowErrorText="false"</code> to render them yourself.
     </p>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -301,7 +297,6 @@
                               ShowCharacterCount="true"
                               Rows="4"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Description)"/>
                 <span class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "text-gray-500")">
                     Label, Required (*), MaxLength and helper text auto-inferred from the model
                 </span>
@@ -327,7 +322,6 @@
                               HelperText="All properties explicitly set"
                               Rows="4"
                               Width="w-full"/>
-                <ValidationMessage For="@(() => _formSampleModel.Review)"/>
             </div>
             <div class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "bg-gray-50 p-3 rounded-md")">
                 <code class="text-xs">
@@ -617,6 +611,14 @@
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">method</td>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">—</td>
                 <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">Returns the live typed content (via @@ref)</td>
+            </tr>
+            <tr>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">
+                    <code>ShowErrorText</code>
+                </td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">bool</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">true</td>
+                <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_SMALL, "px-6 py-4")">Shows the validation messages below the field, in place of the helper text</td>
             </tr>
             </tbody>
         </table>

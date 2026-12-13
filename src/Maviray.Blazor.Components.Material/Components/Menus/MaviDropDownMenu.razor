@@ -1,45 +1,51 @@
 ﻿@inherits MenuBase
-@using Maviray.Blazor.Components.Core.Constants
-@implements IAsyncDisposable
 
-<div id="@Id" data-context-menu-id="@Id" class="@GetContainerCss()" style="@Style">
-    <button id="@ButtonId" type="button" role="button" title="@Title" class="@GetButtonCss()" @onclick="ToggleDropDown">
+@* A menu button (WAI-ARIA APG); MaviMenuPopup draws the button and the menu, and handles the keys and focus. *@
+<MaviMenuPopup Id="@Id"
+               Class="@CssManager.Combine(Width, Class)"
+               Style="@Style"
+               Title="@Title"
+               TriggerLabel="@(ShowIconAsTitle ? Title : null)"
+               TriggerClass="@(ShowIconAsTitle ? ICON_TRIGGER_CLASS : TEXT_TRIGGER_CLASS)"
+               Items="_popupItems"
+               MenuWidth="@DropDownWidth"
+               MenuAlignment="DropDownHorizontalAlightment"
+               OnItemSelected="ChooseItemAsync">
+    <TriggerContent Context="isOpen">
         @if (ShowIconAsTitle)
         {
-            <i class="@GetIconButtonCss()"></i>
+            <i class="@IconCss" aria-hidden="true"></i>
         }
         else
         {
-            <div>@Title</div>
+            <span>@Title</span>
             @if (DisplayIcons)
             {
-                <i class="@GetIconCss()"></i>
+                var appIcon = isOpen ? IconExpanded : IconCollapsed;
+
+                if (!string.IsNullOrEmpty(appIcon))
+                {
+                    <i class="@appIcon" aria-hidden="true"></i>
+                }
+                else
+                {
+                    <MaviIcon Name="@(isOpen ? IconName.ChevronUp : IconName.ChevronDown)" Size="IconSize.Small"/>
+                }
             }
         }
-    </button>
-    <div class="@GetDropDownCss()">
-        @if (MenuItems != null)
-        {
-            foreach (var item in MenuItems)
-            {
-                <div class="@GetDropDownItemCss(item)" title="@item.Title" @onclick="async () => { await ItemClick(item); }">@item.Title?.TrimToLengthWithDots(TrimToLength)</div>
-            }
-        }
-    </div>
-</div>
+    </TriggerContent>
+</MaviMenuPopup>
 
 @code {
 
-    const string HANDLE_OUTSIDE_CLICK_METHOD_TITLE = "HandleOutsideClick";
+    // The text button keeps the text color of where it sits. Hover fades it and never changes the weight, so the text
+    // doesn't move. Both buttons draw the library's focus outline on themselves, not on their icon.
+    private const string TEXT_TRIGGER_CLASS = "flex items-center gap-2 rounded-sm cursor-pointer text-sm font-medium leading-none font-ui transition-opacity hover:opacity-80";
+    private const string ICON_TRIGGER_CLASS = "inline-flex h-9 w-9 items-center justify-center rounded-full cursor-pointer bg-(--theme-default-two) text-(--theme-default-nine) transition-colors duration-150 hover:bg-(--theme-default-three) active:scale-95";
 
-    private const string ICON_CHEVRON_DOWN = "lni lni-chevron-down";
-    private const string ICON_MINUS = "lni lni-minus";
-
-    private string ButtonId => $"{Id}-dropdown-toggle-button";
-
-    private bool _expanded;
-
-    private DotNetObjectReference<MaviDropDownMenu>? _dotNetRef;
+    // The items in the order the menu shows them, and what it shows for each.
+    private List<MenuItem> _menuItems = [];
+    private IReadOnlyList<MenuPopupItem> _popupItems = [];
 
     [Parameter]
     [EditorRequired]
@@ -51,161 +57,61 @@
     [Parameter]
     public string DropDownWidth { get; set; } = "w-64";
 
+    /// <summary>Shows a chevron after the title: down while the menu is closed, up while it is open.</summary>
     [Parameter]
     public bool DisplayIcons { get; set; }
 
+    /// <summary>An app's own icon font classes for the closed menu. When it is empty, the bundled chevron is drawn.</summary>
     [Parameter]
-    public string IconCollapsed { get; set; } = ICON_MINUS;
+    public string? IconCollapsed { get; set; }
 
+    /// <summary>An app's own icon font classes for the open menu. When it is empty, the bundled chevron is drawn.</summary>
     [Parameter]
-    public string IconExpanded { get; set; } = ICON_CHEVRON_DOWN;
+    public string? IconExpanded { get; set; }
 
     [Parameter]
     public int TrimToLength { get; set; } = 30;
 
+    /// <summary>The icon font classes of the icon drawn in the round button when <see cref="ShowIconAsTitle" /> is set.</summary>
     [Parameter]
     public string? IconCss { get; set; }
 
+    /// <summary>Draws a round icon button, named by <c>Title</c>, in place of the title text.</summary>
     [Parameter]
     public bool ShowIconAsTitle { get; set; }
 
     [Parameter]
     public ElementHorizontalAlignment DropDownHorizontalAlightment { get; set; } = ElementHorizontalAlignment.Left;
 
+    /// <summary>Raised with the item the user chose. A disabled item is never chosen.</summary>
     [Parameter]
     public EventCallback<MenuItem> ItemClicked { get; set; }
 
-    [Inject]
-    protected IJSRuntime? JsRuntime { get; set; }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    protected override void OnParametersSet()
     {
-        if (firstRender)
-        {
-            await SubscribeElement();
-        }
+        base.OnParametersSet();
 
-        if (EnableLifeCycleLogging)
-        {
-            Logger?.LogDebugLifeCycle(Id, GetType());
-        }
+        _menuItems = MenuItems?.ToList() ?? [];
+        _popupItems = _menuItems.Select(ToPopupItem).ToList();
     }
 
-    private void ToggleDropDown()
-    {
-        _expanded = !_expanded;
-    }
-
-    private string GetContainerCss() => $"relative {Width} {Class}";
-
-    private string GetButtonCss() => "cursor-pointer relative flex items-center gap-2 text-sm font-medium hover:font-semibold leading-none font-ui";
-
-    private string GetIconCss() => _expanded ? IconExpanded : IconCollapsed;
-
-    private string GetIconButtonCss()
-    {
-        var stateCss = _expanded
-            ? "bg-(--theme-default-two) text-(--theme-default-eight)"
-            : "text-(--theme-default-eight)";
-
-        return $"inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-150 " +
-               $"bg-(--theme-default-two) hover:bg-(--theme-default-three) active:bg-(--theme-primary-one) active:scale-95 " +
-               $"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--theme-default-three) {stateCss} {IconCss}";
-    }
-
-    private string GetDropDownCss()
-    {
-        var alignmentCss = DropDownHorizontalAlightment switch
+    // An item with NavigateTo is a link to it, which navigates by itself. A long title is shortened, and the full title
+    // is its tooltip.
+    private MenuPopupItem ToPopupItem(MenuItem item) =>
+        new(item.Title?.TrimToLengthWithDots(TrimToLength) ?? string.Empty)
         {
-            ElementHorizontalAlignment.Left => "left-0",
-            ElementHorizontalAlignment.Center => "left-1/2 transform -translate-x-1/2",
-            ElementHorizontalAlignment.Right => "right-0",
-            _ => "left-0"
+            Href = string.IsNullOrEmpty(item.NavigateTo) ? null : item.NavigateTo,
+            RequireFullPageReload = item.RequireFullPageReload,
+            Disabled = item.Disabled,
+            Title = item.Title
         };
 
-        return _expanded ? $"absolute top-full z-10 mt-3 rounded-md bg-white p-2 shadow-lg ring-1 ring-gray-900/5 flex flex-col {DropDownWidth} {alignmentCss}" : "hidden";
-    }
-
-    private string GetDropDownItemCss(MenuItem item) => "block cursor-pointer rounded-sm px-3 py-2 text-sm font-medium leading-none font-ui text-(--theme-default-eight) hover:text-(--theme-dark-nine) active:text-(--theme-alert-eight) hover:bg-(--theme-default-one) hover:font-semibold whitespace-nowrap";
-
-    protected async Task SubscribeElement()
+    private async Task ChooseItemAsync(int index)
     {
-        try
+        if (ItemClicked.HasDelegate && index < _menuItems.Count)
         {
-            _dotNetRef = DotNetObjectReference.Create(this);
-
-            if (JsRuntime != null)
-            {
-                await JsRuntime.InvokeVoidAsync(JsInteropConstants.REGISTER_OUT_OF_FOCUS_CALLBACK_LISTENER, Id, _dotNetRef, HANDLE_OUTSIDE_CLICK_METHOD_TITLE);
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger?.Error(ex, ex.Message);
+            await ItemClicked.InvokeAsync(_menuItems[index]);
         }
     }
-
-    private async Task ItemClick(MenuItem item)
-    {
-        _expanded = false;
-
-        if (ItemClicked.HasDelegate)
-        {
-            await ItemClicked.InvokeAsync(item);
-        }
-    }
-
-    [JSInvokable]
-    public void HandleOutsideClick(string elementId)
-    {
-        try
-        {
-            if (elementId != Id)
-            {
-                _expanded = false;
-            }
-
-            StateHasChanged();
-        }
-        catch (Exception ex)
-        {
-            Logger?.Error(ex, ex.Message);
-        }
-    }
-
-    #region dispose
-
-    private bool _disposed;
-
-    public async ValueTask DisposeAsync()
-    {
-        try
-        {
-            if (_disposed)
-            {
-                return;
-            }
-
-            if (JsRuntime != null)
-            {
-                await JsRuntime.InvokeVoidAsync(JsInteropConstants.UN_REGISTER_OUT_OF_FOCUS_CALLBACK_LISTENER, Id);
-            }
-
-            _dotNetRef?.Dispose();
-
-            _disposed = true;
-
-            if (EnableLifeCycleLogging)
-            {
-                Logger?.LogDebugLifeCycle(Id, GetType());
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger?.Error(ex, ex.Message);
-        }
-    }
-
-    #endregion
 
 }

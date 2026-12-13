@@ -39,27 +39,9 @@ public class SampleCircuitStateService : CircuitStateService
                     },
                     new()
                     {
-                        Title = "Icons Mini",
+                        Title = "Icons",
                         Icon = "lni lni-thumbs-up-3",
-                        NavigateTo = "PageIconsMini"
-                    },
-                    new()
-                    {
-                        Title = "Icons Online",
-                        Icon = "lni lni-thumbs-up-3",
-                        NavigateTo = "PageIconsOnline"
-                    },
-                    new()
-                    {
-                        Title = "Icons Solid",
-                        Icon = "lni lni-thumbs-up-3",
-                        NavigateTo = "PageIconsSolid"
-                    },
-                    new()
-                    {
-                        Title = "Icons Colors",
-                        Icon = "lni lni-thumbs-up-3",
-                        NavigateTo = "PageIconColors"
+                        NavigateTo = "PageMaviIcon"
                     },
                     new()
                     {
@@ -69,9 +51,9 @@ public class SampleCircuitStateService : CircuitStateService
                     },
                     new()
                     {
-                        Title = "Spinners",
+                        Title = "Progress",
                         Icon = "lni lni-thumbs-up-3",
-                        NavigateTo = "PageMaviSpinners"
+                        NavigateTo = "PageMaviProgress"
                     }
                 ]
             },
@@ -147,7 +129,7 @@ public class SampleCircuitStateService : CircuitStateService
                 Title = "Inputs",
                 Icon = "lni lni-hand-taking-user",
                 BadgeColor = ThemeColorScheme.Default,
-                BadgeText = "24",
+                BadgeText = "18",
                 Items =
                 [
                     new()
@@ -164,15 +146,9 @@ public class SampleCircuitStateService : CircuitStateService
                     },
                     new()
                     {
-                        Title = "Input Integer",
+                        Title = "Input Number",
                         Icon = "lni lni-thumbs-up-3",
-                        NavigateTo = "PageMaviInputInteger"
-                    },
-                    new()
-                    {
-                        Title = "Input Integer Nullable",
-                        Icon = "lni lni-thumbs-up-3",
-                        NavigateTo = "PageMaviInputIntegerNullable"
+                        NavigateTo = "PageMaviInputNumber"
                     },
                     new()
                     {
@@ -182,63 +158,15 @@ public class SampleCircuitStateService : CircuitStateService
                     },
                     new()
                     {
-                        Title = "Input String Nullable",
-                        Icon = "lni lni-thumbs-up-3",
-                        NavigateTo = "PageMaviInputStringNullable"
-                    },
-                    new()
-                    {
                         Title = "Text Area",
                         Icon = "lni lni-thumbs-up-3",
                         NavigateTo = "PageMaviTextArea"
                     },
                     new()
                     {
-                        Title = "Input Double",
-                        Icon = "lni lni-thumbs-up-3",
-                        NavigateTo = "PageMaviInputDouble"
-                    },
-                    new()
-                    {
-                        Title = "Input Double Nullable",
-                        Icon = "lni lni-thumbs-up-3",
-                        NavigateTo = "PageMaviInputDoubleNullable"
-                    },
-                    new()
-                    {
-                        Title = "Input Decimal",
-                        Icon = "lni lni-thumbs-up-3",
-                        NavigateTo = "PageMaviInputDecimal"
-                    },
-                    new()
-                    {
-                        Title = "Input Long",
-                        Icon = "lni lni-thumbs-up-3",
-                        NavigateTo = "PageMaviInputLong"
-                    },
-                    new()
-                    {
-                        Title = "Input Float",
-                        Icon = "lni lni-thumbs-up-3",
-                        NavigateTo = "PageMaviInputFloat"
-                    },
-                    new()
-                    {
-                        Title = "Input Short",
-                        Icon = "lni lni-thumbs-up-3",
-                        NavigateTo = "PageMaviInputShort"
-                    },
-                    new()
-                    {
                         Title = "Input Date",
                         Icon = "lni lni-thumbs-up-3",
                         NavigateTo = "PageMaviInputDate"
-                    },
-                    new()
-                    {
-                        Title = "Input Date Nullable",
-                        Icon = "lni lni-thumbs-up-3",
-                        NavigateTo = "PageMaviInputDateNullable"
                     },
                     new()
                     {
@@ -260,12 +188,6 @@ public class SampleCircuitStateService : CircuitStateService
                     },
                     new()
                     {
-                        Title = "Toggle",
-                        Icon = "lni lni-thumbs-up-3",
-                        NavigateTo = "PageMaviToggle"
-                    },
-                    new()
-                    {
                         Title = "Switch",
                         Icon = "lni lni-thumbs-up-3",
                         NavigateTo = "PageMaviSwitch"
@@ -281,12 +203,6 @@ public class SampleCircuitStateService : CircuitStateService
                         Title = "Slider",
                         Icon = "lni lni-thumbs-up-3",
                         NavigateTo = "PageMaviSlider"
-                    },
-                    new()
-                    {
-                        Title = "Radio Button",
-                        Icon = "lni lni-thumbs-up-3",
-                        NavigateTo = "PageRadioButton"
                     },
                     new()
                     {

@@ -4,137 +4,129 @@
 @using System.Diagnostics.CodeAnalysis
 @using System.Reflection
 @using Maviray.Blazor.Components.Core.Models
+@using Maviray.Blazor.Components.Material.Constants
+@using Microsoft.Extensions.DependencyInjection
 @using Microsoft.Extensions.Logging
 @inherits MaviMaterialInputBase<TValue>
 @inject IJSRuntime JsRuntime
+@inject IServiceProvider Services
 
 <div class="@CssManager.Combine(Width, "relative")" @ref="_containerRef">
-    <!-- Floating Label Dropdown Container -->
-    <div class="@GetContainerClass()" style="@FieldThemeStyle">
-        <!-- Display Input (Read-only text input that shows selected value) -->
-        <input value="@GetDisplayText()"
-               placeholder=" "
-               @onclick="ToggleDropdown"
-               @onfocus="OnFocus"
-               @onblur="OnBlur"
-               type="text"
-               id="@Id"
-               disabled="@Disabled"
-               readonly="true"
-               class="@BuildDropdownClass()"
-               style="@Style"
-               title="@GetTitle()"
-               aria-describedby="@GetAriaDescribedByString()"
-               aria-invalid="@GetAreaInvalidValue()"
-               aria-label="@Label"
-               aria-required="@Required.ToString().ToLowerInvariant()"
-               aria-expanded="@_isOpen.ToString().ToLowerInvariant()"
-               aria-haspopup="listbox"
-               @attributes="AdditionalAttributes"/>
-
-        <!-- Floating Label -->
-        @if (!string.IsNullOrEmpty(Label))
-        {
-            <label for="@Id"
-                   class="@BuildLabelClass()"
-                   title="@Title">
-                @Label
-                @if (Required && !Disabled && !Readonly)
-                {
-                    <span class="@BuildRequiredAsteriskClass()">*</span>
-                }
-            </label>
-        }
-
-        <!-- Start Icon -->
-        @if (!string.IsNullOrEmpty(StartIcon))
-        {
-            <div class="@GetStartIconClass()">
-                <i class="@StartIcon text-xl"></i>
+    <MaviFieldShell Field="this">
+        <ChildContent>
+            <!-- The select-only combobox: it keeps focus while the list is open and points at the active option -->
+            <div @ref="_triggerRef"
+                 id="@Id"
+                 class="@BuildDropdownClass()"
+                 style="@Style"
+                 title="@GetTitle()"
+                 role="combobox"
+                 tabindex="@(Disabled ? null : "0")"
+                 aria-controls="@ListboxId"
+                 aria-expanded="@(_isOpen ? "true" : "false")"
+                 aria-haspopup="listbox"
+                 aria-activedescendant="@ActiveDescendant"
+                 aria-labelledby="@LabelledBy"
+                 aria-describedby="@FieldDescribedBy"
+                 aria-invalid="@GetAreaInvalidValue()"
+                 aria-required="@EffectiveRequired.ToString().ToLowerInvariant()"
+                 aria-disabled="@(Disabled ? "true" : null)"
+                 aria-readonly="@(Readonly ? "true" : null)"
+                 @onclick="ToggleDropdown"
+                 @onfocus="OnTriggerFocusAsync"
+                 @onblur="OnBlur"
+                 @onkeydown="HandleKeyDownAsync"
+                 @attributes="AdditionalAttributes">
+                <span class="truncate">@GetDisplayText()</span>
             </div>
-        }
-
-        <!-- Dropdown Arrow Icon -->
-        <div class="@GetDropdownArrowClass()" @onclick="ToggleDropdown">
-            <i class="@CssManager.Combine(DropdownIcon, "text-xl", "transition-transform duration-200", _isOpen ? "rotate-180" : "")"></i>
-        </div>
-
-        <!-- Fieldset for Outlined Border -->
-        <fieldset aria-hidden="true" class="@BuildFieldsetClass()">
-            <legend class="@BuildLegendClass()">
-                <span class="@(string.IsNullOrEmpty(Label) || Disabled || Readonly ? "" : "px-2")">@Label@(Required && !Disabled && !Readonly ? " *" : "")</span>
-            </legend>
-        </fieldset>
-    </div>
-
-    <!-- Dropdown Options Overlay -->
-    @if (_isOpen && !Disabled && !Readonly)
-    {
-        <div class="@GetDropdownOverlayClass()"
-             role="listbox"
-             aria-label="@Label"
-             @onclick:stopPropagation="true">
-
-            <!-- Options List Container with Scrolling -->
-            <div class="@GetOptionsContainerClass()">
-                <!-- Placeholder option -->
-                @if (ShowPlaceholderOption && !Required)
+        </ChildContent>
+        <EndContent>
+            <!-- Dropdown Arrow Icon: the pointer goes through it to the trigger, which opens the list -->
+            <div class="@GetEndAdornmentClass()" aria-hidden="true">
+                @if (!string.IsNullOrEmpty(DropdownIcon))
                 {
-                    var isPlaceholderSelected = !HasValue;
-                    <div class="@GetOptionClass(false)"
-                         role="option"
-                         aria-selected="@isPlaceholderSelected.ToString().ToLowerInvariant()"
-                         @onclick="() => SelectItem(default)"
-                         @onclick:stopPropagation="true">
-                        <span class="block truncate">@PlaceholderText</span>
+                    <i class="@CssManager.Combine(DropdownIcon, "text-xl", "transition-transform duration-200", _isOpen ? "rotate-180" : "")"></i>
+                }
+                else
+                {
+                    <MaviIcon Name="IconName.ChevronDown" Size="IconSize.Small" Class="@(_isOpen ? "transition-transform duration-200 rotate-180" : "transition-transform duration-200")"/>
+                }
+            </div>
+        </EndContent>
+        <PopupContent>
+            <!-- The listbox. Pressing an option keeps focus on the trigger. -->
+            @if (_isOpen && !Disabled && !Readonly)
+            {
+                <div id="@ListboxId"
+                     class="@GetDropdownOverlayClass()"
+                     role="listbox"
+                     aria-labelledby="@LabelledBy"
+                     @onmousedown:preventDefault="true"
+                     @onclick:stopPropagation="true">
+
+                    <!-- Options List Container with Scrolling -->
+                    <div class="@GetOptionsContainerClass()">
+                        @if (_optionValues.Count == 0)
+                        {
+                            <!-- Not an option: there is nothing to select -->
+                            <div class="@_emptyTextClass">@EmptyText</div>
+                        }
+
+                        @for (var i = 0; i < _optionValues.Count; i++)
+                        {
+                            var index = i;
+                            var isPlaceholder = index < _placeholderCount;
+                            var isSelected = IsOptionSelected(index);
+
+                            <div id="@OptionId(index)"
+                                 class="@GetOptionClass(isSelected && !isPlaceholder, index == Navigator.ActiveIndex)"
+                                 role="option"
+                                 aria-selected="@(isSelected ? "true" : "false")"
+                                 @onclick="() => SelectOptionAsync(index)"
+                                 @onclick:stopPropagation="true">
+                                <span class="block truncate">@(isPlaceholder ? PlaceholderText : _optionLabels[index])</span>
+                                @if (isSelected && !isPlaceholder)
+                                {
+                                    <span class="@_checkmarkClass">
+                                        <MaviIcon Name="IconName.Check" Size="IconSize.ExtraSmall"/>
+                                    </span>
+                                }
+                            </div>
+                        }
                     </div>
-                }
-
-                <!-- Options from Items -->
-                @if (Items != null)
-                {
-                    @foreach (var item in Items)
-                    {
-                        var value = GetItemValue(item);
-                        var text = GetItemText(item);
-                        var isSelected = IsSelected(value);
-
-                        <div class="@GetOptionClass(isSelected)"
-                             role="option"
-                             aria-selected="@isSelected.ToString().ToLowerInvariant()"
-                             @onclick="() => SelectItem(value)"
-                             @onclick:stopPropagation="true">
-                            <span class="block truncate">@text</span>
-                            @if (isSelected)
-                            {
-                                <span class="@GetCheckmarkClass()">
-                                    <i class="lni lni-check"></i>
-                                </span>
-                            }
-                        </div>
-                    }
-                }
-            </div>
-        </div>
-    }
-
-    <!-- Helper Text -->
-    @if (DisplayHelperText && !string.IsNullOrEmpty(HelperText))
-    {
-        <div class="mt-1.5 px-3.5 text-xs leading-tight text-black/60" id="@($"{Id}-helper")">
-            @HelperText
-        </div>
-    }
+                </div>
+            }
+        </PopupContent>
+    </MaviFieldShell>
 </div>
 
 @code {
     private ElementReference _containerRef;
+    private ElementReference _triggerRef;
     private bool _isOpen;
+    private bool _comboboxKeysAttached;
+    private bool _disposed;
     private DotNetObjectReference<MaviDropdown<TItem, TValue>>? _dotNetRef;
-    private IJSObjectReference? _jsModule;
+    private ComboboxScript? _script;
+    private ListboxNavigator? _navigator;
     private readonly OutsideClickListener _outsideClick = new();
+    private ThemeRoleClassSet _roleClasses = ThemeRoleClasses.For(ThemeColorScheme.Primary);
     private string _optionClass = string.Empty;
     private string _selectedOptionClass = string.Empty;
+    private string _activeOptionClass = string.Empty;
+    private string _activeSelectedOptionClass = string.Empty;
+    private string _checkmarkClass = string.Empty;
+    private string _emptyTextClass = string.Empty;
+
+    // The options the list shows: the placeholder option first while it shows, then the items. Built when the
+    // list opens and when the parameters are set while it is open, so the keys act on the options the markup
+    // shows. The placeholder's label is empty, so typed text never lands on it.
+    private readonly List<TValue?> _optionValues = [];
+    private readonly List<string> _optionLabels = [];
+    private int _placeholderCount;
+
+    // An enum TValue's values, listed while Items is unset. The component never writes Items.
+    private List<TItem>? _enumItems;
 
     #region Dropdown-Specific Parameters
 
@@ -173,10 +165,16 @@
     public bool ShowPlaceholderOption { get; set; } = true;
 
     /// <summary>
-    ///     Custom icon for the dropdown arrow. Default is a down chevron icon.
+    ///     The text the open list shows when there are no items. It can't be selected. Default is "No options".
     /// </summary>
     [Parameter]
-    public string DropdownIcon { get; set; } = "lni lni-chevron-down";
+    public string EmptyText { get; set; } = "No options";
+
+    /// <summary>
+    ///     Icon font classes for the dropdown arrow. When it is empty, the bundled chevron is drawn.
+    /// </summary>
+    [Parameter]
+    public string? DropdownIcon { get; set; }
 
     /// <summary>
     ///     Maximum height for the dropdown options list. Default is "max-h-60".
@@ -215,15 +213,34 @@
         }
     }
 
-    // Focus moves into the list while it is open, so the server keeps the label floated and accented.
+    // The list keeps the label floated while open, and a value keeps it floated when closed.
     protected override bool ForceLabelFloating => base.ForceLabelFloating || _isOpen || HasValue;
 
     protected override bool ShowActiveState => _isOpen || IsFocused;
 
+    // The trigger is a div, so emptiness cannot come from :placeholder-shown; the server floats the label.
+    protected override bool FloatsLabelOnValue => false;
+
+    // The label names the trigger through aria-labelledby.
+    internal override bool ControlIsLabelable => false;
+
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
+        _roleClasses = ThemeRoleClasses.For(ThemeColorScheme);
         BuildOptionClasses();
+
+        if (Disabled || Readonly)
+        {
+            _isOpen = false;
+        }
+        else if (_isOpen)
+        {
+            // The parent may have rendered the open list with other items, perhaps fewer. A closed list
+            // builds its options when it opens.
+            BuildOptions();
+            Navigator.Clamp(_optionValues.Count);
+        }
     }
 
     protected override bool TryParseValueFromString(
@@ -290,45 +307,72 @@
     // Not used for custom dropdown
     protected override Task HandleChange(ChangeEventArgs e) => Task.CompletedTask;
 
-    // Not used for custom dropdown
+    private IEnumerable<TItem>? EffectiveItems => Items ?? _enumItems;
+
+    // An enum or nullable enum TValue lists its values while Items is unset.
     protected override void InferTypeSpecificAttributes(PropertyInfo propertyInfo)
     {
-        // Dropdown-specific inference
-        // Auto-populate enum values if TValue is an enum or nullable enum
-        if (Items != null) return;
-
         var underlyingType = Nullable.GetUnderlyingType(typeof(TValue));
         var enumType = underlyingType ?? typeof(TValue);
 
         if (!enumType.IsEnum) return;
 
-        var enumValues = Enum.GetValues(enumType)
+        _enumItems = Enum.GetValues(enumType)
             .Cast<object>()
             .Select(e => (TItem)(object)(TValue)e)
             .ToList();
-        Items = enumValues;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
 
-        await _outsideClick.SyncAsync(() => _isOpen, AttachOutsideClickAsync, DetachOutsideClickAsync);
+        // Read again after each of its awaits, so a dropdown disposed meanwhile stops listening.
+        await _outsideClick.SyncAsync(() => _isOpen && !_disposed, AttachOutsideClickAsync, DetachOutsideClickAsync, LogScriptFailure);
     }
 
+    private void LogScriptFailure(JSException ex) =>
+        Logger?.LogWarning(ex, "The script of dropdown {Id} failed to load", Id);
+
+    private ComboboxScript Script => _script ??= new(JsRuntime, LogScriptFailure);
+
+    // On Blazor Server the component can be disposed during any await here. After that nothing is attached or
+    // detached: the module and the .NET reference are disposed, and disposal detached what was attached.
     private async ValueTask AttachOutsideClickAsync()
     {
-        _jsModule ??= await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/Maviray.Blazor.Components.Material/js/maviDropDownJsInterop.js");
+        var module = await Script.GetModuleAsync();
+
+        if (_disposed)
+            return;
+
         _dotNetRef ??= DotNetObjectReference.Create(this);
-        await _jsModule.InvokeVoidAsync("initializeDropdown", _dotNetRef, _containerRef);
+        await module.InvokeVoidAsync("initializeDropdown", _dotNetRef, _containerRef);
     }
 
-    private ValueTask DetachOutsideClickAsync() =>
-        _jsModule?.InvokeVoidAsync("disposeDropdown", _containerRef) ?? ValueTask.CompletedTask;
+    private async ValueTask DetachOutsideClickAsync()
+    {
+        var module = await Script.GetModuleAsync();
+
+        if (_disposed)
+            return;
+
+        await module.InvokeVoidAsync("disposeDropdown", _containerRef);
+    }
 
     #endregion
 
     #region Dropdown Logic
+
+    private ListboxNavigator Navigator => _navigator ??= new(Services.GetService<TimeProvider>() ?? TimeProvider.System);
+
+    private string ListboxId => $"{Id}-listbox";
+
+    private string OptionId(int index) => $"{Id}-option-{index}";
+
+    // The label is rendered only when there is label text.
+    private string? LabelledBy => string.IsNullOrEmpty(EffectiveLabel) ? null : LabelId;
+
+    private string? ActiveDescendant => _isOpen && Navigator.ActiveIndex >= 0 ? OptionId(Navigator.ActiveIndex) : null;
 
     [JSInvokable]
     public async Task CloseFromJs()
@@ -340,22 +384,130 @@
         }
     }
 
-    private async Task ToggleDropdown()
+    private void ToggleDropdown()
     {
         if (Disabled || Readonly)
             return;
 
-        _isOpen = !_isOpen;
-        IsFocused = _isOpen;
+        if (_isOpen)
+        {
+            _isOpen = false;
+            IsFocused = false;
+        }
+        else
+        {
+            OpenList();
+        }
 
         if (EnableLifeCycleLogging)
         {
             Logger?.LogDebugLifeCycle(Id, GetType());
         }
-
-        StateHasChanged();
-        await Task.CompletedTask;
     }
+
+    // Opens the list with the selected option active, or the first option when none is selected.
+    private void OpenList()
+    {
+        BuildOptions();
+        _isOpen = true;
+        IsFocused = true;
+
+        Navigator.Reset(_optionValues.Count, SelectedOptionIndex());
+
+        if (Navigator.ActiveIndex < 0)
+        {
+            Navigator.MoveFirst();
+        }
+    }
+
+    // The keys of the APG select-only combobox. A disabled or read-only dropdown ignores them.
+    private async Task HandleKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (Disabled || Readonly)
+            return;
+
+        if (!_isOpen)
+        {
+            switch (e.Key)
+            {
+                case "ArrowDown":
+                case "ArrowUp":
+                case "Enter":
+                case " ":
+                    OpenList();
+                    break;
+                case "Home":
+                    OpenList();
+                    Navigator.MoveFirst();
+                    break;
+                case "End":
+                    OpenList();
+                    Navigator.MoveLast();
+                    break;
+                default:
+                    if (IsTypeAheadKey(e))
+                    {
+                        OpenList();
+                        Navigator.TypeAhead(e.Key[0], _optionLabels);
+                    }
+
+                    break;
+            }
+
+            return;
+        }
+
+        switch (e.Key)
+        {
+            case "ArrowUp" when e.AltKey:
+            case "Enter":
+            case " ":
+            case "Tab":
+                await CommitActiveOptionAsync();
+                break;
+            case "ArrowDown":
+                Navigator.MoveNext();
+                break;
+            case "ArrowUp":
+                Navigator.MovePrevious();
+                break;
+            case "Home":
+                Navigator.MoveFirst();
+                break;
+            case "End":
+                Navigator.MoveLast();
+                break;
+            case "Escape":
+                _isOpen = false;
+                break;
+            default:
+                if (IsTypeAheadKey(e))
+                {
+                    Navigator.TypeAhead(e.Key[0], _optionLabels);
+                }
+
+                break;
+        }
+    }
+
+    // A printable character typed without a command key. Space selects instead.
+    private static bool IsTypeAheadKey(KeyboardEventArgs e) =>
+        e.Key is { Length: 1 } key && key != " " && !e.CtrlKey && !e.MetaKey && !e.AltKey;
+
+    // Selects the active option and closes the list; an empty list just closes.
+    private Task CommitActiveOptionAsync()
+    {
+        if (Navigator.ActiveIndex < 0)
+        {
+            _isOpen = false;
+            return Task.CompletedTask;
+        }
+
+        return SelectOptionAsync(Navigator.ActiveIndex);
+    }
+
+    private Task SelectOptionAsync(int index) =>
+        index < _optionValues.Count ? SelectItem(_optionValues[index]) : Task.CompletedTask;
 
     private async Task SelectItem(TValue? value)
     {
@@ -379,6 +531,69 @@
         StateHasChanged();
     }
 
+    // A disabled trigger has no tabindex, so it shouldn't receive focus; if it does anyway, it stays inert.
+    private async Task OnTriggerFocusAsync()
+    {
+        if (Disabled)
+            return;
+
+        OnFocus();
+        await AttachComboboxKeysAsync();
+    }
+
+    // Once per dropdown, on its first focus: the browser would scroll the page on the keys the combobox
+    // handles, so a small script cancels them and keeps the active option scrolled into view.
+    private async Task AttachComboboxKeysAsync()
+    {
+        if (_comboboxKeysAttached)
+            return;
+
+        _comboboxKeysAttached = true;
+
+        // The script only improves the keys, so the field works without it. The next focus tries again.
+        // The import can finish after disposal, when nothing would detach the keys any more.
+        _comboboxKeysAttached = await Script.TryRunAsync(module =>
+            _disposed ? ValueTask.CompletedTask : module.InvokeVoidAsync("initializeCombobox", _triggerRef));
+    }
+
+    private void BuildOptions()
+    {
+        _optionValues.Clear();
+        _optionLabels.Clear();
+        _placeholderCount = 0;
+
+        if (EffectiveItems is null)
+            return;
+
+        foreach (var item in EffectiveItems)
+        {
+            _optionValues.Add(GetItemValue(item));
+            _optionLabels.Add(GetItemText(item));
+        }
+
+        // An empty list shows EmptyText alone, without a placeholder option to pick.
+        if (_optionValues.Count > 0 && ShowPlaceholderOption && !EffectiveRequired)
+        {
+            _optionValues.Insert(0, default);
+            _optionLabels.Insert(0, string.Empty);
+            _placeholderCount = 1;
+        }
+    }
+
+    // The placeholder option is the selected one while the dropdown has no value.
+    private bool IsOptionSelected(int index) => index < _placeholderCount ? !HasValue : IsSelected(_optionValues[index]!);
+
+    private int SelectedOptionIndex()
+    {
+        for (var index = 0; index < _optionValues.Count; index++)
+        {
+            if (IsOptionSelected(index))
+                return index;
+        }
+
+        return -1;
+    }
+
     private bool IsSelected(TValue value)
     {
         // Special handling for null checks
@@ -393,10 +608,10 @@
         if (!HasValue || CurrentValue == null)
             return string.Empty;
 
-        if (Items == null)
+        if (EffectiveItems == null)
             return CurrentValue.ToString() ?? string.Empty;
 
-        foreach (var item in Items)
+        foreach (var item in EffectiveItems)
         {
             var itemValue = GetItemValue(item);
             if (EqualityComparer<TValue>.Default.Equals(itemValue, CurrentValue))
@@ -414,162 +629,66 @@
 
     private string BuildDropdownClass()
     {
-        var classes = new List<string>
+        // The list opens on click, so an editable trigger shows the pointer cursor.
+        var cursor = Disabled || Readonly ? string.Empty : "cursor-pointer";
+
+        var (padding, fontSize) = ElementSize switch
         {
-            CssManager.Combine(
-                "peer block w-full h-full bg-transparent border-0 outline-none rounded",
-                "transition-all duration-200",
-                "cursor-pointer"
-            )
+            ElementSize.Small => (HasStartIcon ? "pl-[36px] pr-8 pt-[12px] pb-2" : "px-3 pt-4 pb-2", "text-sm"),
+            ElementSize.Large => (HasStartIcon ? "pl-[38px] pr-10 pt-[14px] pb-3" : "px-4 pt-5 pb-3", "text-lg"),
+            _ => (HasStartIcon ? "pl-[36px] pr-9 pt-[12px] pb-2.5" : "px-3.5 pt-4.5 pb-2.5", "text-base")
         };
 
-        // Text color
-        if (Disabled)
-        {
-            classes.Add("cursor-not-allowed text-black/[0.38]");
-        }
-        else if (Readonly)
-        {
-            classes.Add("cursor-default text-black/[0.87]");
-        }
-        else
-        {
-            classes.Add("text-black/[0.87]");
-        }
-
-        // Placeholder color
-        if (!HasValue)
-        {
-            classes.Add("text-black/40");
-        }
-
-        // Focus
-        classes.Add("focus:outline-none focus:ring-0");
-
-        // Padding and font size for each size
-        var (padding, fontSize, lineHeight) = ElementSize switch
-        {
-            ElementSize.Small => GetDropdownSizePadding(
-                "px-3 pt-4 pb-2",
-                "pl-[36px] pr-8 pt-[12px] pb-2",
-                "text-sm",
-                "leading-normal"
-            ),
-            ElementSize.Large => GetDropdownSizePadding(
-                "px-4 pt-5 pb-3",
-                "pl-[38px] pr-10 pt-[14px] pb-3",
-                "text-lg",
-                "leading-normal"
-            ),
-            _ => GetDropdownSizePadding(
-                "px-3.5 pt-4.5 pb-2.5",
-                "pl-[36px] pr-9 pt-[12px] pb-2.5",
-                "text-base",
-                "leading-normal"
-            )
-        };
-
-        classes.Add(padding);
-        classes.Add(fontSize);
-        classes.Add(lineHeight);
-
-        return CssManager.Combine(classes.ToArray());
-    }
-
-    private (string padding, string fontSize, string lineHeight) GetDropdownSizePadding(
-        string defaultPadding,
-        string iconPadding,
-        string fontSize,
-        string lineHeight)
-    {
-        var hasStartIcon = !string.IsNullOrEmpty(StartIcon);
-
-        var padding = hasStartIcon ? iconPadding : defaultPadding;
-
-        return (padding, fontSize, lineHeight);
-    }
-
-    private string GetDropdownArrowClass()
-    {
-        var classes = new List<string>
-        {
-            CssManager.Combine(
-                $"absolute {GetIconTopOffset()} -translate-y-1/2 right-2",
-                "transition-colors duration-200 z-10 cursor-pointer"
-            )
-        };
-
-        // Icon color based on state
-        if (HasError)
-        {
-            classes.Add(TextAlertColor);
-        }
-        else if (IsFocused || _isOpen)
-        {
-            classes.Add(ThemeTextDarkColor);
-        }
-        else if (Disabled)
-        {
-            classes.Add("text-black/[0.23]");
-        }
-        else if (Readonly)
-        {
-            classes.Add("text-black/[0.38]");
-        }
-        else
-        {
-            classes.Add(ThemeTextLightColor);
-        }
-
-        return CssManager.Combine(classes.ToArray());
-    }
-
-    private string GetDropdownOverlayClass()
-    {
-        var borderColor = HasError ? BorderAlertColor : ThemeBorderLightColor;
-
+        // The outline that widens to 2px on focus is the trigger's focus indicator, so it draws no outline of its own.
         return CssManager.Combine(
-            "absolute left-0 right-0 z-50",
-            "mt-1 rounded-md shadow-lg",
-            "bg-white border-2",
-            borderColor,
-            "transform transition-all duration-200 ease-out",
-            "origin-top"
-        );
+            "peer flex items-center w-full h-full bg-transparent border-0 outline-none rounded select-none transition-all duration-200",
+            cursor,
+            GetControlTextClass(),
+            "focus:outline-none focus:ring-0",
+            padding,
+            fontSize,
+            "leading-normal");
     }
+
+    private string GetDropdownOverlayClass() =>
+        CssManager.Combine(
+            ComboboxClasses.POPUP,
+            HasError ? "border-(--theme-alert-text)" : _roleClasses.Border
+        );
 
     private string GetOptionsContainerClass() =>
-        CssManager.Combine(
-            MaxDropdownHeight,
-            "overflow-y-auto",
-            "py-1",
-            "scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100"
-        );
+        CssManager.Combine(MaxDropdownHeight, ComboboxClasses.OPTIONS_CONTAINER);
 
-    private string GetOptionClass(bool isSelected) => isSelected ? _selectedOptionClass : _optionClass;
-
-    // Theme and size only change with parameters, so both option styles are built once here
-    // instead of once per option on every render.
-    private void BuildOptionClasses()
-    {
-        const string baseClasses = "relative px-3.5 py-2.5 cursor-pointer select-none flex items-center justify-between transition-colors duration-150";
-
-        var fontSize = ElementSize switch
+    private string GetOptionClass(bool isSelected, bool isActive) =>
+        (isSelected, isActive) switch
         {
-            ElementSize.Small => "text-sm",
-            ElementSize.Large => "text-lg",
-            _ => "text-base"
+            (true, true) => _activeSelectedOptionClass,
+            (false, true) => _activeOptionClass,
+            (true, false) => _selectedOptionClass,
+            _ => _optionClass
         };
 
-        _selectedOptionClass = $"{baseClasses} {ThemeTextDarkColor} bg-black/[0.08] font-medium {fontSize}";
-        _optionClass = $"{baseClasses} text-black/[0.87] hover:bg-black/[0.04] active:bg-black/[0.08] {fontSize}";
-    }
+    // Theme and size only change with parameters, so the option styles are built once here instead of once
+    // per option on every render. The active option is the keyboard focus inside the list: it takes the
+    // role's tonal background and a 2px inset outline in its text color. The selected option has heavier
+    // text and a check, so it doesn't rely on color alone.
+    private void BuildOptionClasses()
+    {
+        const string baseClasses = $"{ComboboxClasses.OPTION} justify-between {ComboboxClasses.OPTION_TRANSITION}";
+        const string restingColors = ComboboxClasses.OPTION_RESTING_COLORS;
+        const string activeOutline = ComboboxClasses.OPTION_ACTIVE_OUTLINE;
 
-    private string GetCheckmarkClass() =>
-        CssManager.Combine(
-            "ml-2 flex-shrink-0",
-            ThemeTextDarkColor
-        );
+        var fontSize = ComboboxClasses.FontSize(ElementSize);
+
+        var activeColors = $"{_roleClasses.Tonal} {_roleClasses.OnTonal}";
+
+        _optionClass = $"{baseClasses} {restingColors} {fontSize}";
+        _selectedOptionClass = $"{baseClasses} {restingColors} {ComboboxClasses.OPTION_SELECTED_WEIGHT} {fontSize}";
+        _activeOptionClass = $"{baseClasses} {activeColors} {activeOutline} {fontSize}";
+        _activeSelectedOptionClass = $"{baseClasses} {activeColors} {activeOutline} {ComboboxClasses.OPTION_SELECTED_WEIGHT} {fontSize}";
+        _checkmarkClass = $"ml-2 flex-shrink-0 {_roleClasses.Text}";
+        _emptyTextClass = $"{ComboboxClasses.EMPTY_TEXT} {fontSize}";
+    }
 
     private TValue GetItemValue(TItem item)
     {
@@ -605,7 +724,7 @@
 
         if (TextSelector != null)
         {
-            return TextSelector(item);
+            return TextSelector(item) ?? string.Empty;
         }
 
         // For enum items, prefer the [Display] name when the member is decorated with it.
@@ -633,21 +752,16 @@
 
     protected override async ValueTask DisposeAsyncCore()
     {
-        if (_jsModule != null)
-        {
-            try
-            {
-                if (_outsideClick.IsAttached)
-                {
-                    await _jsModule.InvokeVoidAsync("disposeDropdown", _containerRef);
-                }
+        _disposed = true;
 
-                await _jsModule.DisposeAsync();
-            }
-            catch (JSDisconnectedException)
-            {
-                // The circuit is gone, so the browser has already discarded the listeners.
-            }
+        // Both cleanups are sent before either is awaited. They find their elements by reference, and once the render
+        // batch that removes the field reaches the browser, a later call finds nothing: the document click listener
+        // would stay, calling this disposed component on every click.
+        if (_script is not null)
+        {
+            await _script.DisposeAsync(module => new ValueTask(Task.WhenAll(
+                _outsideClick.IsAttached ? module.InvokeVoidAsync("disposeDropdown", _containerRef).AsTask() : Task.CompletedTask,
+                _comboboxKeysAttached ? module.InvokeVoidAsync("disposeCombobox", _triggerRef).AsTask() : Task.CompletedTask)));
         }
 
         _dotNetRef?.Dispose();

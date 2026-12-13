@@ -1,0 +1,65 @@
+﻿@using System.Globalization
+@using Maviray.Blazor.Components.Material.Constants
+@inherits MaviComponentBase
+
+<span id="@Id" role="progressbar" aria-label="@Label" title="@Title"
+      aria-valuemin="@(Value.HasValue ? "0" : null)"
+      aria-valuemax="@(Value.HasValue ? "100" : null)"
+      aria-valuenow="@(Value.HasValue ? Percent.ToString("0.##", CultureInfo.InvariantCulture) : null)"
+      class="@RootClass" style="@Style">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"
+         class="@SvgClass" data-mavi-motion="@(Value.HasValue ? null : "essential")">
+        <circle cx="12" cy="12" r="10" stroke-width="3" class="stroke-(--theme-default-three)"/>
+        <circle cx="12" cy="12" r="10" stroke-width="3" stroke-linecap="round"
+                stroke-dasharray="@Dash" stroke-dashoffset="@DashOffset"
+                class="@ArcClass"/>
+    </svg>
+</span>
+
+@code {
+    private const double Circumference = 62.832;
+
+    [Parameter]
+    public ElementSize ElementSize { get; set; } = ElementSize.Regular;
+
+    [Parameter]
+    public ThemeColorScheme ThemeColorScheme { get; set; } = ThemeColorScheme.Primary;
+
+    /// <summary>The accessible name of the progress indicator.</summary>
+    [Parameter]
+    public string Label { get; set; } = "Loading";
+
+    /// <summary>Progress from 0 to 100. Leave it unset for an indeterminate indicator.</summary>
+    [Parameter]
+    public double? Value { get; set; }
+
+    private double Percent => Math.Clamp(Value ?? 0, 0, 100);
+
+    private string Dash => Value.HasValue
+        ? Circumference.ToString("0.###", CultureInfo.InvariantCulture)
+        : "16 47";
+
+    private string DashOffset => Value.HasValue
+        ? (Circumference * (1 - Percent / 100)).ToString("0.###", CultureInfo.InvariantCulture)
+        : "0";
+
+    private string RootClass
+    {
+        get
+        {
+            var size = ElementSize switch
+            {
+                ElementSize.Small => "size-5",
+                ElementSize.Large => "size-12",
+                _ => "size-8"
+            };
+            return $"inline-block shrink-0 {size} {Class}".Trim();
+        }
+    }
+
+    private string SvgClass => Value.HasValue
+        ? "size-full -rotate-90"
+        : "size-full animate-spin motion-reduce:[animation-duration:3s]";
+
+    private string ArcClass => ThemeRoleClasses.For(ThemeColorScheme).Stroke;
+}

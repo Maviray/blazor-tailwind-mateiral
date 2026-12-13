@@ -1,6 +1,5 @@
 ﻿@page "/PageMaviBackdrop"
 @using Maviray.Blazor.Components.Material.Components.Feedback
-@using Maviray.Blazor.Components.Material.Components.Spinner
 @inherits SamplePageBase
 
 
@@ -91,7 +90,7 @@
                           CloseOnBackdropClick="_demoModel.CloseOnBackdropClick"
                           CenterContent="_demoModel.CenterContent"
                           OnBackdropClick="HandleBackdropClick">
-                <MaviSpinnerStarRotate ThemeColorScheme="ThemeColorScheme.Primary" ElementSize="ElementSize.Large"/>
+                <MaviProgressCircular ThemeColorScheme="ThemeColorScheme.Primary" ElementSize="ElementSize.Large"/>
             </MaviBackdrop>
         </div>
     </div>
@@ -360,7 +359,7 @@
               ZIndex="ZIndex.Fifty"
               CloseOnBackdropClick="false"&gt;
     &lt;div class="flex flex-col items-center gap-4"&gt;
-        &lt;MaviSpinnerStarRotate 
+        &lt;MaviProgressCircular 
             ThemeColorScheme="ThemeColorScheme.Primary" 
             ElementSize="ElementSize.Large" /&gt;
         &lt;p class="text-white text-lg"&gt;Loading...&lt;/p&gt;

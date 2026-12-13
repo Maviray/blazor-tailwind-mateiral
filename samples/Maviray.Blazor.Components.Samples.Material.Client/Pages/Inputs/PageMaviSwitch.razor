@@ -1,5 +1,4 @@
 ﻿@page "/PageMaviSwitch"
-@using Maviray.Blazor.Components.Core.Models
 @using Maviray.Blazor.Components.Material.Components
 @inherits SamplePageBase
 
@@ -22,8 +21,7 @@
         <pre class="text-sm"><code>&lt;MaviSwitch @@bind-Value="_isEnabled"
             Label="Enable Feature"
             ThemeColorScheme="ThemeColorScheme.Primary"
-            ElementSize="ElementSize.Regular"
-            SwitchStatusChange="HandleStatusChange" /&gt;</code></pre>
+            ElementSize="ElementSize.Regular" /&gt;</code></pre>
     </div>
 </section>
 
@@ -39,16 +37,14 @@
                 <MaviSwitch @bind-Value="_sizeSmall"
                             Label="Small"
                             ThemeColorScheme="ThemeColorScheme.Primary"
-                            ElementSize="ElementSize.Small"
-                            SwitchStatusChange="HandleSwitchChange"/>
+                            ElementSize="ElementSize.Small"/>
                 <span class="text-xs text-gray-500">ElementSize.Small</span>
             </div>
             <div class="flex flex-col items-center gap-2">
                 <MaviSwitch @bind-Value="_sizeRegular"
                             Label="Regular"
                             ThemeColorScheme="ThemeColorScheme.Primary"
-                            ElementSize="ElementSize.Regular"
-                            SwitchStatusChange="HandleSwitchChange"/>
+                            ElementSize="ElementSize.Regular"/>
                 <span class="text-xs text-gray-500">ElementSize.Regular</span>
             </div>
 
@@ -56,8 +52,7 @@
                 <MaviSwitch @bind-Value="_sizeLarge"
                             Label="Large"
                             ThemeColorScheme="ThemeColorScheme.Primary"
-                            ElementSize="ElementSize.Large"
-                            SwitchStatusChange="HandleSwitchChange"/>
+                            ElementSize="ElementSize.Large"/>
                 <span class="text-xs text-gray-500">ElementSize.Large</span>
             </div>
         </div>
@@ -76,8 +71,7 @@
                 <MaviSwitch @bind-Value="_themePrimary"
                             Title="Primary Theme"
                             ThemeColorScheme="ThemeColorScheme.Primary"
-                            ElementSize="ElementSize.Regular"
-                            SwitchStatusChange="HandleSwitchChange"/>
+                            ElementSize="ElementSize.Regular"/>
                 <span class="text-xs font-semibold text-blue-600">Primary</span>
             </div>
 
@@ -85,8 +79,7 @@
                 <MaviSwitch @bind-Value="_themeSecondary"
                             Title="Secondary Theme"
                             ThemeColorScheme="ThemeColorScheme.Secondary"
-                            ElementSize="ElementSize.Regular"
-                            SwitchStatusChange="HandleSwitchChange"/>
+                            ElementSize="ElementSize.Regular"/>
                 <span class="text-xs font-semibold text-purple-600">Secondary</span>
             </div>
 
@@ -94,8 +87,7 @@
                 <MaviSwitch @bind-Value="_themeSuccess"
                             Title="Success Theme"
                             ThemeColorScheme="ThemeColorScheme.Success"
-                            ElementSize="ElementSize.Regular"
-                            SwitchStatusChange="HandleSwitchChange"/>
+                            ElementSize="ElementSize.Regular"/>
                 <span class="text-xs font-semibold text-green-600">Success</span>
             </div>
 
@@ -103,8 +95,7 @@
                 <MaviSwitch @bind-Value="_themeAlert"
                             Title="Alert Theme"
                             ThemeColorScheme="ThemeColorScheme.Alert"
-                            ElementSize="ElementSize.Regular"
-                            SwitchStatusChange="HandleSwitchChange"/>
+                            ElementSize="ElementSize.Regular"/>
                 <span class="text-xs font-semibold text-red-600">Alert</span>
             </div>
 
@@ -112,8 +103,7 @@
                 <MaviSwitch @bind-Value="_themeWarning"
                             Title="Warning Theme"
                             ThemeColorScheme="ThemeColorScheme.Warning"
-                            ElementSize="ElementSize.Regular"
-                            SwitchStatusChange="HandleSwitchChange"/>
+                            ElementSize="ElementSize.Regular"/>
                 <span class="text-xs font-semibold text-yellow-600">Warning</span>
             </div>
 
@@ -121,8 +111,7 @@
                 <MaviSwitch @bind-Value="_themeInfo"
                             Title="Info Theme"
                             ThemeColorScheme="ThemeColorScheme.Info"
-                            ElementSize="ElementSize.Regular"
-                            SwitchStatusChange="HandleSwitchChange"/>
+                            ElementSize="ElementSize.Regular"/>
                 <span class="text-xs font-semibold text-cyan-600">Info</span>
             </div>
 
@@ -130,8 +119,7 @@
                 <MaviSwitch @bind-Value="_themeDark"
                             Title="Dark Theme"
                             ThemeColorScheme="ThemeColorScheme.Dark"
-                            ElementSize="ElementSize.Regular"
-                            SwitchStatusChange="HandleSwitchChange"/>
+                            ElementSize="ElementSize.Regular"/>
                 <span class="text-xs font-semibold text-gray-800">Dark</span>
             </div>
 
@@ -139,8 +127,7 @@
                 <MaviSwitch @bind-Value="_themeLight"
                             Title="Light Theme"
                             ThemeColorScheme="ThemeColorScheme.Light"
-                            ElementSize="ElementSize.Regular"
-                            SwitchStatusChange="HandleSwitchChange"/>
+                            ElementSize="ElementSize.Regular"/>
                 <span class="text-xs font-semibold text-gray-400">Light</span>
             </div>
         </div>
@@ -159,8 +146,7 @@
                 <MaviSwitch @bind-Value="_withLabel"
                             Label="With Label"
                             ThemeColorScheme="ThemeColorScheme.Primary"
-                            ElementSize="ElementSize.Regular"
-                            SwitchStatusChange="HandleSwitchChange"/>
+                            ElementSize="ElementSize.Regular"/>
                 <span class="text-xs text-gray-500">Uses Label property</span>
             </div>
 
@@ -168,8 +154,7 @@
                 <MaviSwitch @bind-Value="_withTitle"
                             Title="Hover for title tooltip"
                             ThemeColorScheme="ThemeColorScheme.Secondary"
-                            ElementSize="ElementSize.Regular"
-                            SwitchStatusChange="HandleSwitchChange"/>
+                            ElementSize="ElementSize.Regular"/>
                 <span class="text-xs text-gray-500">Uses Title property (hover me)</span>
             </div>
         </div>
@@ -192,15 +177,13 @@
                                 Label="Disabled (Off)"
                                 Disabled="true"
                                 ThemeColorScheme="ThemeColorScheme.Primary"
-                                ElementSize="ElementSize.Regular"
-                                SwitchStatusChange="HandleSwitchChange"/>
+                                ElementSize="ElementSize.Regular"/>
 
                     <MaviSwitch @bind-Value="_disabledOn"
                                 Label="Disabled (On)"
                                 Disabled="true"
                                 ThemeColorScheme="ThemeColorScheme.Primary"
-                                ElementSize="ElementSize.Regular"
-                                SwitchStatusChange="HandleSwitchChange"/>
+                                ElementSize="ElementSize.Regular"/>
                 </div>
             </div>
 
@@ -212,15 +195,13 @@
                                 Label="Readonly (Off)"
                                 Readonly="true"
                                 ThemeColorScheme="ThemeColorScheme.Success"
-                                ElementSize="ElementSize.Regular"
-                                SwitchStatusChange="HandleSwitchChange"/>
+                                ElementSize="ElementSize.Regular"/>
 
                     <MaviSwitch @bind-Value="_readonlyOn"
                                 Label="Readonly (On)"
                                 Readonly="true"
                                 ThemeColorScheme="ThemeColorScheme.Success"
-                                ElementSize="ElementSize.Regular"
-                                SwitchStatusChange="HandleSwitchChange"/>
+                                ElementSize="ElementSize.Regular"/>
                 </div>
             </div>
         </div>
@@ -237,20 +218,17 @@
                 <MaviSwitch @bind-Value="_settingDarkMode"
                             Label="Enable dark mode"
                             ThemeColorScheme="ThemeColorScheme.Dark"
-                            ElementSize="ElementSize.Regular"
-                            SwitchStatusChange="HandleSwitchChange"/>
+                            ElementSize="ElementSize.Regular"/>
 
                 <MaviSwitch @bind-Value="_settingNotifications"
                             Label="Push notifications"
                             ThemeColorScheme="ThemeColorScheme.Info"
-                            ElementSize="ElementSize.Regular"
-                            SwitchStatusChange="HandleSwitchChange"/>
+                            ElementSize="ElementSize.Regular"/>
 
                 <MaviSwitch @bind-Value="_settingAutoSave"
                             Label="Auto-save changes"
                             ThemeColorScheme="ThemeColorScheme.Success"
-                            ElementSize="ElementSize.Regular"
-                            SwitchStatusChange="HandleSwitchChange"/>
+                            ElementSize="ElementSize.Regular"/>
             </div>
         </div>
 
@@ -260,14 +238,12 @@
                 <MaviSwitch @bind-Value="_featureBeta"
                             Label="Enable beta features"
                             ThemeColorScheme="ThemeColorScheme.Warning"
-                            ElementSize="ElementSize.Regular"
-                            SwitchStatusChange="HandleSwitchChange"/>
+                            ElementSize="ElementSize.Regular"/>
 
                 <MaviSwitch @bind-Value="_featureAnalytics"
                             Label="Analytics tracking"
                             ThemeColorScheme="ThemeColorScheme.Secondary"
-                            ElementSize="ElementSize.Regular"
-                            SwitchStatusChange="HandleSwitchChange"/>
+                            ElementSize="ElementSize.Regular"/>
             </div>
         </div>
 
@@ -277,14 +253,12 @@
                 <MaviSwitch @bind-Value="_agreeTerms"
                             Label="I agree to the terms and conditions"
                             ThemeColorScheme="ThemeColorScheme.Primary"
-                            ElementSize="ElementSize.Large"
-                            SwitchStatusChange="HandleSwitchChange"/>
+                            ElementSize="ElementSize.Large"/>
 
                 <MaviSwitch @bind-Value="_agreeMarketing"
                             Label="I consent to receive marketing emails"
                             ThemeColorScheme="ThemeColorScheme.Primary"
-                            ElementSize="ElementSize.Regular"
-                            SwitchStatusChange="HandleSwitchChange"/>
+                            ElementSize="ElementSize.Regular"/>
             </div>
         </div>
     </div>
@@ -347,10 +321,10 @@
                 <td class="p-4">When true, displays the switch state but prevents changes.</td>
             </tr>
             <tr>
-                <td class="p-4 font-mono text-xs">SwitchStatusChange</td>
-                <td class="p-4 font-mono text-xs">EventCallback</td>
+                <td class="p-4 font-mono text-xs">ValueChanged</td>
+                <td class="p-4 font-mono text-xs">EventCallback&lt;bool&gt;</td>
                 <td class="p-4 font-mono text-xs">-</td>
-                <td class="p-4">Event fired when the switch state changes. Receives ValueChangedCallbackParameters&lt;bool&gt;.</td>
+                <td class="p-4">Raised with the new state when the user changes the switch. <code>@@bind-Value</code> uses it.</td>
             </tr>
             </tbody>
         </table>
@@ -361,15 +335,16 @@
 <section>
     <h2 class="text-2xl font-semibold mb-4">Event Handling</h2>
     <p class="text-gray-600 mb-4">
-        Monitor switch state changes using the <code>SwitchStatusChange</code> callback.
+        Run code after each change with <code>@@bind-Value:after</code>. <code>ValueChanged</code> is the switch's
+        only change callback, and <code>@@bind-Value</code> already uses it.
     </p>
     <div class="bg-white p-6 rounded-lg border border-neutral-300">
         <div class="space-y-4">
             <MaviSwitch @bind-Value="_eventDemo"
+                        @bind-Value:after="HandleEventDemo"
                         Label="Toggle me to see events"
                         ThemeColorScheme="ThemeColorScheme.Primary"
-                        ElementSize="ElementSize.Large"
-                        SwitchStatusChange="HandleEventDemo"/>
+                        ElementSize="ElementSize.Large"/>
 
             @if (!string.IsNullOrEmpty(_lastEvent))
             {
@@ -379,10 +354,14 @@
             }
 
             <div class="bg-gray-50 p-4 rounded">
-                <pre class="text-xs"><code>private Task HandleEventDemo(ValueChangedCallbackParameters&lt;bool&gt; args)
+                <pre class="text-xs"><code>&lt;MaviSwitch @@bind-Value="_eventDemo"
+            @@bind-Value:after="HandleEventDemo"
+            Label="Toggle me to see events" /&gt;
+
+private Task HandleEventDemo()
 {
-    Logger?.LogInformation("Switch ID: {ElementId}, New Value: {Value}", 
-        args.ElementId, args.Value);
+    _lastEvent = $"Event fired at {DateTime.Now:HH:mm:ss} - New Value: {_eventDemo}";
+    Logger?.LogInformation("Event Demo - Value: {Value}", _eventDemo);
     return Task.CompletedTask;
 }</code></pre>
             </div>
@@ -417,14 +396,14 @@
             <pre class="bg-gray-50 p-4 rounded text-xs overflow-x-auto"><code>&lt;MaviSwitch @@bind-Value="_notifications"
             Label="Push Notifications"
             ThemeColorScheme="ThemeColorScheme.Info"
-            SwitchStatusChange="HandleNotificationChange" /&gt;
+            @@bind-Value:after="HandleNotificationChange" /&gt;
 
 @@code {
     private bool _notifications = false;
 
-    private async Task HandleNotificationChange(ValueChangedCallbackParameters&lt;bool&gt; args)
+    private async Task HandleNotificationChange()
     {
-        if (args.Value)
+        if (_notifications)
         {
             await EnableNotifications();
         }
@@ -484,22 +463,10 @@
     private bool _eventDemo;
     private string _lastEvent = string.Empty;
 
-    private Task HandleSwitchChange(ValueChangedCallbackParameters<bool> args)
+    private Task HandleEventDemo()
     {
-        Logger?.LogInformation("Switch ID: {ElementId}, Value: {Value}", args.ElementId, args.Value);
-        return Task.CompletedTask;
-    }
-
-    private Task HandleEventDemo(ValueChangedCallbackParameters<bool> args)
-    {
-        _lastEvent = $"Event fired at {DateTime.Now:HH:mm:ss} - Element ID: {args.ElementId}, New Value: {args.Value}";
-        Logger?.LogInformation("Event Demo - Switch ID: {ElementId}, Value: {Value}", args.ElementId, args.Value);
-        return Task.CompletedTask;
-    }
-
-    private Task HandleButtonValueChange(ValueChangedCallbackParameters<bool> args)
-    {
-        Logger?.LogInformation("CheckBox: {ButtonId} Status: {Status}", args.ElementId, args.Value);
+        _lastEvent = $"Event fired at {DateTime.Now:HH:mm:ss} - New Value: {_eventDemo}";
+        Logger?.LogInformation("Event Demo - Value: {Value}", _eventDemo);
         return Task.CompletedTask;
     }
 }

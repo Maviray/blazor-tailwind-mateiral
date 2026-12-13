@@ -1,4 +1,5 @@
-using Maviray.Blazor.Components.Material.Tests.TestUtilities;
+﻿using Maviray.Blazor.Components.Material.Tests.TestUtilities;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 
 namespace Maviray.Blazor.Components.Material.Tests.Components.Inputs;
@@ -35,6 +36,19 @@ public class InputDisposalTests : ComponentTestBase
     }
 
     [Fact]
+    public async Task NumberInput_DetachesFromEditContext_WhenDisposed()
+    {
+        Render<MaviInputNumber<int>>(p => p
+            .AddCascadingValue(_editContext)
+            .Add(x => x.Value, _model.Count)
+            .Add(x => x.ValueExpression, () => _model.Count));
+
+        await DisposeComponentsAsync();
+
+        AssertNoEditContextHandlers();
+    }
+
+    [Fact]
     public async Task Dropdown_DetachesFromEditContext_WhenDisposed()
     {
         Render<MaviDropdown<string, string>>(p => p
@@ -51,7 +65,7 @@ public class InputDisposalTests : ComponentTestBase
     [Fact]
     public async Task DateInput_DetachesFromEditContext_WhenDisposed()
     {
-        Render<MaviInputDate>(p => p
+        Render<MaviInputDate<DateTime>>(p => p
             .AddCascadingValue(_editContext)
             .Add(x => x.Value, _model.Date)
             .Add(x => x.ValueExpression, () => _model.Date));
@@ -67,13 +81,13 @@ public class InputDisposalTests : ComponentTestBase
         var module = JSInterop.SetupModule(DATE_PICKER_MODULE);
         module.SetupVoid("disposeDatePicker", _ => true).SetException(new JSDisconnectedException("Circuit is gone."));
 
-        var cut = Render<MaviInputDate>(p => p
+        var cut = Render<MaviInputDate<DateTime>>(p => p
             .AddCascadingValue(_editContext)
             .Add(x => x.Value, _model.Date)
             .Add(x => x.ValueExpression, () => _model.Date));
 
         // Open the calendar so there is a click listener to detach at disposal.
-        cut.Find("input").Click();
+        cut.Find("button[aria-label='Choose date']").Click();
         cut.WaitForAssertion(() => module.Invocations["initializeDatePicker"].Should().HaveCount(1));
 
         await DisposeComponentsAsync();
@@ -81,6 +95,31 @@ public class InputDisposalTests : ComponentTestBase
         // The renderer reports disposal failures here instead of throwing them.
         module.Invocations["disposeDatePicker"].Should().HaveCount(1);
         Renderer.UnhandledException.IsCompleted.Should().BeFalse();
+    }
+
+    // On Blazor Server a call made while the client is away times out after a minute, and its task ends canceled. The
+    // renderer ignores that on render and event paths, but out of DisposeAsync it ends the circuit the user is about
+    // to reconnect to; here it would also skip detaching the field from the form.
+    [Fact]
+    public async Task DateInput_DisposedWhileTheClientIsAway_DoesNotEndTheCircuit_AndDetachesFromEditContext()
+    {
+        var runtime = new ThrowingJsRuntime(new TaskCanceledException());
+        Services.AddSingleton<IJSRuntime>(runtime);
+
+        var cut = Render<MaviInputDate<DateTime>>(p => p
+            .AddCascadingValue(_editContext)
+            .Add(x => x.Value, _model.Date)
+            .Add(x => x.ValueExpression, () => _model.Date));
+
+        // Opening the calendar loads the script, whose calls then time out.
+        cut.Find("button[aria-label='Choose date']").Click();
+        runtime.Calls.Should().Contain("initializeDatePicker");
+
+        await DisposeComponentsAsync();
+
+        Renderer.UnhandledException.IsCompleted.Should().BeFalse("a cancellation out of DisposeAsync would end a Blazor Server circuit");
+        runtime.Calls.Should().Contain("dispose module");
+        AssertNoEditContextHandlers();
     }
 
     private void AssertNoEditContextHandlers()
@@ -93,5 +132,6 @@ public class InputDisposalTests : ComponentTestBase
     {
         public string Name { get; } = string.Empty;
         public DateTime Date { get; }
+        public int Count { get; }
     }
 }

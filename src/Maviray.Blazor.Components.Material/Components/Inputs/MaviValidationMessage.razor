@@ -1,9 +1,8 @@
 @inherits MaviComponentBase
-@using Maviray.Blazor.Components.Material.Constants
 
 @if (!string.IsNullOrEmpty(_message))
 {
-    <div class="mt-1.5 px-3.5 text-xs leading-tight @Tailwind.Theme.Colors.Text.THEME_ALERT_EIGHT_TEXT">
+    <div class="mt-1.5 px-3.5 text-xs leading-tight text-(--theme-alert-text)">
         @_message
     </div>
 }

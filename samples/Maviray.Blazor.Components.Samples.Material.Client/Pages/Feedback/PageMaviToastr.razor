@@ -1,6 +1,6 @@
 ﻿@page "/PageMaviToastr"
 @using Maviray.Blazor.Components.Material.Components.DataDisplay
-@using Maviray.Blazor.Components.Material.Components.DataDisplay.MaviToastr
+@using Maviray.Blazor.Components.Material.Components.Feedback
 @inherits SamplePageBase
 
 <PageTitle>MaviToastr</PageTitle>
@@ -27,13 +27,13 @@
         <div class="flex flex-col gap-4">
             <div class="flex flex-col lg:flex-row! gap-2">
                 <div class="basis-1/3 flex flex-col">
-                    <MaviInputStringNullable @bind-Value="_sampleToastrDemoModel.Title"
+                    <MaviInputString ConvertEmptyToNull="true" @bind-Value="_sampleToastrDemoModel.Title"
                                              ElementSize="ElementSize.Regular"
                                              StartIcon="lni lni-android-old"
                                              Width="w-full"/>
                 </div>
                 <div class="basis-2/3 flex flex-col gap-2">
-                    <MaviInputStringNullable @bind-Value="_sampleToastrDemoModel.Text"
+                    <MaviInputString ConvertEmptyToNull="true" @bind-Value="_sampleToastrDemoModel.Text"
                                              ElementSize="ElementSize.Regular"
                                              StartIcon="lni lni-android-old"
                                              Width="w-full"/>
@@ -69,10 +69,10 @@
                               StartIcon="lni lni-gears-3"
                               Width="w-full"/>
 
-                <MaviInputInteger @bind-Value="_sampleToastrDemoModel.Duration"
-                                  ElementSize="ElementSize.Small"
-                                  StartIcon="lni lni-android-old"
-                                  Width="w-full"/>
+                <MaviInputNumber @bind-Value="_sampleToastrDemoModel.Duration"
+                                 ElementSize="ElementSize.Small"
+                                 StartIcon="lni lni-android-old"
+                                 Width="w-full"/>
                 <MaviCheckbox @bind-Value="_sampleToastrDemoModel.ShowProgress" ElementSize="ElementSize.Large" Label="Show Progress"/>
             </div>
             <div>
@@ -86,6 +86,42 @@
             </div>
         </div>
     </EditForm>
+</section>
+
+<!-- Toasts Inside a Dialog Section -->
+<section class="space-y-4">
+    <div class="space-y-2">
+        <h2 class="@Tailwind.Theme.Typography.HEADLINE_MEDIUM">Toasts Inside a Dialog</h2>
+        <p class="@Tailwind.Theme.Typography.BODY_MEDIUM text-gray-600">
+            An open MaviDialog makes the page around it inert, so while a dialog is open the toasts show inside the
+            topmost one: they can be seen, clicked, paused by hovering and heard by a screen reader. When it closes they
+            move to the dialog below it, or back to their place in the page. MaviDialog and MaviToastr need
+            AddMaviComponents().
+        </p>
+    </div>
+
+    <MaviDialog @ref="_dialog" MaviDialogBaseParameters="_dialogParameters">
+        <div class="space-y-4">
+            <p class="@Tailwind.Theme.Typography.BODY_MEDIUM">Display a toast while this dialog is open.</p>
+            <MaviButton ThemeColorScheme="ThemeColorScheme.Primary"
+                        ElementSize="ElementSize.Regular"
+                        Title="Display Toast"
+                        ButtonRole="ButtonRole.Button"
+                        ElementVariant="ElementVariant.Filled"
+                        OnClick="DisplayToastFromDialog">
+            </MaviButton>
+        </div>
+    </MaviDialog>
+
+    <div>
+        <MaviButton ThemeColorScheme="ThemeColorScheme.Primary"
+                    ElementSize="ElementSize.Regular"
+                    Title="Open Dialog"
+                    ButtonRole="ButtonRole.Button"
+                    ElementVariant="ElementVariant.Outlined"
+                    OnClick="OpenDialog">
+        </MaviButton>
+    </div>
 </section>
 
 <!-- Component Parameters Section -->
@@ -588,7 +624,17 @@ _toasts.Add(new MaviToastNotification(
     private readonly IEnumerable<ElementSize> _size = Enum.GetValues<ElementSize>();
     private readonly IEnumerable<ElementRelativePosition> _relativePosition = Enum.GetValues<ElementRelativePosition>();
 
-    private void OnValidFormSubmit(EditContext context)
+    private MaviDialog? _dialog;
+
+    private readonly MaviDialogBaseParameters _dialogParameters = new() { Title = "A dialog with toasts" };
+
+    private void OnValidFormSubmit(EditContext context) => DisplayToast();
+
+    private Task OpenDialog(MouseClickEventArgs args) => _dialog!.Display();
+
+    private void DisplayToastFromDialog(MouseClickEventArgs args) => DisplayToast();
+
+    private void DisplayToast()
     {
         var id = Guid.NewGuid().ToString("N");
         _toasts.Insert(0, new(

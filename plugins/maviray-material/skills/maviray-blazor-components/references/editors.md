@@ -33,6 +33,12 @@ available in the host.
 
 The toolbar is hidden when `ReadOnly` is true.
 
+The editing surface is a `role="textbox"` that shows the shared focus outline.
+The image picker is a visually hidden file input named "Insert image", so the
+keyboard reaches it and the Image button shows the focus outline while it has
+focus. The table-size picker's cells are buttons named "{rows} × {columns}
+table", and the link popover's Text and URL labels point at their inputs.
+
 ### Parameters
 
 | Parameter | Type | Default | Purpose |
@@ -67,7 +73,7 @@ Block styles are `WysiwygBlockStyle.All` (Normal, Heading 1–6, Quote, Code).
 
 | Method | Purpose |
 |--------|---------|
-| `Task<string> GetContentAsync()` | Current HTML of the surface, sanitized. While the editor starts, the `Content` it was given. |
+| `Task<string> GetContentAsync()` | Current HTML of the surface, sanitized. While the editor starts, the editor's own HTML: the sanitized `Content`, or what `SetContentAsync` or a later parent change set. |
 | `Task<string> GetTextAsync()` | Current plain text (no markup). |
 | `Task SetContentAsync(string? html)` | Sanitize the HTML, replace the content and raise `ContentChanged`. |
 | `Task ClearAsync()` | Clear all content. |
@@ -105,6 +111,16 @@ Read/write imperatively via `@ref` when you don't want to bind:
 
 ### Gotchas
 
+- **The editor never writes `Content`.** It keeps its own HTML. A `Content` the
+  parent changes replaces that HTML (sanitized, `ContentChanged` not raised); the
+  value the editor itself raised is not written back. An unbound editor keeps the
+  user's edit when the parent re-renders with the same `Content`, so read edits with
+  `GetContentAsync()` or `ContentChanged`, not `@ref.Content`.
+- **In a `ContentChanged` handler, assign the bound value before awaiting**, or use
+  `@bind-Content`. A handler that awaits first (`await SaveAsync(v); _html = v;`)
+  can pass an older value back after a newer edit was raised; the editor takes it
+  as a parent change and writes it to the surface, so keystrokes not yet reported
+  are lost.
 - **Content updates on blur / toolbar command, not per keystroke.** If you need
   the very latest text mid-edit, call `GetContentAsync()`/`GetTextAsync()` rather
   than reading the bound field.

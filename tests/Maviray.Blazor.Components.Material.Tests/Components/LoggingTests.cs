@@ -1,11 +1,10 @@
-using Maviray.Blazor.Components.Core.Enums;
+﻿using Maviray.Blazor.Components.Core.Enums;
 using Maviray.Blazor.Components.Core.Extensions;
 using Maviray.Blazor.Components.Core.Options;
 using Maviray.Blazor.Components.Core.Services;
 using Maviray.Blazor.Components.Material.Components;
 using Maviray.Blazor.Components.Material.Components.DataDisplay;
 using Maviray.Blazor.Components.Material.Components.DataDisplay.Icons;
-using Maviray.Blazor.Components.Material.Components.DataDisplay.MaviToastr;
 using Maviray.Blazor.Components.Material.Components.Feedback;
 using Maviray.Blazor.Components.Material.Components.Menus;
 using Maviray.Blazor.Components.Material.Components.Tables;
@@ -46,9 +45,9 @@ public class LoggingTests : ComponentTestBase
     /// <summary>One component per base class and per component that writes lifecycle traces itself.</summary>
     public static TheoryData<string> TracingComponents =>
     [
-        "InputStringNullable", "InputInteger", "InputLong", "InputShort", "TextArea", "InputDate", "InputDateNullable",
-        "Checkbox", "Switch", "Toggle", "RadioButton", "Dropdown", "MultiSelect", "AutoComplete", "Button",
-        "ButtonGroup", "IconSolid", "IconMini", "IconOnline", "Backdrop", "TabNavBar", "Toastr", "DropDownMenu",
+        "InputStringConvertEmptyToNull", "InputNumber", "InputNumberLong", "InputNumberShort", "TextArea", "InputDate", "InputDateNullable",
+        "Checkbox", "Switch", "Dropdown", "MultiSelect", "AutoComplete", "Button",
+        "ButtonGroup", "Icon", "Backdrop", "TabNavBar", "Toastr", "DropDownMenu",
         "MenuVertical", "InMemoryTable"
     ];
 
@@ -114,39 +113,33 @@ public class LoggingTests : ComponentTestBase
 
         switch (component)
         {
-            case "InputStringNullable":
-                Render<MaviInputStringNullable>(p => p.Bind(x => x.Value, null, _ => { }));
+            case "InputStringConvertEmptyToNull":
+                Render<MaviInputString>(p => p.Bind(x => x.Value, string.Empty, _ => { }).Add(x => x.ConvertEmptyToNull, true));
                 break;
-            case "InputInteger":
-                Render<MaviInputInteger>(p => p.Bind(x => x.Value, 0, _ => { }));
+            case "InputNumber":
+                Render<MaviInputNumber<int>>(p => p.Bind(x => x.Value, 0, _ => { }));
                 break;
-            case "InputLong":
-                Render<MaviInputLong>(p => p.Bind(x => x.Value, 0L, _ => { }));
+            case "InputNumberLong":
+                Render<MaviInputNumber<long>>(p => p.Bind(x => x.Value, 0L, _ => { }));
                 break;
-            case "InputShort":
-                Render<MaviInputShort>(p => p.Bind(x => x.Value, (short)0, _ => { }));
+            case "InputNumberShort":
+                Render<MaviInputNumber<short>>(p => p.Bind(x => x.Value, (short)0, _ => { }));
                 break;
             case "TextArea":
                 Render<MaviTextArea>(p => p.Bind(x => x.Value, string.Empty, _ => { }));
                 break;
             case "InputDate":
-                Render<MaviInputDate>(p => p.Bind(x => x.Value, new DateTime(2026, 3, 9), _ => { }));
+                Render<MaviInputDate<DateTime>>(p => p.Bind(x => x.Value, new DateTime(2026, 3, 9), _ => { }));
                 break;
             case "InputDateNullable":
-                Render<MaviInputDateNullable>(p => p.Bind(x => x.Value, null, _ => { }));
+                Render<MaviInputDate<DateTime?>>(p => p.Bind(x => x.Value, null, _ => { }));
                 break;
             // The boolean inputs trace when their value changes, not on render.
             case "Checkbox":
                 Render<MaviCheckbox>(p => p.Bind(x => x.Value, false, _ => { })).Find("input").Change(true);
                 break;
             case "Switch":
-                ClickHandlerOf(Render<MaviSwitch>(p => p.Bind(x => x.Value, false, _ => { }))).Click();
-                break;
-            case "Toggle":
-                ClickHandlerOf(Render<MaviToggle>(p => p.Bind(x => x.Value, false, _ => { }))).Click();
-                break;
-            case "RadioButton":
-                Render<MaviRadioButton>(p => p.Bind(x => x.Value, false, _ => { })).Find("input").Change(true);
+                Render<MaviSwitch>(p => p.Bind(x => x.Value, false, _ => { })).Find("input").Change(true);
                 break;
             case "Dropdown":
                 Render<MaviDropdown<string, string>>(p => p
@@ -169,14 +162,8 @@ public class LoggingTests : ComponentTestBase
             case "ButtonGroup":
                 Render<MaviButtonGroup>();
                 break;
-            case "IconSolid":
-                Render<MaviIconSolid>(p => p.Add(x => x.IconSolidType, default(IconSolidType)));
-                break;
-            case "IconMini":
-                Render<MaviIconMini>(p => p.Add(x => x.IconMiniType, default(IconMiniType)));
-                break;
-            case "IconOnline":
-                Render<MaviIconOnline>(p => p.Add(x => x.IconOnlineType, default(IconOnlineType)));
+            case "Icon":
+                Render<MaviIcon>(p => p.Add(x => x.Name, IconName.AcademicCap));
                 break;
             case "Backdrop":
                 Render<MaviBackdrop>();

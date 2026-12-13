@@ -2,106 +2,114 @@
 @using Maviray.Blazor.Components.Material.Components.DataDisplay.Icons
 @using Maviray.Blazor.Components.Material.Components.Feedback
 @using Maviray.Blazor.Components.Material.Components.Inputs
-@using Maviray.Blazor.Components.Material.Components.Spinner
+@using Maviray.Blazor.Components.Material.Components.Menus
 @using Maviray.Blazor.Components.Material.Constants
 @inherits MaviInMemoryTableBase
 
-<div class="w-full overflow-hidden rounded-xl border border-zinc-200 text-sm min-h-40 relative">
+<div class="w-full overflow-hidden rounded-xl border border-(--theme-default-two) text-sm min-h-40 relative">
     <MaviBackdrop @ref="_maviBackdrop"
-                  Opacity="BackdropOpacity.Lighten"
-                  ZIndex="ZIndex.Fifty"
+                  Opacity="BackdropOpacity"
+                  ZIndex="ZIndex"
                   CloseOnBackdropClick="false"
                   InitiallyActive="_backdropInitialState"
                   CenterContent="true">
-        <MaviSpinnerStarRotate ThemeColorScheme="ThemeColorScheme.Default" ElementSize="ElementSize.Regular"/>
+        <MaviProgressCircular ThemeColorScheme="ThemeColorScheme.Default" ElementSize="ElementSize.Regular"/>
     </MaviBackdrop>
 
     @if (Collection != null && Collection.Rows.Any())
     {
-        <div class="grid divide-y divide-zinc-200" style="grid-template-columns: repeat(@VisibleColumnsCount, minmax(min-content, 200px))">
+        <div role="region" aria-label="@(Title ?? "Table")" tabindex="0" class="overflow-x-auto">
+        <div role="table" class="grid" style="grid-template-columns: repeat(@VisibleColumnsCount, minmax(min-content, 200px))">
+          <div role="rowgroup" class="contents">
             @* Header row *@
+            <div role="row" class="contents">
             @foreach (var column in VisibleColumns)
             {
-                <div class="@GetColumnHeaderContainerCss(column)">
+                <div role="columnheader" aria-sort="@GetAriaSort(column.Key)" class="@GetColumnHeaderContainerCss(column)">
                     <div class="@GetColumnHeaderCss(column)">
-                        <div class="@Tailwind.Theme.Typography.LABEL_LARGE cursor-pointer select-none transition-colors @Tailwind.Theme.Colors.Text.Hover.THEME_DEFAULT_TEN_TEXT_HOVER flex items-center gap-2"
-                             @onclick="() => SortByColumn(column.Key)">
+                        <button type="button"
+                                class="@Tailwind.Theme.Typography.LABEL_LARGE cursor-pointer select-none transition-colors @Tailwind.Theme.Colors.Text.Hover.THEME_DEFAULT_TEN_TEXT_HOVER flex items-center gap-2"
+                                @onclick="() => SortByColumn(column.Key)">
                             <span>@column.Title</span>
                             @if (Collection?.SortColumnKey == column.Key)
                             {
-                                if (Collection?.SortOrder == SortOrder.Ascending)
-                                {
-                                    <i class="lni lni-chevron-down"></i>
-                                }
-                                else
-                                {
-                                    <i class="lni lni-chevron-up"></i>
-                                }
+                                <svg class="@(Collection?.SortOrder == SortOrder.Ascending ? "size-4" : "size-4 rotate-180")" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M12 19V5M5 12l7-7 7 7"/>
+                                </svg>
                             }
-                        </div>
+                        </button>
                     </div>
                 </div>
             }
 
-            <div class="@GetContextMenuCellCss()">
+            <div role="cell" class="@GetContextMenuCellCss()">
                 @if (MainMenuItems is not null && MainMenuItems.Any())
                 {
-                    <div id="@ContextMenuId" data-context-menu-id="@ContextMenuId" class="relative flex justify-end">
-                        <!-- Btn Toggle Context Menu Dropdown -->
-                        <MaviButtonIcon Icon="lni lni-menu-meatballs-1"
-                                        ElementVariant="ElementVariant.Text"
-                                        ThemeColorScheme="ThemeColorScheme.Default"
-                                        ElementSize="ElementSize.Small"
-                                        OnClick="ToggleMainContextMenuDropDown"
-                                        Title="@Parameters?.ContentMenuTitle"/>
-
-                        <!-- Context Menu Dropdown -->
-                        <div class="@GetMainContextMenuCss()" style="@GetMainContextMenuStyle()">
-                            @foreach (var contextMenuButton in MainMenuItems)
-                            {
-                                <button class="@Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT @Tailwind.Theme.Colors.Background.Hover.THEME_DEFAULT_TWO_BG_HOVER block w-full px-4 py-2.5 text-left rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                                        disabled="@contextMenuButton?.Disabled"
-                                        @onclick="async () => { await ContextMenuClick(contextMenuButton); }">
-                                    @contextMenuButton?.Title
-                                </button>
-                            }
-                        </div>
-                    </div>
+                    <!-- The table's menu button -->
+                    <MaviMenuPopup Id="@ContextMenuId"
+                                   Class="flex justify-end"
+                                   Title="@EffectiveParameters.ContentMenuTitle"
+                                   TriggerLabel="@EffectiveParameters.ContentMenuTitle"
+                                   TriggerClass="@MENU_TRIGGER_CLASS"
+                                   Items="ToMenuItems(MainMenuItems)"
+                                   MenuAlignment="ElementHorizontalAlignment.Right"
+                                   OnItemSelected="MainMenuItemChosen">
+                        <TriggerContent>
+                            <MaviIcon Name="IconName.EllipsisHorizontal" Size="IconSize.ExtraSmall"/>
+                        </TriggerContent>
+                    </MaviMenuPopup>
                 }
             </div>
+            </div>
             @* Filter row *@
-            @if (Parameters?.EnableFilters == true)
+            @if (EffectiveParameters.EnableFilters)
             {
+                <div role="row" class="contents">
                 @foreach (var column in VisibleColumns)
                 {
-                    <div class="px-4 py-2 bg-zinc-50">
+                    <div role="cell" class="px-4 py-2 bg-(--theme-default-one) border-b @Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER">
                         <input type="text"
                                id="@($"filter-{column.Key}-{Id}")"
                                class="@GetSearchInputCss()"
-                               placeholder="@Parameters?.FilterPlaceholderText"
+                               placeholder="@EffectiveParameters.FilterPlaceholderText"
+                               aria-label="@($"Filter {column.Title}")"
                                @oninput="e => UpdateColumnFilter(column.Key, e)"/>
                     </div>
                 }
 
-                <div class="px-4 py-2 bg-zinc-50"></div>
+                <div role="cell" class="px-4 py-2 bg-(--theme-default-one) border-b @Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER"></div>
+                </div>
             }
+          </div>
+          <div role="rowgroup" class="contents">
             @* Data rows *@
             @if (Collection != null)
             {
+                var pageRowCount = Collection.GetCurrentPageRows().Count();
+
                 foreach (var (row, rowIndex) in Collection.GetCurrentPageRows().Select((r, i) => (r, i)))
                 {
-                    <div @key="row.Guid" style="display:contents" class="group">
+                    <div role="row" @key="row.Guid" class="group contents">
                         @foreach (var col in VisibleColumns)
                         {
                             var cell = row.GetCell(col.Key);
-                            <div class="@GetCellBoxClassWithAlignment(col, rowIndex)"
-                                 title="@cell?.Value"
-                                 @onclick="async () => { await RowClick(row, col); }">
-                                @TrimCellValue(cell)
+                            <div role="cell" class="@GetCellBoxClassWithAlignment(col, rowIndex)" title="@cell?.Value">
+                                @if (OnRowClick.HasDelegate)
+                                {
+                                    <button type="button"
+                                            class="w-full text-left cursor-pointer truncate"
+                                            @onclick="async () => { await RowClick(row, col); }">
+                                        @TrimCellValue(cell)
+                                    </button>
+                                }
+                                else
+                                {
+                                    @TrimCellValue(cell)
+                                }
                             </div>
                         }
 
-                        <div class="@GetCellBoxClass(rowIndex, "text-right")">
+                        <div role="cell" class="@GetMenuCellBoxClass(rowIndex)">
                             @if (row.HasContextActions)
                             {
                                 <div class="w-full flex items-center justify-end">
@@ -122,30 +130,19 @@
                                     }
                                     else
                                     {
-                                        <div id="@row.ContextMenuId" data-context-menu-id="@row.ContextMenuId" class="relative">
-                                            <!-- Btn Toggle Context Menu Dropdown -->
-                                            <MaviButtonIcon Icon="lni lni-menu-meatballs-1"
-                                                            ElementVariant="ElementVariant.Text"
-                                                            ThemeColorScheme="ThemeColorScheme.Default"
-                                                            ElementSize="ElementSize.Small"
-                                                            OnClick="e => { ToggleRowContextMenuDropDown(row, e); }"
-                                                            Title="@Parameters?.ContentMenuTitle"/>
-
-                                            <!-- Row Context Menu Dropdown -->
-                                            @if (row.ContextMenuVisible)
-                                            {
-                                                <div class="@GetRowContextMenuCss(row, rowIndex)" style="@GetRowContextMenuStyle(row)">
-                                                    @foreach (var rowContextMenuButton in row.ContextActions)
-                                                    {
-                                                        <button class="@Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT @Tailwind.Theme.Colors.Background.Hover.THEME_DEFAULT_TWO_BG_HOVER block w-full px-4 py-2.5 text-left rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                                                                disabled="@rowContextMenuButton?.Disabled"
-                                                                @onclick="async e => { await RowContextMenuItemClick(e, row, rowContextMenuButton); }">
-                                                            @rowContextMenuButton?.Title
-                                                        </button>
-                                                    }
-                                                </div>
-                                            }
-                                        </div>
+                                        <!-- The row's menu button: its menu opens below it, or above it on the last rows -->
+                                        <MaviMenuPopup Id="@row.ContextMenuId"
+                                                       Title="@EffectiveParameters.ContentMenuTitle"
+                                                       TriggerLabel="@EffectiveParameters.ContentMenuTitle"
+                                                       TriggerClass="@MENU_TRIGGER_CLASS"
+                                                       Items="ToMenuItems(row)"
+                                                       MenuAlignment="ElementHorizontalAlignment.Right"
+                                                       OpensUpward="OpensRowMenuUpward(rowIndex, pageRowCount, row.ContextActions.Count)"
+                                                       OnItemSelected="index => RowMenuItemChosen(row, index)">
+                                            <TriggerContent>
+                                                <MaviIcon Name="IconName.EllipsisHorizontal" Size="IconSize.ExtraSmall"/>
+                                            </TriggerContent>
+                                        </MaviMenuPopup>
                                     }
                                 </div>
                             }
@@ -154,43 +151,40 @@
                 }
             }
 
-            @* ── Footer row – always spans every column ── *@
-            <div id="@($"pagination-{Id}")" class="col-span-full" @onclick:stopPropagation="true">
-                <div class="@GetFooterRowCss()">
-                    <div class="flex items-center gap-2">
-                        <span class="@GetPaginationTextCss()">@Parameters?.RowsPerPageText</span>
-                        <select id="@($"select-row-number-{Id}")"
-                                class="@GetCountPerPageSelectCss()"
-                                @onchange="UpdatePageSize"
-                                @onclick:stopPropagation="true"
-                                title="@Parameters?.SelectNumberOfRowsToDisplayText">
-                            <option value="10">10</option>
-                            <option value="25">25</option>
-                            <option value="50">50</option>
-                            <option value="100">100</option>
-                        </select>
-                    </div>
+          </div>
+        </div>
+        </div>
+            @* Footer row *@
+        <div id="@($"pagination-{Id}")" class="border-t @Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER" @onclick:stopPropagation="true">
+            <div class="@GetFooterRowCss()">
+                <div class="flex items-center gap-2">
+                    <span class="@GetPaginationTextCss()">@EffectiveParameters.RowsPerPageText</span>
+                    <select id="@($"select-row-number-{Id}")"
+                            class="@GetCountPerPageSelectCss()"
+                            @onchange="UpdatePageSize"
+                            @onclick:stopPropagation="true"
+                            title="@EffectiveParameters.SelectNumberOfRowsToDisplayText">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
 
-                    <div class="flex items-center gap-3">
-                        @if (Collection is { FilteredRows.Count: > 0 })
-                        {
-                            <div class="rounded-full p-1 @Tailwind.Theme.Colors.Background.Hover.THEME_DEFAULT_TWO_BG_HOVER @Tailwind.Theme.Colors.Background.Active.THEME_DEFAULT_THREE_BG_ACTIVE">
-                                <MaviIconOnline IconOnlineType="IconOnlineType.ChevronLeftOnline"
-                                                IconColor="ElementColor.DimGrey"
-                                                IconSize="GetIconSize()"
-                                                OnClick="PrevPage"/>
-                            </div>
-                            <span class="@GetPaginationTextCss()">
-                                @Collection?.FirstRowIndex–@Collection?.LastRowIndex of @Collection?.TotalRows
-                            </span>
-                            <div class="rounded-full p-1 @Tailwind.Theme.Colors.Background.Hover.THEME_DEFAULT_TWO_BG_HOVER @Tailwind.Theme.Colors.Background.Active.THEME_DEFAULT_THREE_BG_ACTIVE">
-                                <MaviIconOnline IconOnlineType="IconOnlineType.ChevronRightOnline"
-                                                IconColor="ElementColor.DimGrey"
-                                                IconSize="GetIconSize()"
-                                                OnClick="NextPage"/>
-                            </div>
-                        }
-                    </div>
+                <div class="flex items-center gap-3">
+                    @if (Collection is { FilteredRows.Count: > 0 })
+                    {
+                        <span class="@GetPaginationTextCss()">
+                            @Collection?.FirstRowIndex–@Collection?.LastRowIndex of @Collection?.TotalRows
+                        </span>
+                        <MaviTablePagination CurrentPage="Collection!.CurrentPage"
+                                             PageCount="Collection!.TotalPages"
+                                             FirstPageText="@EffectiveParameters.GoToFirstPageText"
+                                             PreviousPageText="@EffectiveParameters.GoToPreviousPageText"
+                                             NextPageText="@EffectiveParameters.GoToNextPageText"
+                                             LastPageText="@EffectiveParameters.GoToLastPageText"
+                                             PageChanged="GoToPage"/>
+                    }
                 </div>
             </div>
         </div>
@@ -204,7 +198,7 @@
         else
         {
             <div class="w-full min-h-40 flex items-center justify-center">
-                <div class="@Tailwind.Theme.Typography.BODY_LARGE @Tailwind.Theme.Colors.Text.THEME_DEFAULT_SEVEN_TEXT">@Parameters?.NoDataAvailableTitle</div>
+                <div class="@Tailwind.Theme.Typography.BODY_LARGE @Tailwind.Theme.Colors.Text.THEME_DEFAULT_SEVEN_TEXT">@EffectiveParameters.NoDataAvailableTitle</div>
             </div>
         }
     }
@@ -213,15 +207,22 @@
 @code {
     private int VisibleColumnsCount => VisibleColumns.Count() + 1;
 
+    private string GetAriaSort(string columnKey)
+    {
+        if (Collection?.SortColumnKey != columnKey)
+        {
+            return "none";
+        }
+
+        return Collection.SortOrder == SortOrder.Ascending ? "ascending" : "descending";
+    }
+
     private MaviBackdrop? _maviBackdrop;
     private bool _backdropInitialState = true;
 
-    private string? _cellSpacing;
-    private string? _contextTextSize;
-    private IconSize? _iconSize;
-    private string? _countPerPageDropdownCss;
-    private string? _contextMenuCellCss;
-    private string? _footerRowCss;
+    // The menu buttons look like a small text MaviButtonIcon in the default role.
+    private const string MENU_TRIGGER_CLASS = "inline-flex w-8 h-8 items-center justify-center rounded-full border border-transparent bg-transparent text-(--theme-default-text) hover:bg-(--theme-default-tonal) transition-all duration-200 ease-in-out select-none cursor-pointer";
+
     private string? _searchInputCss;
 
     private string GetCellBoxClassWithAlignment(MaviTableColumn column, int rowIndex)
@@ -231,12 +232,14 @@
         return $"{GetCellBoxClass(rowIndex, GetCellContentAlignment(column))} {cellText}";
     }
 
-    private string GetCellBoxClass(int rowIndex, string textAlignment)
-    {
-        var backgroundColor = Parameters?.Striped == true ? rowIndex % 2 == 0 ? "bg-white" : "bg-zinc-50" : "bg-white";
+    private string GetCellBoxClass(int rowIndex, string textAlignment) =>
+        $"{GetRowBackground(rowIndex)} {textAlignment} {GetCellSpacing()} text-(--theme-default-nine) truncate flex items-center border-b {Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER} group-hover:bg-(--theme-default-two)";
 
-        return $"{backgroundColor} {textAlignment} {GetCellSpacing()} text-zinc-800 truncate flex items-center group-hover:bg-zinc-100";
-    }
+    // The cell of a row's menu button doesn't truncate: a cell that hides its overflow would cut off the open menu.
+    private string GetMenuCellBoxClass(int rowIndex) =>
+        $"{GetRowBackground(rowIndex)} text-right {GetCellSpacing()} text-(--theme-default-nine) flex items-center border-b {Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER} group-hover:bg-(--theme-default-two)";
+
+    private string GetRowBackground(int rowIndex) => EffectiveParameters.Striped && rowIndex % 2 != 0 ? "bg-(--theme-default-one)" : "bg-white";
 
     private string GetCellContentAlignment(MaviTableColumn column)
     {
@@ -270,115 +273,27 @@
         }
     }
 
-    private string GetMainContextMenuCss() => ContextMenuVisible ? ContextMenuDropDownCss : "hidden";
+    private string GetColumnHeaderContainerCss(MaviTableColumn column) => $"{GetCellSpacing()} truncate flex items-center border-b {Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER} {GetCellContentAlignment(column)}";
 
-    protected override void ToggleMainContextMenuDropDown(MouseClickEventArgs mouseEventArgs)
-    {
-        ContextMenuVisible = !ContextMenuVisible;
-        if (ContextMenuVisible)
-            MainMenuDropdownPositionStyle = $"top:{mouseEventArgs.ClientY + 8}px;left:{mouseEventArgs.ClientX - 248}px;";
-    }
+    // Read Condensed on every render, so a parameter change after the first render takes effect.
+    private string GetCellSpacing() => EffectiveParameters.Condensed ? "px-2 py-1.5" : "px-4 py-3";
 
-    protected override void ToggleRowContextMenuDropDown(MaviTableRow row, MouseClickEventArgs mouseEventArgs)
-    {
-        row.ContextMenuVisible = !row.ContextMenuVisible;
-        if (row.ContextMenuVisible)
-            ActiveRowMenuDropdownPositionStyle = $"top:{mouseEventArgs.ClientY + 8}px;left:{mouseEventArgs.ClientX - 248}px;";
-    }
-
-    // Replace absolute right-0 → fixed, raise z-index
-    private string ContextMenuDropDownCss
-    {
-        get
-        {
-            field ??= Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG + " " +
-                      Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER +
-                      " fixed w-64 border rounded-lg shadow-lg z-[9999] p-2";
-
-            return field;
-        }
-    }
-
-    protected string MainMenuDropdownPositionStyle = string.Empty;
-    protected string ActiveRowMenuDropdownPositionStyle = string.Empty;
-
-    private string GetMainContextMenuStyle() => MainMenuDropdownPositionStyle;
-
-    private string GetRowContextMenuStyle(MaviTableRow? row) =>
-        row is { ContextMenuVisible: true } ? ActiveRowMenuDropdownPositionStyle : string.Empty;
-
-    // Simplify — remove the bottom-full hack entirely
-    private string GetRowContextMenuCss(MaviTableRow? row, int rowIndex)
-        => row is { ContextMenuVisible: true } ? ContextMenuDropDownCss : "hidden";
-
-    private string GetColumnHeaderContainerCss(MaviTableColumn column) => $"{GetCellSpacing()} truncate flex items-center {GetCellContentAlignment(column)}";
-
-    private string GetCellSpacing()
-    {
-        if (string.IsNullOrWhiteSpace(_cellSpacing))
-        {
-            _cellSpacing = Parameters?.Condensed == true ? "px-2 py-1.5" : "px-4 py-3";
-        }
-
-        return _cellSpacing;
-    }
-
-    private IconSize GetIconSize()
-    {
-        _iconSize ??= Parameters?.Condensed == true ? IconSize.ExtraSmall : IconSize.Small;
-
-        return _iconSize.Value;
-    }
-
-    private string GetContextTextSize()
-    {
-        if (string.IsNullOrWhiteSpace(_contextTextSize))
-        {
-            _contextTextSize = Parameters?.Condensed == true ? Tailwind.Theme.Typography.BODY_SMALL : Tailwind.Theme.Typography.BODY_MEDIUM;
-        }
-
-        return _contextTextSize;
-    }
+    private string GetContextTextSize() => EffectiveParameters.Condensed ? Tailwind.Theme.Typography.BODY_SMALL : Tailwind.Theme.Typography.BODY_MEDIUM;
 
     private string GetPaginationTextCss() => GetContextTextSize() + " " + Tailwind.Theme.Colors.Text.THEME_DEFAULT_EIGHT_TEXT;
 
-    private string GetCountPerPageSelectCss()
-    {
-        // "@Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT @Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG @Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER border rounded-md px-2 py-1 cursor-pointer focus:outline-none focus:ring-2 @Tailwind.Theme.Colors.Ring.Focus.THEME_PRIMARY_SIX_RING_FOCUS transition-shadow w-[70px]"
+    private string GetCountPerPageSelectCss() =>
+        GetContextTextSize() + " " +
+        Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT + " " +
+        Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG + " " +
+        Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER + " " +
+        "border rounded-md px-2 py-1 cursor-pointer focus:ring-0 " +
+        "transition-shadow w-[70px]";
 
-        if (string.IsNullOrWhiteSpace(_countPerPageDropdownCss))
-        {
-            _countPerPageDropdownCss = GetContextTextSize() + " " +
-                                       Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT + " " +
-                                       Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG + " " +
-                                       Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER + " " +
-                                       Tailwind.Theme.Colors.Ring.Focus.THEME_PRIMARY_SIX_RING_FOCUS + " " +
-                                       "border rounded-md px-2 py-1 cursor-pointer focus:outline-none focus:ring-2 " +
-                                       "transition-shadow w-[70px]";
-        }
+    // No truncate: a cell that hides its overflow would cut off the open menu.
+    private string GetContextMenuCellCss() => $"{GetCellSpacing()} text-right border-b {Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER}";
 
-        return _countPerPageDropdownCss;
-    }
-
-    private string GetContextMenuCellCss()
-    {
-        if (string.IsNullOrWhiteSpace(_contextMenuCellCss))
-        {
-            _contextMenuCellCss = $"{GetCellSpacing()} truncate text-right";
-        }
-
-        return _contextMenuCellCss;
-    }
-
-    private string GetFooterRowCss()
-    {
-        if (string.IsNullOrWhiteSpace(_footerRowCss))
-        {
-            _footerRowCss = $"bg-white {GetCellSpacing()} flex items-center justify-between w-full min-w-80";
-        }
-
-        return _footerRowCss;
-    }
+    private string GetFooterRowCss() => $"bg-white {GetCellSpacing()} flex items-center justify-between w-full min-w-80";
 
     protected override async Task RefreshTable()
     {
@@ -404,9 +319,8 @@
         {
             _searchInputCss = Tailwind.Theme.Typography.BODY_SMALL + " " +
                               Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT + " " +
-                              Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER + " " +
-                              Tailwind.Theme.Colors.Ring.Focus.THEME_PRIMARY_SIX_RING_FOCUS +
-                              " bg-white border px-2 py-1 w-full focus:outline-none focus:ring-2 placeholder:text-(--theme-default-five)";
+                              Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER +
+                              " bg-white border px-2 py-1 w-full placeholder:text-(--theme-default-five)";
         }
 
         return _searchInputCss;

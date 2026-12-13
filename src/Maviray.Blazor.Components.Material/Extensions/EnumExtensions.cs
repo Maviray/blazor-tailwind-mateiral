@@ -17,6 +17,9 @@ public static class EnumExtensions
             ThemeColorScheme.Info => Tailwind.Theme.Badge.INFO,
             ThemeColorScheme.Dark => Tailwind.Theme.Badge.DARK,
             ThemeColorScheme.Light => Tailwind.Theme.Badge.LIGHT,
+            ThemeColorScheme.Tertiary => Tailwind.Theme.Badge.TERTIARY,
+            ThemeColorScheme.Accent => Tailwind.Theme.Badge.ACCENT,
+            ThemeColorScheme.Highlight => Tailwind.Theme.Badge.HIGHLIGHT,
             _ => Tailwind.Theme.Badge.DEFAULT
         };
     }

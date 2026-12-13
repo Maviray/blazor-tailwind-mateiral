@@ -32,9 +32,13 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
 
     /// <summary>
     ///     A server-known "active" look (accent label, 2px accent outline), for states CSS focus cannot see,
-    ///     such as an open option list.
+    ///     such as an open option list. A disabled field never shows it, whatever this returns.
     /// </summary>
     protected virtual bool ShowActiveState => false;
+
+    // The one place the classes read the active look, so a disabled field that still received focus keeps its
+    // disabled colors.
+    private bool IsActive => !Disabled && ShowActiveState;
 
     /// <summary>
     ///     Whether CSS floats the label once the input has content. Requires an input or textarea with
@@ -43,14 +47,96 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
     protected virtual bool FloatsLabelOnValue => true;
 
     /// <summary>
-    ///     Inline style for the field container: the theme colors as CSS custom properties, read by the
-    ///     label, icon and outline classes so those classes stay the same for every theme.
+    ///     Inline style for the field container: the field colors as CSS custom properties, read by the
+    ///     label, icon, outline and control classes so those classes stay the same for every theme. The
+    ///     outline rests neutral and takes the role's text color on focus; an errored field uses the error
+    ///     color instead. The typed text stays neutral either way.
     /// </summary>
-    protected string FieldThemeStyle { get; private set; } = string.Empty;
+    protected internal string FieldThemeStyle =>
+        HasError
+            ? ERROR_FIELD_STYLE
+            : FieldStyleByScheme.TryGetValue(ThemeColorScheme, out var style)
+                ? style
+                : FieldStyleByScheme[ThemeColorScheme.Primary];
+
+    /// <summary>
+    ///     The label the field shows: <see cref="MaviInputBase{TValue}.Label" /> when set, otherwise the one
+    ///     inferred from the model property. The field never writes <see cref="MaviInputBase{TValue}.Label" />.
+    /// </summary>
+    internal string EffectiveLabel => string.IsNullOrEmpty(Label) ? _inferredLabel : Label;
+
+    /// <summary>
+    ///     Whether the field is required: <see cref="MaviInputBase{TValue}.Required" />, or a
+    ///     <see cref="RequiredAttribute" /> on the model property. The field never writes
+    ///     <see cref="MaviInputBase{TValue}.Required" />.
+    /// </summary>
+    internal bool EffectiveRequired => Required || _inferredRequired;
+
+    /// <summary>
+    ///     The accessible name of the end icon button: <see cref="ButtonLabel" /> when set, otherwise the
+    ///     field's default. The field never writes <see cref="ButtonLabel" />.
+    /// </summary>
+    internal virtual string EffectiveButtonLabel => string.IsNullOrEmpty(ButtonLabel) ? DEFAULT_BUTTON_LABEL : ButtonLabel;
+
+    /// <summary>
+    ///     The helper text the field would show without an error. Inputs that supply a default override this.
+    /// </summary>
+    internal virtual string? EffectiveHelperText => HelperText;
+
+    /// <summary>
+    ///     The end icon currently shown: <see cref="EndIconAlternative" /> once a click swapped them,
+    ///     otherwise <see cref="EndIcon" />. The swap is the field's own state, never written to the parameters.
+    /// </summary>
+    internal string? EffectiveEndIcon =>
+        _showAlternativeEndIcon && !string.IsNullOrWhiteSpace(EndIconAlternative) ? EndIconAlternative : EndIcon;
+
+    /// <summary>
+    ///     The click handler of the end icon button, bound to this field so the field renders again afterwards.
+    /// </summary>
+    internal EventCallback<MouseEventArgs> EndIconClickCallback =>
+        _endIconClickCallback ??= EventCallback.Factory.Create<MouseEventArgs>(this, HandleEndIconClick);
+
+    /// <summary>
+    ///     Whether the error text shows: the field has validation messages and <see cref="ShowErrorText" /> is on.
+    /// </summary>
+    internal bool ShowsErrorText => ShowErrorText && HasError;
+
+    /// <summary>
+    ///     The messages the error text shows, empty when it doesn't show.
+    /// </summary>
+    internal IReadOnlyList<string> ShownErrorMessages =>
+        ShowsErrorText ? EditContext.GetValidationMessages(FieldIdentifier).ToList() : [];
+
+    /// <summary>
+    ///     The helper text that shows: none while the error text replaces it, or when it is turned off or empty.
+    /// </summary>
+    internal string? ShownHelperText =>
+        !ShowsErrorText && DisplayHelperText && !string.IsNullOrEmpty(EffectiveHelperText) ? EffectiveHelperText : null;
+
+    internal string ErrorTextId => $"{Id}-error";
+
+    internal string HelperTextId => $"{Id}-helper";
+
+    internal string LabelId => $"{Id}-label";
+
+    /// <summary>
+    ///     Whether the control is an element a <c>label</c>'s <c>for</c> can point at, such as an input. A field
+    ///     whose control is a div names it through <c>aria-labelledby</c> instead, and its label has no <c>for</c>.
+    /// </summary>
+    internal virtual bool ControlIsLabelable => true;
+
+    /// <summary>
+    ///     The control's <c>aria-describedby</c>: the id of the error text or helper text the shell renders,
+    ///     or null, which leaves the attribute out, when it renders neither.
+    /// </summary>
+    protected string? FieldDescribedBy =>
+        ShowsErrorText ? ErrorTextId : ShownHelperText is not null ? HelperTextId : null;
 
     #endregion
 
     #region Accessibility Helpers
+
+    private const string DEFAULT_BUTTON_LABEL = "Action";
 
     protected virtual string? GetTitle() => !string.IsNullOrEmpty(Title) ? Title : HelperText;
 
@@ -58,48 +144,19 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
 
     #region Theming
 
-    protected virtual void SetThemeColors()
-    {
-        var colorName = ThemeColorScheme switch
-        {
-            ThemeColorScheme.Default => "default",
-            ThemeColorScheme.Primary => "primary",
-            ThemeColorScheme.Secondary => "secondary",
-            ThemeColorScheme.Success => "success",
-            ThemeColorScheme.Alert => "alert",
-            ThemeColorScheme.Warning => "warning",
-            ThemeColorScheme.Info => "info",
-            ThemeColorScheme.Dark => "dark",
-            ThemeColorScheme.Light => "light",
-            _ => "primary"
-        };
+    private const string ERROR_FIELD_STYLE =
+        "--mavi-field-border:var(--theme-alert-text);--mavi-field-border-hover:var(--theme-alert-text);" +
+        "--mavi-field-border-focus:var(--theme-alert-text);--mavi-field-text:var(--theme-default-nine);" +
+        "--mavi-field-text-focus:var(--theme-alert-text);";
 
-        ThemeTextLightColor = $"text-(--theme-{colorName}-eight)";
-        ThemeTextDarkColor = $"text-(--theme-{colorName}-nine)";
-        ThemeBorderLightColor = $"border-(--theme-{colorName}-eight)";
-        ThemeBorderDarkColor = $"border-(--theme-{colorName}-nine)";
-        ThemeBorderHoverColor = $"hover:border-(--theme-{colorName}-nine)";
+    // One style per scheme, built once: neutral at rest and on hover, the role's text color on focus.
+    private static readonly Dictionary<ThemeColorScheme, string> FieldStyleByScheme =
+        Enum.GetValues<ThemeColorScheme>().ToDictionary(scheme => scheme, scheme => BuildFieldStyle(ThemeRoleClasses.For(scheme).RoleName));
 
-        // Light scheme: the shared eight/nine formula makes the border read as a solid
-        // mid-gray, too close to the Dark variant. Shift only the border ramp lighter
-        // (resting < hover < focus), leaving label/icon text on the eight/nine text
-        // shades above so it stays legible.
-        if (ThemeColorScheme == ThemeColorScheme.Light)
-        {
-            ThemeBorderLightColor = Tailwind.Theme.Colors.Border.THEME_LIGHT_THREE_BORDER;
-            ThemeBorderDarkColor = Tailwind.Theme.Colors.Border.THEME_LIGHT_SEVEN_BORDER;
-            ThemeBorderHoverColor = Tailwind.Theme.Colors.Border.Hover.THEME_LIGHT_FIVE_BORDER_HOVER;
-        }
-
-        var (borderRest, borderHover, borderFocus) = ThemeColorScheme == ThemeColorScheme.Light
-            ? ("light-three", "light-five", "light-seven")
-            : ($"{colorName}-eight", $"{colorName}-nine", $"{colorName}-nine");
-
-        FieldThemeStyle =
-            $"--mavi-field-text: var(--theme-{colorName}-eight); --mavi-field-text-focus: var(--theme-{colorName}-nine); " +
-            $"--mavi-field-border: var(--theme-{borderRest}); --mavi-field-border-hover: var(--theme-{borderHover}); " +
-            $"--mavi-field-border-focus: var(--theme-{borderFocus});";
-    }
+    private static string BuildFieldStyle(string role) =>
+        "--mavi-field-border:var(--theme-default-eight);--mavi-field-border-hover:var(--theme-default-ten);" +
+        $"--mavi-field-border-focus:var(--theme-{role}-text);--mavi-field-text:var(--theme-default-nine);" +
+        $"--mavi-field-text-focus:var(--theme-{role}-text);";
 
     #endregion
 
@@ -122,15 +179,12 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
     protected bool AttributesInferred;
     protected bool IsEndIconLoading;
     private bool _hasManualError;
+    private bool _showAlternativeEndIcon;
+    private EventCallback<MouseEventArgs>? _endIconClickCallback;
 
-    protected readonly string TextAlertColor = Tailwind.Theme.Colors.Text.THEME_ALERT_EIGHT_TEXT;
-    protected readonly string BorderAlertColor = Tailwind.Theme.Colors.Border.THEME_ALERT_EIGHT_BORDER;
-
-    protected string ThemeTextLightColor = Tailwind.Theme.Colors.Text.THEME_PRIMARY_EIGHT_TEXT;
-    protected string ThemeTextDarkColor = Tailwind.Theme.Colors.Text.THEME_PRIMARY_NINE_TEXT;
-    protected string ThemeBorderLightColor = Tailwind.Theme.Colors.Border.THEME_PRIMARY_EIGHT_BORDER;
-    protected string ThemeBorderDarkColor = Tailwind.Theme.Colors.Border.THEME_PRIMARY_NINE_BORDER;
-    protected string ThemeBorderHoverColor = Tailwind.Theme.Colors.Border.Hover.THEME_PRIMARY_NINE_BORDER_HOVER;
+    // Inferred once from the model property's attributes.
+    private string _inferredLabel = string.Empty;
+    private bool _inferredRequired;
 
     #endregion
 
@@ -164,10 +218,11 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
     public bool EndIconDisabled { get; set; }
 
     /// <summary>
-    ///     Aria label for the end icon button for accessibility.
+    ///     Aria label for the end icon button for accessibility. When unset the button is labelled
+    ///     "Action", or "Search" in <c>MaviAutoComplete</c>.
     /// </summary>
     [Parameter]
-    public string ButtonLabel { get; set; } = "Action";
+    public string? ButtonLabel { get; set; }
 
     /// <summary>
     ///     When true, automatically infers Label, Required, and HelperText from model property attributes.
@@ -185,6 +240,14 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
     [Parameter]
     public bool Immediate { get; set; }
 
+    /// <summary>
+    ///     When true, the field shows its validation messages below itself, in place of its helper text, and links
+    ///     them with <c>aria-describedby</c>. Set to false when the app renders the messages itself; the field
+    ///     still shows its error colors and sets <c>aria-invalid</c>. Default is true.
+    /// </summary>
+    [Parameter]
+    public bool ShowErrorText { get; set; } = true;
+
     #endregion
 
     #region Lifecycle Methods
@@ -197,8 +260,6 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
         }
 
         base.OnParametersSet();
-
-        SetThemeColors();
 
         // Only infer once and only if enabled
         if (InferFromModelAttributes && !AttributesInferred)
@@ -272,6 +333,9 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
             }
 
             DetachValidationStateChangedListener();
+
+            // A removed field must not leave its message blocking the form, as InputBase does for its own.
+            _rejectionMessages?.Clear();
         }
 
         base.Dispose(disposing);
@@ -410,10 +474,7 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
             IsEndIconLoading = true;
             StateHasChanged();
 
-            if (!string.IsNullOrEmpty(EndIcon) && !string.IsNullOrWhiteSpace(EndIconAlternative))
-            {
-                (EndIcon, EndIconAlternative) = (EndIconAlternative, EndIcon);
-            }
+            ToggleEndIcon();
 
             // Invoke custom callback
             if (OnEndIconClick.HasDelegate)
@@ -428,6 +489,19 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
             // Hide loading state
             IsEndIconLoading = false;
             StateHasChanged();
+        }
+    }
+
+    /// <summary>
+    ///     The field's own response to an end icon click, before <see cref="OnEndIconClick" /> runs: the
+    ///     alternative icon takes the end icon's place, and back on the next click. The swap is private state,
+    ///     so a parent that renders again with the same parameters keeps it.
+    /// </summary>
+    private protected virtual void ToggleEndIcon()
+    {
+        if (!string.IsNullOrEmpty(EndIcon) && !string.IsNullOrWhiteSpace(EndIconAlternative))
+        {
+            _showAlternativeEndIcon = !_showAlternativeEndIcon;
         }
     }
 
@@ -490,6 +564,8 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
     /// </summary>
     public void ClearError()
     {
+        DiscardRejectedInput();
+
         // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
         if (EditContext == null || ValidationMessageStore == null || !_hasManualError)
         {
@@ -500,6 +576,102 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
         ValidationMessageStore.Clear(FieldIdentifier);
 
         EditContext.NotifyValidationStateChanged();
+    }
+
+    /// <summary>
+    ///     Drops the text an input rejected and the error it caused, so the field shows its bound value
+    ///     again. It does nothing when no text was rejected. <see cref="ClearError" /> calls it, which lets an
+    ///     app reset a field even when it sets the value the field already had.
+    /// </summary>
+    protected virtual void DiscardRejectedInput()
+    {
+        if (!InputRejected)
+        {
+            return;
+        }
+
+        ClearRejection();
+
+        if (EditContext is not null)
+        {
+            // Re-renders this field (see OnValidationStateChanged) and any validation message.
+            EditContext.NotifyValidationStateChanged();
+        }
+        else
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    // Text the field rejected on commit stays on screen with its message until the next commit, an outside
+    // value change or ClearError. The message lives in this component's own store, so the component can
+    // always take it back (InputBase never clears its parsing messages on those events).
+    private ValidationMessageStore? _rejectionMessages;
+
+    // The last value the component bound or was given; a different incoming Value was set from outside.
+    private TValue? _knownValue;
+
+    /// <summary>
+    ///     True while the field keeps text it rejected. Only this assembly's inputs that keep the user's text
+    ///     use it, hence private protected: the public base surface does not grow.
+    /// </summary>
+    private protected bool InputRejected { get; private set; }
+
+    /// <summary>
+    ///     Records the message once, the way InputBase records a parse failure, and marks the field rejected.
+    /// </summary>
+    private protected void RejectInput(string message)
+    {
+        InputRejected = true;
+
+        if (EditContext is null)
+        {
+            return;
+        }
+
+        _rejectionMessages ??= new ValidationMessageStore(EditContext);
+        _rejectionMessages.Clear(FieldIdentifier);
+        _rejectionMessages.Add(FieldIdentifier, message);
+
+        EditContext.NotifyFieldChanged(FieldIdentifier);
+        EditContext.NotifyValidationStateChanged();
+    }
+
+    /// <summary>
+    ///     Takes back the rejection and its message. Returns whether there was one.
+    /// </summary>
+    private protected bool ClearRejection()
+    {
+        if (!InputRejected)
+        {
+            return false;
+        }
+
+        InputRejected = false;
+        _rejectionMessages?.Clear(FieldIdentifier);
+
+        return true;
+    }
+
+    /// <summary>
+    ///     Remembers the current <see cref="InputBase{TValue}.Value" /> as the one the component itself bound.
+    /// </summary>
+    private protected void RememberValue() => _knownValue = Value;
+
+    /// <summary>
+    ///     True, once, when <see cref="InputBase{TValue}.Value" /> differs from the remembered one: it was set from
+    ///     outside, so the input shows it and drops what the user had typed.
+    /// </summary>
+    private protected bool ValueChangedFromOutside()
+    {
+        if (EqualityComparer<TValue>.Default.Equals(Value, _knownValue))
+        {
+            return false;
+        }
+
+        _knownValue = Value;
+
+        return true;
     }
 
     /// <summary>
@@ -545,23 +717,9 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
                 return;
             }
 
-            // Infer Label if not explicitly set
-            if (string.IsNullOrEmpty(Label))
-            {
-                var displayAttr = propertyInfo.GetCustomAttribute<DisplayAttribute>();
-                var displayNameAttr = propertyInfo.GetCustomAttribute<DisplayNameAttribute>();
-
-                Label = displayAttr?.Name
-                        ?? displayAttr?.GetName()
-                        ?? displayNameAttr?.DisplayName
-                        ?? SplitCamelCase(propertyInfo.Name);
-            }
-
-            // Infer Required if not explicitly set (default is false)
-            if (!Required)
-            {
-                Required = propertyInfo.GetCustomAttribute<RequiredAttribute>() != null;
-            }
+            // Kept apart from Label and Required: the parameters always win, and the field never writes them.
+            _inferredLabel = InferLabel(propertyInfo);
+            _inferredRequired = propertyInfo.GetCustomAttribute<RequiredAttribute>() != null;
 
             // Allow derived classes to infer type-specific attributes
             InferTypeSpecificAttributes(propertyInfo);
@@ -574,7 +732,31 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
     }
 
     /// <summary>
+    ///     The label a model property asks for: its <see cref="DisplayAttribute" /> name, else its
+    ///     <see cref="DisplayNameAttribute" />, else the property name split into words.
+    /// </summary>
+    protected static string InferLabel(PropertyInfo propertyInfo)
+    {
+        var displayAttr = propertyInfo.GetCustomAttribute<DisplayAttribute>();
+        var displayNameAttr = propertyInfo.GetCustomAttribute<DisplayNameAttribute>();
+
+        return displayAttr?.Name
+               ?? displayAttr?.GetName()
+               ?? displayNameAttr?.DisplayName
+               ?? SplitCamelCase(propertyInfo.Name);
+    }
+
+    /// <summary>
+    ///     The length limit a model property asks for: its <see cref="MaxLengthAttribute" />, else its
+    ///     <see cref="StringLengthAttribute" /> maximum, else none.
+    /// </summary>
+    protected static int? InferMaxLength(PropertyInfo propertyInfo) =>
+        propertyInfo.GetCustomAttribute<MaxLengthAttribute>()?.Length
+        ?? propertyInfo.GetCustomAttribute<StringLengthAttribute>()?.MaximumLength;
+
+    /// <summary>
     ///     Override in derived classes to infer type-specific attributes (e.g., Range, MaxLength, etc.)
+    ///     into the component's own fields; never write a parameter.
     /// </summary>
     protected virtual void InferTypeSpecificAttributes(PropertyInfo propertyInfo)
     {
@@ -607,10 +789,10 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
     #region CSS Class Builders (Shared Across All Components)
 
     // Tailwind only generates classes it finds written out in full, so the CSS-driven states below are
-    // literal strings. "peer" is the input; the label, icons and outline that follow it read its state.
+    // literal strings. "peer" is the control; the label, icons and outline that follow it read its state.
+    // Colors come from the --mavi-field-* variables of FieldThemeStyle and from the default ramp.
 
     private const string LABEL_FLOATED = "top-[4px] left-[11px] px-1 text-xs";
-    private const string LABEL_FLOATED_OUTLINED = "top-[5px] left-[11px] px-1 text-xs";
     private const string LABEL_FLOAT_ON_FOCUS = "peer-focus:top-[4px] peer-focus:left-[11px] peer-focus:px-1 peer-focus:text-xs";
 
     private const string LABEL_FLOAT_ON_VALUE =
@@ -621,19 +803,27 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
 
     private const string FIELD_TEXT = "text-(--mavi-field-text) peer-focus:text-(--mavi-field-text-focus)";
     private const string FIELD_TEXT_ACTIVE = "text-(--mavi-field-text-focus)";
+    private const string ERROR_TEXT = "text-(--theme-alert-text)";
 
+    // Disabled controls are exempt from the contrast minimum, so their text is lighter than the 4.5:1 of the rest.
+    private const string DISABLED_TEXT = "text-(--theme-default-six)";
+
+    // The outline lets the pointer through, so its hover color follows the control's hover (peer-hover).
+    // An errored field uses the same classes: FieldThemeStyle turns the variables to the error color.
     private const string FIELD_BORDER =
-        "border-(--mavi-field-border) hover:border-(--mavi-field-border-hover) peer-focus:border-2 peer-focus:border-(--mavi-field-border-focus)";
+        "border-(--mavi-field-border) peer-hover:border-(--mavi-field-border-hover) peer-focus:border-2 peer-focus:border-(--mavi-field-border-focus)";
 
     private const string FIELD_BORDER_ACTIVE = "!border-2 border-(--mavi-field-border-focus)";
 
-    // Read-only fields can take keyboard focus, so they keep showing it: accent color, 2px accent outline, no gray fill.
-    private const string READONLY_TEXT = "text-black/[0.38] peer-focus:text-(--mavi-field-text-focus)";
+    // Read-only fields can take keyboard focus, so they keep showing it: the role's color and a 2px outline.
+    private const string READONLY_TEXT = "text-(--theme-default-eight) peer-focus:text-(--mavi-field-text-focus)";
 
     private const string READONLY_BORDER =
-        "border-black/[0.23] bg-black/[0.04] peer-focus:border-2 peer-focus:border-(--mavi-field-border-focus) peer-focus:bg-transparent";
+        "border-(--mavi-field-border) peer-focus:border-2 peer-focus:border-(--mavi-field-border-focus)";
 
-    protected virtual string GetContainerClass()
+    private const string DISABLED_BORDER = "border-(--theme-default-three)";
+
+    protected internal virtual string GetContainerClass()
     {
         var heightClass = ElementSize switch
         {
@@ -645,16 +835,21 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
         return $"relative mt-[2px] {heightClass}";
     }
 
+    /// <summary>
+    ///     Text classes for a control: the field's neutral text color, lighter and with the not-allowed cursor
+    ///     while disabled.
+    /// </summary>
+    protected string GetControlTextClass() =>
+        Disabled
+            ? "cursor-not-allowed text-(--theme-default-six)"
+            : Readonly
+                ? "cursor-default text-(--mavi-field-text)"
+                : "text-(--mavi-field-text)";
+
     protected virtual string BuildInputClass()
     {
         // "peer" lets the label, icons and outline that follow react to this element's focus and content.
         const string baseClass = "peer block w-full h-full bg-transparent border-0 outline-none rounded transition-all duration-200";
-
-        var textColor = Disabled
-            ? "cursor-not-allowed text-black/[0.38]"
-            : Readonly
-                ? "cursor-default text-black/[0.87]"
-                : "text-black/[0.87]";
 
         var (padding, fontSize, lineHeight) = ElementSize switch
         {
@@ -664,7 +859,7 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
         };
 
         // The placeholder stays transparent: the floating label takes its place.
-        return $"{baseClass} {textColor} placeholder:text-transparent focus:outline-none focus:ring-0 {padding} {fontSize} {lineHeight}";
+        return $"{baseClass} {GetControlTextClass()} placeholder:text-transparent focus:outline-none focus:ring-0 {padding} {fontSize} {lineHeight}";
     }
 
     protected (string padding, string fontSize, string lineHeight) GetSizePadding(
@@ -675,10 +870,7 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
         string fontSize,
         string lineHeight)
     {
-        var hasStartIcon = !string.IsNullOrEmpty(StartIcon);
-        var hasEndIcon = !string.IsNullOrEmpty(EndIcon);
-
-        var padding = (hasStartIcon, hasEndIcon) switch
+        var padding = (HasStartIcon, HasEndIcon) switch
         {
             (true, true) => bothIconsPadding,
             (true, false) => iconPadding,
@@ -689,7 +881,22 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
         return (padding, fontSize, lineHeight);
     }
 
-    protected virtual string BuildLabelClass()
+    /// <summary>
+    ///     Whether the field reserves room for, and draws, a button at its end.
+    /// </summary>
+    protected internal virtual bool HasEndIcon => !string.IsNullOrEmpty(EndIcon);
+
+    /// <summary>
+    ///     Whether the field reserves room for, and draws, <see cref="StartIcon" />.
+    /// </summary>
+    internal virtual bool HasStartIcon => !string.IsNullOrEmpty(StartIcon);
+
+    /// <summary>
+    ///     Whether the end icon shows a spinner instead of its button.
+    /// </summary>
+    internal virtual bool IsEndIconBusy => IsEndIconLoading;
+
+    protected internal virtual string BuildLabelClass()
     {
         const string baseClass = "absolute transition-all duration-200 pointer-events-none leading-none -translate-y-1/2";
 
@@ -697,17 +904,16 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
 
         if (ForceLabelFloating)
         {
-            // Disabled and readonly labels carry their own outline, which sits one pixel lower.
-            position = Disabled || Readonly ? LABEL_FLOATED_OUTLINED : LABEL_FLOATED;
+            position = LABEL_FLOATED;
         }
         else
         {
             // At rest the label sits inside the field like a placeholder; CSS floats it on focus or content.
             var (left, fontSize) = ElementSize switch
             {
-                ElementSize.Small => (!string.IsNullOrEmpty(StartIcon) ? "left-[37px]" : "left-3", "text-sm"),
-                ElementSize.Large => (!string.IsNullOrEmpty(StartIcon) ? "left-[38px]" : "left-4", "text-base"),
-                _ => (!string.IsNullOrEmpty(StartIcon) ? "left-[37px]" : "left-3.5", "text-base")
+                ElementSize.Small => (HasStartIcon ? "left-[37px]" : "left-3", "text-sm"),
+                ElementSize.Large => (HasStartIcon ? "left-[38px]" : "left-4", "text-base"),
+                _ => (HasStartIcon ? "left-[37px]" : "left-3.5", "text-base")
             };
 
             position = FloatsLabelOnValue
@@ -715,25 +921,17 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
                 : $"{GetLabelAsPlaceholderTopOffset()} {left} {fontSize} {LABEL_FLOAT_ON_FOCUS}";
         }
 
-        var outline = Disabled
-            ? "border-black/[0.12] bg-white border border-solid rounded pb-[2px] z-10"
-            : Readonly
-                ? "border-black/[0.24] bg-white border border-solid rounded pb-[2px] z-10"
-                : null;
-
         var color = HasError
-            ? TextAlertColor
-            : ShowActiveState
+            ? ERROR_TEXT
+            : IsActive
                 ? FIELD_TEXT_ACTIVE
                 : Disabled
-                    ? "text-black/[0.23]"
+                    ? DISABLED_TEXT
                     : Readonly
                         ? READONLY_TEXT
                         : FIELD_TEXT;
 
-        return outline is null
-            ? $"{baseClass} {position} {color}"
-            : $"{baseClass} {position} {outline} {color}";
+        return $"{baseClass} {position} {color}";
     }
 
     protected virtual string GetLabelAsPlaceholderTopOffset()
@@ -748,29 +946,26 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
         return topOffset;
     }
 
-    protected virtual string BuildFieldsetClass()
+    protected internal virtual string BuildFieldsetClass()
     {
         const string baseClass = "absolute inset-0 pointer-events-none rounded border border-solid m-0 p-0 transition-all duration-200";
 
-        var state = HasError
-            ? $"!border-2 {BorderAlertColor}"
-            : ShowActiveState
-                ? FIELD_BORDER_ACTIVE
-                : Disabled
-                    ? "border-black/[0.12] bg-black/[0.04]"
-                    : Readonly
-                        ? READONLY_BORDER
-                        : FIELD_BORDER;
+        // HasError is never set for disabled or readonly fields; an errored field draws FIELD_BORDER in the error color.
+        var state = IsActive
+            ? FIELD_BORDER_ACTIVE
+            : Disabled
+                ? DISABLED_BORDER
+                : Readonly
+                    ? READONLY_BORDER
+                    : FIELD_BORDER;
 
         return $"{baseClass} {state}";
     }
 
-    protected virtual string BuildLegendClass()
+    protected internal virtual string BuildLegendClass()
     {
         // The invisible legend widens to cut the outline where the floating label sits.
-        const string baseClass = "px-0 text-xs transition-all duration-200 invisible whitespace-nowrap leading-none";
-
-        var margin = Disabled || Readonly ? "ml-2.5" : "ml-1.5";
+        const string baseClass = "ml-1.5 px-0 text-xs transition-all duration-200 invisible whitespace-nowrap leading-none";
 
         var width = ForceLabelFloating
             ? "max-w-full"
@@ -778,24 +973,22 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
                 ? $"max-w-0 {LEGEND_OPEN_ON_FOCUS} {LEGEND_OPEN_ON_VALUE}"
                 : $"max-w-0 {LEGEND_OPEN_ON_FOCUS}";
 
-        return $"{baseClass} {margin} {width}";
+        return $"{baseClass} {width}";
     }
 
-    protected virtual string BuildRequiredAsteriskClass() => $"ml-0.5 {TextAlertColor}";
+    protected internal virtual string BuildRequiredAsteriskClass() => $"ml-0.5 {ERROR_TEXT}";
 
-    protected virtual string GetStartIconClass()
-    {
-        // HasError is never set for disabled or readonly fields.
-        var color = Disabled
-            ? "text-black/[0.23]"
-            : Readonly
-                ? READONLY_TEXT
-                : GetAccentTextColor();
+    protected internal virtual string GetStartIconClass() =>
+        $"absolute flex {GetIconTopOffset()} -translate-y-1/2 left-3 pointer-events-none transition-colors duration-200 z-10 {GetAdornmentTextColor()}";
 
-        return $"absolute flex {GetIconTopOffset()} -translate-y-1/2 left-3 pointer-events-none transition-colors duration-200 z-10 {color}";
-    }
+    /// <summary>
+    ///     Classes for an icon at the field's end that is not a button, such as a dropdown's arrow. It lets the
+    ///     pointer through to the control beneath it.
+    /// </summary>
+    protected string GetEndAdornmentClass() =>
+        $"absolute flex {GetIconTopOffset()} -translate-y-1/2 right-2 pointer-events-none transition-colors duration-200 z-10 {GetAdornmentTextColor()}";
 
-    protected virtual string GetEndIconClass() => BuildEndIconClass(Disabled || EndIconDisabled);
+    protected internal virtual string GetEndIconClass() => BuildEndIconClass(Disabled || EndIconDisabled);
 
     /// <summary>
     ///     Classes for a button at the end of the field. A disabled button is gray and shows the not-allowed cursor.
@@ -803,8 +996,8 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
     protected string BuildEndIconClass(bool isDisabled)
     {
         var state = isDisabled
-            ? "cursor-not-allowed text-black/[0.38]"
-            : $"cursor-pointer hover:bg-black/[0.04] active:bg-black/[0.1] {GetAccentTextColor()}";
+            ? $"cursor-not-allowed {DISABLED_TEXT}"
+            : $"cursor-pointer hover:bg-(--theme-default-two) active:bg-(--theme-default-three) {GetAccentTextColor()}";
 
         var buttonSize = ElementSize switch
         {
@@ -813,24 +1006,32 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
             _ => "w-7 h-7"
         };
 
-        return $"absolute {GetIconTopOffset()} -translate-y-1/2 right-[8px] transition-colors duration-200 z-10 flex items-center justify-center rounded-full focus:outline-none {state} {buttonSize}";
+        return $"absolute {GetIconTopOffset()} -translate-y-1/2 right-[8px] transition-colors duration-200 z-10 flex items-center justify-center rounded-full {state} {buttonSize}";
     }
 
-    protected virtual string GetEndIconLoadingClass() =>
-        $"absolute {GetIconTopOffset()} -translate-y-1/2 right-[8px] z-10 flex items-center justify-center {GetAccentTextColor()}";
+    protected internal virtual string GetEndIconLoadingClass() =>
+        $"absolute {GetIconTopOffset()} -translate-y-1/2 right-[8px] z-10 flex items-center justify-center pointer-events-none {GetAccentTextColor()}";
 
     /// <summary>
-    ///     Text color for the field's label-colored parts: red with an error, the accent while active
-    ///     (from CSS focus, or from the server for open lists), otherwise the resting theme color.
+    ///     Text color for the field's label-colored parts: the error color with an error, the role's color
+    ///     while active (from CSS focus, or from the server for open lists), otherwise the neutral field color.
     /// </summary>
     protected string GetAccentTextColor() =>
         HasError
-            ? TextAlertColor
-            : ShowActiveState
+            ? ERROR_TEXT
+            : IsActive
                 ? FIELD_TEXT_ACTIVE
                 : FIELD_TEXT;
 
-    protected virtual string GetLoadingSpinnerSize()
+    // Icons that are not buttons: lighter while disabled, the read-only color while read-only.
+    private string GetAdornmentTextColor() =>
+        Disabled
+            ? DISABLED_TEXT
+            : Readonly
+                ? READONLY_TEXT
+                : GetAccentTextColor();
+
+    protected internal virtual string GetLoadingSpinnerSize()
     {
         var size = ElementSize switch
         {

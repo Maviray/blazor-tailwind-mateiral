@@ -1,52 +1,28 @@
-﻿@namespace Maviray.Blazor.Components.Material.Components.DataDisplay.MaviToastr
+﻿@using Maviray.Blazor.Components.Core.Services
 @using Maviray.Blazor.Components.Material.Constants
+@using Microsoft.AspNetCore.Components.Sections
+@using Microsoft.Extensions.DependencyInjection
+@using Microsoft.Extensions.Logging
 @inherits MaviComponentBase
 @implements IDisposable
 
-<div id="@Id" class="@ContainerClass" role="region" aria-live="polite" aria-relevant="additions removals">
-    @foreach (var toast in VisibleToasts)
-    {
-        var colors = GetColorClasses(toast.ThemeColorScheme, toast.ElementVariant);
-        var typography = GetTypographyClasses(toast.ElementSize);
-        var spacing = GetSpacingClasses(toast.ElementSize);
-        var closeBtn = GetCloseButtonClasses(toast.ThemeColorScheme, toast.ElementVariant, toast.ElementSize);
-        var progress = GetProgressBarClasses(toast.ThemeColorScheme, toast.ElementVariant);
-
-        <div class="@($"pointer-events-auto w-[min(28rem,calc(100vw-2rem))] rounded-sm shadow-lg overflow-hidden {colors} {spacing}")"
-             @key="toast.Id"
-             role="status">
-            <div class="flex items-start gap-3">
-                <div class="min-w-0 flex-1">
-                    @if (!string.IsNullOrWhiteSpace(toast.Title))
-                    {
-                        <div class="@($"{typography.Title} mb-1")">@toast.Title</div>
-                    }
-                    <div class="@($"{typography.Body} break-words")">@toast.Message</div>
-                </div>
-
-                @if (toast.Closable)
-                {
-                    <button type="button"
-                            class="@closeBtn"
-                            aria-label="Close notification"
-                            @onclick="() => RequestCloseAsync(toast.Id)">
-                        <span aria-hidden="true">✕</span>
-                    </button>
-                }
-            </div>
-
-            @if (ShouldShowProgress(toast))
-            {
-                var ms = Math.Max(1, (int)toast.Duration!.Value.TotalMilliseconds);
-                <div class="mt-3 h-1 w-full bg-black/10">
-                    <div class="@($"h-1 w-full {progress} mavi-toast-progress")"
-                         style="animation-duration: @(ms)ms;">
-                    </div>
-                </div>
-            }
-        </div>
-    }
-</div>
+@*
+    While a dialog is open, the page around it is inert and beneath the browser's top layer, so the toasts render inside
+    the topmost open dialog, through its section. The section's outlet keeps the toasts' elements only while its content
+    is an equal delegate (same method, same target), so the content captures nothing but this component: a captured
+    local would build the toasts again on every render.
+*@
+@{
+    var top = ToastLayer.Top;
+}
+@if (top is null)
+{
+    @ToastContainer
+}
+else
+{
+    <SectionContent SectionId="@top" @key="top">@ToastContainer</SectionContent>
+}
 
 @code {
 
@@ -76,38 +52,203 @@
     [Parameter]
     public EventCallback<string> OnClose { get; set; }
 
-    // Track which IDs already have an auto-dismiss scheduled, to avoid re-scheduling on re-render.
-    private readonly HashSet<string> _scheduled = new(StringComparer.Ordinal);
+    [Inject]
+    private IServiceProvider Services { get; set; } = default!;
 
-    // Cancels pending auto-dismiss timers when the toaster is disposed.
-    private readonly CancellationTokenSource _disposeCts = new();
+    [Inject]
+    private MaviToastLayer ToastLayer { get; set; } = default!;
+
+    private TimeProvider? _timeProvider;
+
+    private TimeProvider Time => _timeProvider ??= Services.GetService<TimeProvider>() ?? TimeProvider.System;
+
+    // One timer per visible toast that has a Duration.
+    private readonly Dictionary<string, ToastTimer> _timers = new(StringComparer.Ordinal);
+
+    private bool _disposed;
+
+    private sealed class ToastTimer
+    {
+        public required TimeSpan Duration { get; init; }
+        public required TimeSpan Remaining { get; set; }
+        public DateTimeOffset StartedAt { get; set; }
+        public CancellationTokenSource? Cts { get; set; }
+        public bool Hovered { get; set; }
+        public bool Focused { get; set; }
+        public bool Paused => Cts is null;
+    }
 
     private IReadOnlyList<MaviToastNotification> VisibleToasts =>
         OrderToasts(Notifications)
             .Take(MaxVisible <= 0 ? int.MaxValue : MaxVisible)
             .ToArray();
 
-    protected override void OnParametersSet()
+    protected override void OnInitialized()
     {
-        if (!AutoDismiss || !OnClose.HasDelegate)
+        base.OnInitialized();
+
+        ToastLayer.Changed += HandleToastLayerChanged;
+    }
+
+    // The toasts move: into the top dialog, to the one below it, or back to the page. Their elements are built again
+    // there, so the old ones never send mouseleave or focusout, and each progress bar starts again from full. Every
+    // pause ends, and each timer starts again with the toast's full Duration, in step with its bar.
+    private void HandleToastLayerChanged() => _ = InvokeAsync(() =>
+    {
+        if (_disposed)
             return;
 
-        foreach (var toast in Notifications)
+        // A snapshot: a timer with a zero Duration closes its toast at once, and leaves the dictionary.
+        foreach (var (id, timer) in _timers.ToArray())
         {
-            if (toast.Duration is null)
-                continue;
-
-            if (!_scheduled.Add(toast.Id))
-                continue;
-
-            _ = ScheduleDismissAsync(toast);
+            timer.Hovered = false;
+            timer.Focused = false;
+            timer.Cts?.Cancel();
+            timer.Cts?.Dispose();
+            timer.Remaining = timer.Duration;
+            Start(id, timer);
         }
+
+        StateHasChanged();
+    });
+
+    protected override void OnParametersSet()
+    {
+        SyncTimers();
 
         if (EnableLifeCycleLogging)
         {
             Logger?.LogDebugLifeCycle(Id, GetType());
         }
     }
+
+    // Starts timers for toasts that are visible, and drops timers for toasts that are gone or hidden.
+    private void SyncTimers()
+    {
+        if (_disposed)
+            return;
+
+        var wanted = AutoDismiss && OnClose.HasDelegate
+            ? VisibleToasts.Where(t => t.Duration is not null).ToDictionary(t => t.Id, StringComparer.Ordinal)
+            : new Dictionary<string, MaviToastNotification>(StringComparer.Ordinal);
+
+        foreach (var id in _timers.Keys.Where(id => !wanted.ContainsKey(id)).ToArray())
+        {
+            _timers[id].Cts?.Cancel();
+            _timers[id].Cts?.Dispose();
+            _timers.Remove(id);
+        }
+
+        foreach (var (id, toast) in wanted)
+        {
+            if (_timers.ContainsKey(id))
+                continue;
+
+            var timer = new ToastTimer { Duration = toast.Duration!.Value, Remaining = toast.Duration.Value };
+            _timers[id] = timer;
+            Start(id, timer);
+        }
+    }
+
+    private void Start(string id, ToastTimer timer)
+    {
+        var cts = new CancellationTokenSource();
+        timer.Cts = cts;
+        timer.StartedAt = Time.GetUtcNow();
+        _ = RunTimerAsync(id, timer, cts);
+    }
+
+    private void SetHovered(string id, bool value)
+    {
+        if (_disposed || !_timers.TryGetValue(id, out var timer))
+            return;
+
+        timer.Hovered = value;
+        UpdateRunState(id, timer);
+    }
+
+    private void SetFocused(string id, bool value)
+    {
+        if (_disposed || !_timers.TryGetValue(id, out var timer))
+            return;
+
+        timer.Focused = value;
+        UpdateRunState(id, timer);
+    }
+
+    // The timer runs only while the toast is neither hovered nor focused.
+    private void UpdateRunState(string id, ToastTimer timer)
+    {
+        var shouldPause = timer.Hovered || timer.Focused;
+
+        if (shouldPause == timer.Paused)
+            return;
+
+        if (!shouldPause)
+        {
+            Start(id, timer);
+            return;
+        }
+
+        var elapsed = Time.GetUtcNow() - timer.StartedAt;
+        timer.Remaining = elapsed >= timer.Remaining ? TimeSpan.Zero : timer.Remaining - elapsed;
+        timer.Cts!.Cancel();
+        timer.Cts.Dispose();
+        timer.Cts = null;
+    }
+
+    private bool IsPaused(string id) => _timers.TryGetValue(id, out var timer) && timer.Paused;
+
+    // The toasts' container: rendered in place, or given to the top dialog's section.
+    private RenderFragment ToastContainer => @<div id="@Id" class="@ContainerClass" role="region" aria-live="polite" aria-relevant="additions removals">
+        @foreach (var toast in VisibleToasts)
+        {
+            var colors = GetColorClasses(toast.ThemeColorScheme, toast.ElementVariant);
+            var typography = GetTypographyClasses(toast.ElementSize);
+            var spacing = GetSpacingClasses(toast.ElementSize);
+            var closeBtn = GetCloseButtonClasses(toast.ThemeColorScheme, toast.ElementVariant, toast.ElementSize);
+            var progress = GetProgressBarClasses(toast.ThemeColorScheme, toast.ElementVariant);
+
+            <div class="@($"pointer-events-auto w-[min(28rem,calc(100vw-2rem))] rounded-sm shadow-lg overflow-hidden {colors} {spacing}")"
+                 @key="toast.Id"
+                 data-toast-id="@toast.Id"
+                 @onmouseenter="() => SetHovered(toast.Id, true)"
+                 @onmouseleave="() => SetHovered(toast.Id, false)"
+                 @onfocusin="() => SetFocused(toast.Id, true)"
+                 @onfocusout="() => SetFocused(toast.Id, false)"
+                 role="status">
+                <div class="flex items-start gap-3">
+                    <div class="min-w-0 flex-1">
+                        @if (!string.IsNullOrWhiteSpace(toast.Title))
+                        {
+                            <div class="@($"{typography.Title} mb-1")">@toast.Title</div>
+                        }
+                        <div class="@($"{typography.Body} break-words")">@toast.Message</div>
+                    </div>
+
+                    @if (toast.Closable)
+                    {
+                        <button type="button"
+                                class="@closeBtn"
+                                aria-label="Close notification"
+                                @onclick="() => RequestCloseAsync(toast.Id)">
+                            <MaviIcon Name="IconName.XMark" Size="IconSize.ExtraSmall" />
+                        </button>
+                    }
+                </div>
+
+                @if (ShouldShowProgress(toast))
+                {
+                    var ms = Math.Max(1, (int)toast.Duration!.Value.TotalMilliseconds);
+                    <div class="mt-3 h-1 w-full bg-(--color-black)/10">
+                        <div class="@($"h-1 w-full {progress} mavi-toast-progress {(IsPaused(toast.Id) ? "[animation-play-state:paused]" : "")}")"
+                             style="animation-duration: @(ms)ms;">
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>;
 
     private IEnumerable<MaviToastNotification> OrderToasts(IEnumerable<MaviToastNotification> toasts)
     {
@@ -116,24 +257,41 @@
             : toasts.OrderBy(t => t.CreatedAtOrNow).ThenBy(t => t.Id, StringComparer.Ordinal);
     }
 
-    private async Task ScheduleDismissAsync(MaviToastNotification toast)
+    private async Task RunTimerAsync(string id, ToastTimer timer, CancellationTokenSource cts)
     {
+        var token = cts.Token;
+
         try
         {
-            // Defensive: Duration exists here
-            await Task.Delay(toast.Duration!.Value, _disposeCts.Token);
+            await Task.Delay(timer.Remaining, Time, token);
 
-            // Item might already be removed by parent; we still fire OnClose (idempotent in parent).
-            await RequestCloseAsync(toast.Id);
+            // The continuation runs off the renderer's context, so hop back before touching state.
+            await InvokeAsync(async () =>
+            {
+                // Paused, replaced or disposed while the continuation was queued.
+                if (_disposed || token.IsCancellationRequested
+                    || !_timers.TryGetValue(id, out var current) || !ReferenceEquals(current, timer))
+                    return;
+
+                _timers.Remove(id);
+                cts.Dispose();
+
+                // Item might already be removed by parent; we still fire OnClose (idempotent in parent).
+                await RequestCloseAsync(id);
+            });
         }
-        catch
+        catch (OperationCanceledException)
         {
-            // no-op: avoid throwing on unobserved task
+            // Paused, hidden or disposed.
         }
-        finally
+        catch (ObjectDisposedException)
         {
-            // If parent keeps same ID and reuses it later, allow rescheduling.
-            _scheduled.Remove(toast.Id);
+            // Renderer or component already gone.
+        }
+        catch (Exception ex)
+        {
+            // Observe the exception so it never surfaces as an unobserved task exception.
+            Logger?.LogError(ex, "Toast auto-dismiss failed for {ToastId}", id);
         }
     }
 
@@ -152,8 +310,18 @@
 
     public void Dispose()
     {
-        _disposeCts.Cancel();
-        _disposeCts.Dispose();
+        _disposed = true;
+
+        ToastLayer.Changed -= HandleToastLayerChanged;
+
+        foreach (var timer in _timers.Values)
+        {
+            timer.Cts?.Cancel();
+            timer.Cts?.Dispose();
+            timer.Cts = null;
+        }
+
+        _timers.Clear();
     }
 
     private static bool ShouldShowProgress(MaviToastNotification toast)
@@ -188,29 +356,13 @@
 
     private static string GetColorClasses(ThemeColorScheme scheme, ElementVariant variant)
     {
+        var set = ThemeRoleClasses.For(scheme);
+
         return variant switch
         {
-            ElementVariant.Filled => Combine(
-                "border",
-                GetFilledBackground(scheme),
-                GetFilledText(scheme),
-                GetFilledBorder(scheme)
-            ),
-
-            ElementVariant.Outlined => Combine(
-                "border bg-neutral-50",
-                GetOutlinedBorder(scheme),
-                GetOutlinedText(scheme)
-            ),
-
-            ElementVariant.Text => Combine(
-                "border",
-                GetTextVariantBackgroundTint(scheme),
-                GetTextVariantDarkText(scheme),
-                GetTextVariantSubtleBorder(scheme)
-            ),
-
-            _ => "border bg-white text-black"
+            ElementVariant.Filled => $"border border-transparent {set.Fill} {set.OnFill}",
+            ElementVariant.Outlined => $"border bg-(--color-white) {set.Border} {set.Text}",
+            _ => $"border {set.Tonal} {set.OnTonal} {set.TonalBorder}"
         };
     }
 
@@ -218,171 +370,24 @@
     {
         const string baseClass = "flex items-center justify-center rounded-full p-2 transition-colors cursor-pointer";
 
-        if (scheme == ThemeColorScheme.Dark && variant == ElementVariant.Filled)
-        {
-            return $"hover:bg-white/5 text-current {baseClass} {GetCloseButtonSize(size)}";
-        }
-
-        return $"hover:bg-black/5 text-current {baseClass} {GetCloseButtonSize(size)}";
+        // The hover tint follows the toast's text color, so it works on filled and outlined toasts alike.
+        return $"hover:bg-current/10 text-current {baseClass} {GetCloseButtonSize(size)}";
     }
 
     private static string GetCloseButtonSize(ElementSize size)
     {
         return size switch
         {
-            ElementSize.Large => "w-10 h-10 text-base",
-            ElementSize.Small => "w-6 h-6 text-xs",
-            _ => "w-8 h-8 text-sm"
+            ElementSize.Large => "w-10 h-10",
+            ElementSize.Small => "w-6 h-6",
+            _ => "w-8 h-8"
         };
     }
 
     private static string GetProgressBarClasses(ThemeColorScheme scheme, ElementVariant variant)
     {
-        return variant switch
-        {
-            ElementVariant.Filled => GetProgressAccentFilled(scheme),
-            ElementVariant.Outlined => GetProgressAccentOutlined(scheme),
-            _ => GetProgressAccentText(scheme)
-        };
+        // On a filled toast the bar takes the text color, so it always contrasts with the fill.
+        return variant == ElementVariant.Filled ? "bg-current" : ThemeRoleClasses.For(scheme).Fill;
     }
-
-    private static string Combine(params string?[] classes)
-        => string.Join(" ", classes.Where(s => !string.IsNullOrWhiteSpace(s)));
-
-    private static string GetFilledBackground(ThemeColorScheme scheme) => scheme switch
-    {
-        ThemeColorScheme.Primary => "bg-(--theme-primary-six)",
-        ThemeColorScheme.Secondary => "bg-(--theme-secondary-six)",
-        ThemeColorScheme.Success => "bg-(--theme-success-six)",
-        ThemeColorScheme.Alert => "bg-(--theme-alert-six)",
-        ThemeColorScheme.Warning => "bg-(--theme-warning-six)",
-        ThemeColorScheme.Info => "bg-(--theme-info-six)",
-        ThemeColorScheme.Dark => "bg-(--theme-dark-nine)",
-        ThemeColorScheme.Light => "bg-(--theme-light-one)",
-        _ => "bg-(--theme-default-nine)"
-    };
-
-    private static string GetFilledText(ThemeColorScheme scheme) => scheme switch
-    {
-        ThemeColorScheme.Light => "text-(--theme-dark-nine)",
-        _ => "text-white"
-    };
-
-    private static string GetFilledBorder(ThemeColorScheme scheme) => scheme switch
-    {
-        ThemeColorScheme.Primary => "border-(--theme-primary-seven)",
-        ThemeColorScheme.Secondary => "border-(--theme-secondary-seven)",
-        ThemeColorScheme.Success => "border-(--theme-success-seven)",
-        ThemeColorScheme.Alert => "border-(--theme-alert-seven)",
-        ThemeColorScheme.Warning => "border-(--theme-warning-seven)",
-        ThemeColorScheme.Info => "border-(--theme-info-seven)",
-        ThemeColorScheme.Dark => "border-(--theme-dark-seven)",
-        ThemeColorScheme.Light => "border-(--theme-light-seven)",
-        _ => "border-(--theme-default-seven)"
-    };
-
-    private static string GetOutlinedBorder(ThemeColorScheme scheme) => scheme switch
-    {
-        ThemeColorScheme.Primary => "border-(--theme-primary-six)",
-        ThemeColorScheme.Secondary => "border-(--theme-secondary-six)",
-        ThemeColorScheme.Success => "border-(--theme-success-six)",
-        ThemeColorScheme.Alert => "border-(--theme-alert-six)",
-        ThemeColorScheme.Warning => "border-(--theme-warning-six)",
-        ThemeColorScheme.Info => "border-(--theme-info-six)",
-        ThemeColorScheme.Dark => "border-(--theme-dark-six)",
-        ThemeColorScheme.Light => "border-(--theme-light-four)",
-        _ => "border-(--theme-default-four)"
-    };
-
-    private static string GetOutlinedText(ThemeColorScheme scheme) => scheme switch
-    {
-        ThemeColorScheme.Primary => "text-(--theme-primary-nine)",
-        ThemeColorScheme.Secondary => "text-(--theme-secondary-nine)",
-        ThemeColorScheme.Success => "text-(--theme-success-nine)",
-        ThemeColorScheme.Alert => "text-(--theme-alert-nine)",
-        ThemeColorScheme.Warning => "text-(--theme-warning-nine)",
-        ThemeColorScheme.Info => "text-(--theme-info-nine)",
-        ThemeColorScheme.Dark => "text-(--theme-dark-nine)",
-        ThemeColorScheme.Light => "text-(--theme-light-nine)",
-        _ => "text-(--theme-default-nine)"
-    };
-
-    private static string GetTextVariantBackgroundTint(ThemeColorScheme scheme) => scheme switch
-    {
-        ThemeColorScheme.Primary => "bg-(--theme-primary-one)",
-        ThemeColorScheme.Secondary => "bg-(--theme-secondary-one)",
-        ThemeColorScheme.Success => "bg-(--theme-success-one)",
-        ThemeColorScheme.Alert => "bg-(--theme-alert-one)",
-        ThemeColorScheme.Warning => "bg-(--theme-warning-one)",
-        ThemeColorScheme.Info => "bg-(--theme-info-one)",
-        ThemeColorScheme.Dark => "bg-(--theme-dark-one)",
-        ThemeColorScheme.Light => "bg-(--theme-light-one)",
-        _ => "bg-(--theme-default-one)"
-    };
-
-    private static string GetTextVariantDarkText(ThemeColorScheme scheme) => scheme switch
-    {
-        ThemeColorScheme.Primary => "text-(--theme-primary-nine)",
-        ThemeColorScheme.Secondary => "text-(--theme-secondary-nine)",
-        ThemeColorScheme.Success => "text-(--theme-success-nine)",
-        ThemeColorScheme.Alert => "text-(--theme-alert-nine)",
-        ThemeColorScheme.Warning => "text-(--theme-warning-nine)",
-        ThemeColorScheme.Info => "text-(--theme-info-nine)",
-        ThemeColorScheme.Dark => "text-(--theme-dark-nine)",
-        ThemeColorScheme.Light => "text-(--theme-light-nine)",
-        _ => "text-(--theme-default-nine)"
-    };
-
-    private static string GetTextVariantSubtleBorder(ThemeColorScheme scheme) => scheme switch
-    {
-        ThemeColorScheme.Primary => "border-(--theme-primary-two)",
-        ThemeColorScheme.Secondary => "border-(--theme-secondary-two)",
-        ThemeColorScheme.Success => "border-(--theme-success-two)",
-        ThemeColorScheme.Alert => "border-(--theme-alert-two)",
-        ThemeColorScheme.Warning => "border-(--theme-warning-two)",
-        ThemeColorScheme.Info => "border-(--theme-info-two)",
-        ThemeColorScheme.Dark => "border-(--theme-dark-two)",
-        ThemeColorScheme.Light => "border-(--theme-light-two)",
-        _ => "border-(--theme-default-two)"
-    };
-
-    private static string GetProgressAccentFilled(ThemeColorScheme scheme) => scheme switch
-    {
-        ThemeColorScheme.Primary => "bg-(--theme-primary-two)",
-        ThemeColorScheme.Secondary => "bg-(--theme-secondary-two)",
-        ThemeColorScheme.Success => "bg-(--theme-success-two)",
-        ThemeColorScheme.Alert => "bg-(--theme-alert-two)",
-        ThemeColorScheme.Warning => "bg-(--theme-warning-two)",
-        ThemeColorScheme.Info => "bg-(--theme-info-two)",
-        ThemeColorScheme.Dark => "bg-(--theme-dark-two)",
-        ThemeColorScheme.Light => "bg-(--theme-dark-nine)",
-        _ => "bg-(--theme-default-two)"
-    };
-
-    private static string GetProgressAccentOutlined(ThemeColorScheme scheme) => scheme switch
-    {
-        ThemeColorScheme.Primary => "bg-(--theme-primary-six)",
-        ThemeColorScheme.Secondary => "bg-(--theme-secondary-six)",
-        ThemeColorScheme.Success => "bg-(--theme-success-six)",
-        ThemeColorScheme.Alert => "bg-(--theme-alert-six)",
-        ThemeColorScheme.Warning => "bg-(--theme-warning-six)",
-        ThemeColorScheme.Info => "bg-(--theme-info-six)",
-        ThemeColorScheme.Dark => "bg-(--theme-dark-six)",
-        ThemeColorScheme.Light => "bg-(--theme-dark-six)",
-        _ => "bg-(--theme-default-six)"
-    };
-
-    private static string GetProgressAccentText(ThemeColorScheme scheme) => scheme switch
-    {
-        ThemeColorScheme.Primary => "bg-(--theme-primary-six)",
-        ThemeColorScheme.Secondary => "bg-(--theme-secondary-six)",
-        ThemeColorScheme.Success => "bg-(--theme-success-six)",
-        ThemeColorScheme.Alert => "bg-(--theme-alert-six)",
-        ThemeColorScheme.Warning => "bg-(--theme-warning-six)",
-        ThemeColorScheme.Info => "bg-(--theme-info-six)",
-        ThemeColorScheme.Dark => "bg-(--theme-dark-six)",
-        ThemeColorScheme.Light => "bg-(--theme-dark-six)",
-        _ => "bg-(--theme-default-six)"
-    };
 
 }

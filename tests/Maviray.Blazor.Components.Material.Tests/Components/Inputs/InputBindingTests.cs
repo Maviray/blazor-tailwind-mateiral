@@ -1,4 +1,4 @@
-namespace Maviray.Blazor.Components.Material.Tests.Components.Inputs;
+﻿namespace Maviray.Blazor.Components.Material.Tests.Components.Inputs;
 
 /// <summary>
 ///     Inputs update their bound value when the user commits it (the change event), like Blazor's
@@ -21,7 +21,7 @@ public class InputBindingTests : ComponentTestBase
     public void IntegerInput_Typing_IsNotSentToTheComponent()
     {
         var value = 0;
-        var cut = Render<MaviInputInteger>(p => p.Bind(x => x.Value, value, v => value = v));
+        var cut = Render<MaviInputNumber<int>>(p => p.Bind(x => x.Value, value, v => value = v));
 
         var typing = () => cut.Find("input").Input("12");
 
@@ -37,6 +37,30 @@ public class InputBindingTests : ComponentTestBase
         cut.Find("input").Change("ab");
 
         value.Should().Be("ab");
+    }
+
+    [Fact]
+    public void ConvertEmptyToNull_TurnsWhitespaceIntoNull()
+    {
+        string? value = "abc";
+        var cut = Render<MaviInputString>(p => p
+            .Bind(x => x.Value, value, v => value = v)
+            .Add(x => x.ConvertEmptyToNull, true));
+
+        cut.Find("input").Change("   ");
+
+        value.Should().BeNull();
+    }
+
+    [Fact]
+    public void WithoutConvertEmptyToNull_EmptyTextStaysEmptyText()
+    {
+        string? value = "abc";
+        var cut = Render<MaviInputString>(p => p.Bind(x => x.Value, value, v => value = v));
+
+        cut.Find("input").Change(string.Empty);
+
+        value.Should().Be(string.Empty);
     }
 
     [Fact]

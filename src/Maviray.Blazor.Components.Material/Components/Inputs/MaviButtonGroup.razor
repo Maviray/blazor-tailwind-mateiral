@@ -94,7 +94,6 @@
             "font-medium",
             "transition-all",
             "duration-200",
-            "focus:outline-none",
             "overflow-hidden",
             // Size classes with fixed height
             GetSizeClasses()
@@ -135,176 +134,37 @@
 
     private List<string> GetVariantClasses()
     {
-        var classes = new List<string>();
-        var colorPrefix = GetColorPrefix();
+        var set = ThemeRoleClasses.For(ThemeColorScheme);
 
         switch (ElementVariant)
         {
-            case ElementVariant.Filled:
-                // Default button type has special colors
-                if (ThemeColorScheme == ThemeColorScheme.Default)
-                {
-                    classes.Add("bg-(--theme-light-six)");
-                    classes.Add("text-(--theme-dark-nine)");
-                    if (!Disabled)
-                    {
-                        classes.Add("hover:bg-(--theme-light-seven)");
-                        classes.Add("focus:bg-(--theme-light-seven)");
-                        classes.Add("focus:ring-(--theme-light-eight)");
-                        classes.Add("active:bg-(--theme-light-eight)");
-                    }
-
-                    classes.Add("border-0");
-                }
-                // Primary button type has special colors
-                else if (ThemeColorScheme == ThemeColorScheme.Primary)
-                {
-                    classes.Add("bg-(--theme-primary-eight)");
-                    classes.Add("text-white");
-                    if (!Disabled)
-                    {
-                        classes.Add("hover:bg-(--theme-primary-nine)");
-                        classes.Add("focus:bg-(--theme-primary-nine)");
-                        classes.Add("focus:ring-(--theme-primary-nine)");
-                        classes.Add("active:bg-(--theme-primary-four)");
-                    }
-
-                    classes.Add("border-0");
-                }
-                else
-                {
-                    classes.Add($"bg-({colorPrefix}-six)");
-                    classes.Add("text-white");
-                    if (!Disabled)
-                    {
-                        classes.Add($"hover:bg-({colorPrefix}-seven)");
-                        classes.Add($"focus:bg-({colorPrefix}-seven)");
-                        classes.Add($"active:bg-({colorPrefix}-eight)");
-                    }
-
-                    classes.Add("border-0");
-                }
-
-                break;
-
             case ElementVariant.Outlined:
-                // Default button type for outlined variant
-                if (ThemeColorScheme == ThemeColorScheme.Default)
+                var outlined = new List<string> { "bg-transparent", set.Text, set.Border, "border" };
+                if (!Disabled)
                 {
-                    classes.Add("bg-transparent");
-                    classes.Add("text-(--theme-dark-nine)");
-                    classes.Add("border-(--theme-light-six)");
-                    classes.Add("border");
-                    if (!Disabled)
-                    {
-                        classes.Add("hover:bg-(--theme-light-one)");
-                        classes.Add("hover:border-(--theme-light-seven)");
-                        classes.Add("hover:text-(--theme-dark-ten)");
-                        classes.Add("focus:bg-(--theme-light-one)");
-                        classes.Add("focus:border-(--theme-light-seven)");
-                        classes.Add("focus:text-(--theme-dark-ten)");
-                        classes.Add("focus:ring-(--theme-light-eight)");
-                        classes.Add("active:bg-(--theme-light-two)");
-                        classes.Add("active:border-(--theme-light-eight)");
-                    }
-                }
-                // Primary button type for outlined variant
-                else if (ThemeColorScheme == ThemeColorScheme.Primary)
-                {
-                    classes.Add("bg-transparent");
-                    classes.Add("text-(--theme-primary-eight)");
-                    classes.Add("border-(--theme-primary-eight)");
-                    classes.Add("border");
-                    if (!Disabled)
-                    {
-                        classes.Add("hover:bg-(--theme-primary-one)");
-                        classes.Add("hover:border-(--theme-primary-nine)");
-                        classes.Add("hover:text-(--theme-primary-nine)");
-                        classes.Add("focus:bg-(--theme-primary-one)");
-                        classes.Add("focus:border-(--theme-primary-nine)");
-                        classes.Add("focus:text-(--theme-primary-nine)");
-                        classes.Add("focus:ring-(--theme-primary-nine)");
-                        classes.Add("active:bg-(--theme-primary-two)");
-                        classes.Add("active:border-(--theme-primary-four)");
-                        classes.Add("active:text-(--theme-primary-four)");
-                    }
-                }
-                else
-                {
-                    classes.Add("bg-transparent");
-                    classes.Add($"text-({colorPrefix}-seven)");
-                    classes.Add($"border-({colorPrefix}-six)");
-                    classes.Add("border");
-                    if (!Disabled)
-                    {
-                        classes.Add($"hover:bg-({colorPrefix}-one)");
-                        classes.Add($"hover:border-({colorPrefix}-seven)");
-                        classes.Add($"hover:text-({colorPrefix}-eight)");
-                        classes.Add($"focus:bg-({colorPrefix}-one)");
-                        classes.Add($"focus:border-({colorPrefix}-seven)");
-                        classes.Add($"focus:text-({colorPrefix}-eight)");
-                        classes.Add($"active:bg-({colorPrefix}-two)");
-                        classes.Add($"active:border-({colorPrefix}-eight)");
-                        classes.Add($"active:text-({colorPrefix}-nine)");
-                    }
+                    outlined.Add(set.TonalHover);
                 }
 
-                break;
+                return outlined;
 
             case ElementVariant.Text:
-                // Default button type for text variant
-                if (ThemeColorScheme == ThemeColorScheme.Default)
+                var text = new List<string> { "bg-transparent", set.Text, "border-0" };
+                if (!Disabled)
                 {
-                    classes.Add("bg-transparent");
-                    classes.Add("text-(--theme-dark-nine)");
-                    classes.Add("border-0");
-                    if (!Disabled)
-                    {
-                        classes.Add("hover:bg-(--theme-light-one)");
-                        classes.Add("hover:text-(--theme-dark-ten)");
-                        classes.Add("focus:bg-(--theme-light-one)");
-                        classes.Add("focus:text-(--theme-dark-ten)");
-                        classes.Add("focus:ring-(--theme-light-eight)");
-                        classes.Add("active:bg-(--theme-light-two)");
-                    }
-                }
-                // Primary button type for text variant
-                else if (ThemeColorScheme == ThemeColorScheme.Primary)
-                {
-                    classes.Add("bg-transparent");
-                    classes.Add("text-(--theme-primary-eight)");
-                    classes.Add("border-0");
-                    if (!Disabled)
-                    {
-                        classes.Add("hover:bg-(--theme-primary-one)");
-                        classes.Add("hover:text-(--theme-primary-nine)");
-                        classes.Add("focus:bg-(--theme-primary-one)");
-                        classes.Add("focus:text-(--theme-primary-nine)");
-                        classes.Add("focus:ring-(--theme-primary-nine)");
-                        classes.Add("active:bg-(--theme-primary-two)");
-                        classes.Add("active:text-(--theme-primary-four)");
-                    }
-                }
-                else
-                {
-                    classes.Add("bg-transparent");
-                    classes.Add($"text-({colorPrefix}-seven)");
-                    classes.Add("border-0");
-                    if (!Disabled)
-                    {
-                        classes.Add($"hover:bg-({colorPrefix}-one)");
-                        classes.Add($"hover:text-({colorPrefix}-eight)");
-                        classes.Add($"focus:bg-({colorPrefix}-one)");
-                        classes.Add($"focus:text-({colorPrefix}-eight)");
-                        classes.Add($"active:bg-({colorPrefix}-two)");
-                        classes.Add($"active:text-({colorPrefix}-nine)");
-                    }
+                    text.Add(set.TonalHover);
                 }
 
-                break;
+                return text;
+
+            default:
+                var filled = new List<string> { set.Fill, set.OnFill, "border-0" };
+                if (!Disabled)
+                {
+                    filled.Add(set.FillHover);
+                }
+
+                return filled;
         }
-
-        return classes;
     }
 
     private List<string> GetPositionClasses(int index)
@@ -347,23 +207,6 @@
         return classes;
     }
 
-    private string GetColorPrefix()
-    {
-        return ThemeColorScheme switch
-        {
-            ThemeColorScheme.Primary => "--theme-primary",
-            ThemeColorScheme.Secondary => "--theme-secondary",
-            ThemeColorScheme.Success => "--theme-success",
-            ThemeColorScheme.Alert => "--theme-alert",
-            ThemeColorScheme.Warning => "--theme-warning",
-            ThemeColorScheme.Info => "--theme-info",
-            ThemeColorScheme.Dark => "--theme-dark",
-            ThemeColorScheme.Light => "--theme-light",
-            ThemeColorScheme.Default => "--theme-light",
-            _ => "--theme-primary"
-        };
-    }
-
     private string GetTextTransformClass()
     {
         return TextTransform switch
@@ -395,9 +238,9 @@
     {
         var font = ElementSize switch
         {
-            ElementSize.Small => Tailwind.Theme.Typography.LABEL_SMALL,
-            ElementSize.Large => Tailwind.Theme.Typography.LABEL_LARGE,
-            _ => Tailwind.Theme.Typography.LABEL_MEDIUM
+            ElementSize.Small => "text-[13px] font-semibold leading-5 font-ui",
+            ElementSize.Large => "text-base font-semibold leading-6 font-ui",
+            _ => Tailwind.Theme.Typography.LABEL_LARGE
         };
 
         return $"{font} whitespace-nowrap";

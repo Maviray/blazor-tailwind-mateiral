@@ -13,8 +13,8 @@
             <pre class="bg-gray-800 text-white p-4 rounded mt-2 overflow-x-auto w-full max-w-full">
 <code>
 &lt;MaviRadioGroup TValue="string"
-    Value=" @@_selectedOption"
-    ValueChanged="(parameters) => { _selectedOption = parameters.Value; HandleOptionChange(parameters); }" /&gt;
+    @@bind-Value="_selectedOption"
+    @@bind-Value:after="HandleOptionChange"&gt;
     &lt;MaviRadioGroupItem TValue="string" OptionValue=" @@("option1")" Label="Option 1" /&gt;
     &lt;MaviRadioGroupItem TValue="string" OptionValue=" @@("option2")" Label="Option 2" /&gt;
     &lt;MaviRadioGroupItem TValue="string" OptionValue=" @@("option3")" Label="Option 3" /&gt;
@@ -27,8 +27,8 @@
             <pre class="bg-gray-800 text-white p-4 rounded mt-2 overflow-x-auto w-full max-w-full">
 <code>
 &lt;MaviRadioGroup TValue="int?"
-    Value="@@_selectedNumber"
-    ValueChanged="(parameters) => { _selectedNumber = parameters.Value; HandleNumberChange(parameters); }"&gt;
+    @@bind-Value="_selectedNumber"
+    @@bind-Value:after="HandleNumberChange"&gt;
     &lt;MaviRadioGroupItem TValue="int?" OptionValue="1" Label="One" /&gt;
     &lt;MaviRadioGroupItem TValue="int?" OptionValue="2" Label="Two" /&gt;
     &lt;MaviRadioGroupItem TValue="int?" OptionValue="3" Label="Three" /&gt;
@@ -41,8 +41,7 @@
             <pre class="bg-gray-800 text-white p-4 rounded mt-2 overflow-x-auto w-full max-w-full">
 <code>
 &lt;MaviRadioGroup TValue="string"
-                Value="@@_selectedSizeSmall"
-                ValueChanged="(parameters) => { _selectedSizeSmall = parameters.Value; }"
+                @@bind-Value="_selectedSizeSmall"
                 ElementSize="ElementSize.Small"&gt;
     &lt;MaviRadioGroupItem TValue="string" OptionValue="@@("s1")" Label="Small 1" /&gt;
     &lt;MaviRadioGroupItem TValue="string" OptionValue="@@("s2")" Label="Small 2" /&gt;
@@ -51,8 +50,7 @@
 </code>
 <code>
 &lt;MaviRadioGroup TValue="string"
-                Value="@_selectedSizeRegular"
-                ValueChanged="(parameters) => { _selectedSizeRegular = parameters.Value; }"
+                @@bind-Value="_selectedSizeRegular"
                 ElementSize="ElementSize.Regular"&gt;
     &lt;MaviRadioGroupItem TValue="string" OptionValue="@@("r1")" Label="Regular 1" /&gt;
     &lt;MaviRadioGroupItem TValue="string" OptionValue="@@("r2")" Label="Regular 2" /&gt;
@@ -61,8 +59,7 @@
 </code>
 <code>
 &lt;MaviRadioGroup TValue="string"
-                Value="@_selectedSizeLarge"
-                ValueChanged="(parameters) => { _selectedSizeLarge = parameters.Value; }"
+                @@bind-Value="_selectedSizeLarge"
                 ElementSize="ElementSize.Large"&gt;
     &lt;MaviRadioGroupItem TValue="string" OptionValue="@@("l1")" Label="Large 1" /&gt;
     &lt;MaviRadioGroupItem TValue="string" OptionValue="@@("l2")" Label="Large 2" /&gt;
@@ -76,8 +73,7 @@
             <pre class="bg-gray-800 text-white p-4 rounded mt-2 overflow-x-auto w-full max-w-full">
 <code>
 &lt;MaviRadioGroup TValue="string"
-    Value="@@_selectedSizeSmall"
-    ValueChanged="(parameters) => { _selectedSizeSmall = parameters.Value; }"
+    @@bind-Value="_selectedSizeSmall"
     ThemeColorScheme="ThemeColorScheme.Default"
     ElementSize="ElementSize.Small"&gt;
 &lt;MaviRadioGroupItem TValue="string" OptionValue="@@("s1")" Label="Small 1" /&gt;
@@ -87,8 +83,7 @@
 </code>
 <code>
 &lt;MaviRadioGroup TValue="string"
-    Value="@_selectedSizeRegular"
-    ValueChanged="(parameters) => { _selectedSizeRegular = parameters.Value; }"
+    @@bind-Value="_selectedSizeRegular"
     ThemeColorScheme="ThemeColorScheme.Primary"
     ElementSize="ElementSize.Regular"&gt;
 &lt;MaviRadioGroupItem TValue="string" OptionValue="@@("r1")" Label="Regular 1" /&gt;
@@ -98,8 +93,7 @@
 </code>
 <code>
 &lt;MaviRadioGroup TValue="string"
-    Value="@_selectedSizeLarge"
-    ValueChanged="(parameters) => { _selectedSizeLarge = parameters.Value; }"
+    @@bind-Value="_selectedSizeLarge"
     ThemeColorScheme="ThemeColorScheme.Success"
     ElementSize="ElementSize.Large"&gt;
 &lt;MaviRadioGroupItem TValue="string" OptionValue="@@("l1")" Label="Large 1" /&gt;
@@ -114,8 +108,8 @@
             <pre class="bg-gray-800 text-white p-4 rounded mt-2 overflow-x-auto w-full max-w-full">
     <code>
       &lt;MaviRadioGroup TValue=&quot;ElementSize?&quot;
-                     Value=&quot;@@_selectedSize&quot;
-                     ValueChanged=&quot;(parameters) =&gt; { _selectedSize = parameters.Value; HandleSizeChange(parameters); }&quot;
+                     @@bind-Value=&quot;_selectedSize&quot;
+                     @@bind-Value:after=&quot;HandleSizeChange&quot;
                      ThemeColorScheme=&quot;ThemeColorScheme.Primary&quot;
                      HelperText=&quot;Choose your preferred element size&quot;&gt;
          &lt;MaviRadioGroupItem TValue=&quot;ElementSize?&quot; OptionValue=&quot;ElementSize.Small&quot; Label=&quot;Small Size&quot;/&gt;
@@ -136,8 +130,8 @@
             <h3 class="text-lg font-semibold">Basic Radio Group</h3>
             <p class="text-sm text-gray-600">Simple radio group with string values</p>
             <MaviRadioGroup TValue="string"
-                            Value="@_selectedOption"
-                            ValueChanged="parameters => { _selectedOption = parameters.Value; HandleOptionChange(parameters); }">
+                            @bind-Value="_selectedOption"
+                            @bind-Value:after="HandleOptionChange">
                 <MaviRadioGroupItem TValue="string" OptionValue="@("option1")" Label="Option 1"/>
                 <MaviRadioGroupItem TValue="string" OptionValue="@("option2")" Label="Option 2"/>
                 <MaviRadioGroupItem TValue="string" OptionValue="@("option3")" Label="Option 3"/>
@@ -160,8 +154,8 @@
             <h3 class="text-lg font-semibold">Radio Group with Integer Values</h3>
             <p class="text-sm text-gray-600">Using typed values (int)</p>
             <MaviRadioGroup TValue="int?"
-                            Value="@_selectedNumber"
-                            ValueChanged="parameters => { _selectedNumber = parameters.Value; HandleNumberChange(parameters); }">
+                            @bind-Value="_selectedNumber"
+                            @bind-Value:after="HandleNumberChange">
                 <MaviRadioGroupItem TValue="int?" OptionValue="1" Label="One"/>
                 <MaviRadioGroupItem TValue="int?" OptionValue="2" Label="Two"/>
                 <MaviRadioGroupItem TValue="int?" OptionValue="3" Label="Three"/>
@@ -188,8 +182,7 @@
                 <div>
                     <p class="text-xs font-medium mb-2">Small</p>
                     <MaviRadioGroup TValue="string"
-                                    Value="@_selectedSizeSmall"
-                                    ValueChanged="parameters => { _selectedSizeSmall = parameters.Value; }"
+                                    @bind-Value="_selectedSizeSmall"
                                     ElementSize="ElementSize.Small">
                         <MaviRadioGroupItem TValue="string" OptionValue="@("s1")" Label="Small 1"/>
                         <MaviRadioGroupItem TValue="string" OptionValue="@("s2")" Label="Small 2"/>
@@ -200,8 +193,7 @@
                 <div>
                     <p class="text-xs font-medium mb-2">Regular</p>
                     <MaviRadioGroup TValue="string"
-                                    Value="@_selectedSizeRegular"
-                                    ValueChanged="parameters => { _selectedSizeRegular = parameters.Value; }"
+                                    @bind-Value="_selectedSizeRegular"
                                     ElementSize="ElementSize.Regular">
                         <MaviRadioGroupItem TValue="string" OptionValue="@("r1")" Label="Regular 1"/>
                         <MaviRadioGroupItem TValue="string" OptionValue="@("r2")" Label="Regular 2"/>
@@ -212,8 +204,7 @@
                 <div>
                     <p class="text-xs font-medium mb-2">Large</p>
                     <MaviRadioGroup TValue="string"
-                                    Value="@_selectedSizeLarge"
-                                    ValueChanged="parameters => { _selectedSizeLarge = parameters.Value; }"
+                                    @bind-Value="_selectedSizeLarge"
                                     ElementSize="ElementSize.Large">
                         <MaviRadioGroupItem TValue="string" OptionValue="@("l1")" Label="Large 1"/>
                         <MaviRadioGroupItem TValue="string" OptionValue="@("l2")" Label="Large 2"/>
@@ -244,8 +235,7 @@
                 <div>
                     <p class="text-xs font-medium mb-2">Default</p>
                     <MaviRadioGroup TValue="string"
-                                    Value="@_selectedDefault"
-                                    ValueChanged="parameters => { _selectedDefault = parameters.Value; }"
+                                    @bind-Value="_selectedDefault"
                                     ThemeColorScheme="ThemeColorScheme.Default">
                         <MaviRadioGroupItem TValue="string" OptionValue="@("d1")" Label="Default 1"/>
                         <MaviRadioGroupItem TValue="string" OptionValue="@("d2")" Label="Default 2"/>
@@ -255,8 +245,7 @@
                 <div>
                     <p class="text-xs font-medium mb-2">Primary</p>
                     <MaviRadioGroup TValue="string"
-                                    Value="@_selectedPrimary"
-                                    ValueChanged="parameters => { _selectedPrimary = parameters.Value; }"
+                                    @bind-Value="_selectedPrimary"
                                     ThemeColorScheme="ThemeColorScheme.Primary">
                         <MaviRadioGroupItem TValue="string" OptionValue="@("p1")" Label="Primary 1"/>
                         <MaviRadioGroupItem TValue="string" OptionValue="@("p2")" Label="Primary 2"/>
@@ -266,8 +255,7 @@
                 <div>
                     <p class="text-xs font-medium mb-2">Secondary</p>
                     <MaviRadioGroup TValue="string"
-                                    Value="@_selectedSecondary"
-                                    ValueChanged="parameters => { _selectedSecondary = parameters.Value; }"
+                                    @bind-Value="_selectedSecondary"
                                     ThemeColorScheme="ThemeColorScheme.Secondary">
                         <MaviRadioGroupItem TValue="string" OptionValue="@("sec1")" Label="Secondary 1"/>
                         <MaviRadioGroupItem TValue="string" OptionValue="@("sec2")" Label="Secondary 2"/>
@@ -277,8 +265,7 @@
                 <div>
                     <p class="text-xs font-medium mb-2">Success</p>
                     <MaviRadioGroup TValue="string"
-                                    Value="@_selectedSuccess"
-                                    ValueChanged="parameters => { _selectedSuccess = parameters.Value; }"
+                                    @bind-Value="_selectedSuccess"
                                     ThemeColorScheme="ThemeColorScheme.Success">
                         <MaviRadioGroupItem TValue="string" OptionValue="@("su1")" Label="Success 1"/>
                         <MaviRadioGroupItem TValue="string" OptionValue="@("su2")" Label="Success 2"/>
@@ -288,8 +275,7 @@
                 <div>
                     <p class="text-xs font-medium mb-2">Alert</p>
                     <MaviRadioGroup TValue="string"
-                                    Value="@_selectedAlert"
-                                    ValueChanged="parameters => { _selectedAlert = parameters.Value; }"
+                                    @bind-Value="_selectedAlert"
                                     ThemeColorScheme="ThemeColorScheme.Alert">
                         <MaviRadioGroupItem TValue="string" OptionValue="@("a1")" Label="Alert 1"/>
                         <MaviRadioGroupItem TValue="string" OptionValue="@("a2")" Label="Alert 2"/>
@@ -299,8 +285,7 @@
                 <div>
                     <p class="text-xs font-medium mb-2">Warning</p>
                     <MaviRadioGroup TValue="string"
-                                    Value="@_selectedWarning"
-                                    ValueChanged="parameters => { _selectedWarning = parameters.Value; }"
+                                    @bind-Value="_selectedWarning"
                                     ThemeColorScheme="ThemeColorScheme.Warning">
                         <MaviRadioGroupItem TValue="string" OptionValue="@("w1")" Label="Warning 1"/>
                         <MaviRadioGroupItem TValue="string" OptionValue="@("w2")" Label="Warning 2"/>
@@ -310,8 +295,7 @@
                 <div>
                     <p class="text-xs font-medium mb-2">Info</p>
                     <MaviRadioGroup TValue="string"
-                                    Value="@_selectedInfo"
-                                    ValueChanged="parameters => { _selectedInfo = parameters.Value; }"
+                                    @bind-Value="_selectedInfo"
                                     ThemeColorScheme="ThemeColorScheme.Info">
                         <MaviRadioGroupItem TValue="string" OptionValue="@("i1")" Label="Info 1"/>
                         <MaviRadioGroupItem TValue="string" OptionValue="@("i2")" Label="Info 2"/>
@@ -335,8 +319,7 @@
             <h3 class="text-lg font-semibold">With Helper Text</h3>
             <p class="text-sm text-gray-600">Helper text provides additional context</p>
             <MaviRadioGroup TValue="string"
-                            Value="@_selectedWithHelper"
-                            ValueChanged="parameters => { _selectedWithHelper = parameters.Value; }"
+                            @bind-Value="_selectedWithHelper"
                             HelperText="Please select your preferred payment method">
                 <MaviRadioGroupItem TValue="string" OptionValue="@("credit")" Label="Credit Card"/>
                 <MaviRadioGroupItem TValue="string" OptionValue="@("debit")" Label="Debit Card"/>
@@ -351,8 +334,7 @@
             <h3 class="text-lg font-semibold">Disabled State</h3>
             <p class="text-sm text-gray-600">All radio buttons in the group are disabled</p>
             <MaviRadioGroup TValue="string"
-                            Value="@_selectedDisabled"
-                            ValueChanged="parameters => { _selectedDisabled = parameters.Value; }"
+                            @bind-Value="_selectedDisabled"
                             Disabled="true">
                 <MaviRadioGroupItem TValue="string" OptionValue="@("dis1")" Label="Disabled Option 1"/>
                 <MaviRadioGroupItem TValue="string" OptionValue="@("dis2")" Label="Disabled Option 2"/>
@@ -369,8 +351,8 @@
             <h3 class="text-lg font-semibold">Enum Values</h3>
             <p class="text-sm text-gray-600">Using enum for strongly-typed options</p>
             <MaviRadioGroup TValue="ElementSize?"
-                            Value="@_selectedSize"
-                            ValueChanged="parameters => { _selectedSize = parameters.Value; HandleSizeChange(parameters); }"
+                            @bind-Value="_selectedSize"
+                            @bind-Value:after="HandleSizeChange"
                             ThemeColorScheme="ThemeColorScheme.Primary"
                             HelperText="Choose your preferred element size">
                 <MaviRadioGroupItem TValue="ElementSize?" OptionValue="ElementSize.Small" Label="Small Size"/>
@@ -394,8 +376,7 @@
             <h3 class="text-lg font-semibold">Custom Width</h3>
             <p class="text-sm text-gray-600">Radio group with custom width styling</p>
             <MaviRadioGroup TValue="string"
-                            Value="@_selectedWidth"
-                            ValueChanged="parameters => { _selectedWidth = parameters.Value; }"
+                            @bind-Value="_selectedWidth"
                             Width="w-1/2">
                 <MaviRadioGroupItem TValue="string" OptionValue="@("w1")" Label="Width Option 1"/>
                 <MaviRadioGroupItem TValue="string" OptionValue="@("w2")" Label="Width Option 2"/>
@@ -409,8 +390,7 @@
             <h3 class="text-lg font-semibold">Readonly State</h3>
             <p class="text-sm text-gray-600">Selected value cannot be changed</p>
             <MaviRadioGroup TValue="string"
-                            Value="@_selectedReadonly"
-                            ValueChanged="parameters => { _selectedReadonly = parameters.Value; }"
+                            @bind-Value="_selectedReadonly"
                             Readonly="true">
                 <MaviRadioGroupItem TValue="string" OptionValue="@("ro1")" Label="Readonly Option 1"/>
                 <MaviRadioGroupItem TValue="string" OptionValue="@("ro2")" Label="Readonly Option 2"/>
@@ -502,21 +482,21 @@
         }
     }
 
-    private Task HandleSizeChange(ValueChangedCallbackParameters<ElementSize?> args)
+    private Task HandleSizeChange()
     {
-        Logger?.LogInformation("RadioGroup (Enum): {ElementId} Selected: {Value}", args.ElementId, args.Value);
+        Logger?.LogInformation("RadioGroup (Enum) selected: {Value}", _selectedSize);
         return Task.CompletedTask;
     }
 
-    private Task HandleOptionChange(ValueChangedCallbackParameters<string?> args)
+    private Task HandleOptionChange()
     {
-        Logger?.LogInformation("RadioGroup: {ElementId} Selected: {Value}", args.ElementId, args.Value);
+        Logger?.LogInformation("RadioGroup selected: {Value}", _selectedOption);
         return Task.CompletedTask;
     }
 
-    private Task HandleNumberChange(ValueChangedCallbackParameters<int?> args)
+    private Task HandleNumberChange()
     {
-        Logger?.LogInformation("RadioGroup (Number): {ElementId} Selected: {Value}", args.ElementId, args.Value);
+        Logger?.LogInformation("RadioGroup (Number) selected: {Value}", _selectedNumber);
         return Task.CompletedTask;
     }
 
