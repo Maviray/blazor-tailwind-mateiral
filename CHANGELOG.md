@@ -2,6 +2,14 @@
 
 Changes to the Maviray.Blazor.Components packages (Core, Material, Tailwind).
 
+## 1.0.1 (2026-12-13)
+
+### Fixed
+
+- `MaviCheckbox`, `MaviSwitch` and `MaviRadioGroupItem`: in a layout that scrolls an inner element, clicking one of
+  these controls low on the page scrolled the whole page out of view and left it blank. The control's hidden input now
+  stays inside its label.
+
 ## 1.0.0 (2026-12-13)
 
 The first stable release. It makes the components usable with the keyboard and screen readers, merges near-duplicate
@@ -81,6 +89,11 @@ Check these when you update an app:
 - The packages depend on ASP.NET Core 10.0.16. It fixes a high-severity denial-of-service advisory in
   `Microsoft.Extensions.Validation` (GHSA-rqwp-67g9-2w53).
 - HtmlSanitizer moves to 11.0.88.
+
+## 0.4.0 (2026-12-13)
+
+No code changes: the same code as 1.0.0. The 1.0.0 release was published as 0.4.0 by mistake, minutes before it was
+published again as 1.0.0. Use 1.0.0.
 
 ## 0.3.2 (2026-12-10)
 

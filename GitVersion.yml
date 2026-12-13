@@ -1,15 +1,21 @@
 # ---------------------------------------------------------------------------
 # Release versioning convention
 # ---------------------------------------------------------------------------
-# main increments PATCH by default (0.2.0 -> 0.2.1). A bare develop->main
+# main increments PATCH by default (1.0.0 -> 1.0.1). A bare develop->main
 # merge does NOT carry develop's minor bump, so to release a new MINOR/MAJOR
 # line, include a bump token in the merge commit message or PR title:
 #
-#   +semver: minor   (or "feature")  ->  0.1.x  ->  0.2.0
-#   +semver: major   (or "breaking") ->  0.2.x  ->  1.0.0
-#   (no token)                       ->  patch bump, e.g. 0.2.0 -> 0.2.1
+#   +semver: minor   (or "feature")  ->  1.0.x  ->  1.1.0
+#   +semver: major   (or "breaking") ->  1.x.y  ->  2.0.0
+#   (no token)                       ->  patch bump, e.g. 1.1.0 -> 1.1.1
 #
-# Example PR title for a develop->main release: "Release 0.2.0 +semver: minor"
+# GitVersion reads the token from ANY commit message since the last tag, not
+# only from the release PR title, so never quote it in another commit.
+# Below 1.0, GitVersion 5 caps a major token to a minor bump. That is why the
+# 1.0.0 release PR computed 0.4.0, and v1.0.0 was published by running the
+# publish workflow with its force_version input.
+#
+# Example PR title for a develop->main release: "Release 1.1.0 +semver: minor"
 # The publish workflow then auto-tags v<version> on main.
 # ---------------------------------------------------------------------------
 mode: ContinuousDelivery
