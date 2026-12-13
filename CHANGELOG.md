@@ -82,6 +82,11 @@ Check these when you update an app:
   `Microsoft.Extensions.Validation` (GHSA-rqwp-67g9-2w53).
 - HtmlSanitizer moves to 11.0.88.
 
+## 0.4.0 (2026-12-13)
+
+No code changes: the same code as 1.0.0. The 1.0.0 release was published as 0.4.0 by mistake, minutes before it was
+published again as 1.0.0. Use 1.0.0.
+
 ## 0.3.2 (2026-12-10)
 
 ### Fixed
