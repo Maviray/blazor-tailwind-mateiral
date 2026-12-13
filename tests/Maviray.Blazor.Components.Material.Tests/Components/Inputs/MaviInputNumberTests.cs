@@ -390,6 +390,29 @@ public class MaviInputNumberTests : ComponentTestBase
     }
 
     [Fact]
+    public async Task ClearError_NullableFieldAlreadyNull_ClearsTheError()
+    {
+        // The bound value is null before and after, so only the rejected text and its error tell the field apart.
+        var editContext = new EditContext(_numbers);
+        var cut = Render<MaviInputNumber<int?>>(p => p
+            .AddCascadingValue(editContext)
+            .Add(x => x.Value, _numbers.NullableInt)
+            .Add(x => x.ValueExpression, () => _numbers.NullableInt)
+            .Add(x => x.Max, 10m));
+        var field = FieldIdentifier.Create(() => _numbers.NullableInt);
+        cut.Find("input").Change("11");
+        editContext.GetValidationMessages(field).Should().NotBeEmpty();
+        cut.Find("input").GetAttribute("aria-invalid").Should().Be("true");
+
+        await cut.InvokeAsync(() => cut.Instance.ClearError());
+
+        editContext.GetValidationMessages(field).Should().BeEmpty();
+        cut.Find("input").GetAttribute("aria-invalid").Should().Be("false");
+        cut.Find("input").GetAttribute("value").Should().BeNullOrEmpty();
+        cut.Instance.Value.Should().BeNull();
+    }
+
+    [Fact]
     public void ImmediateTyping_OutOfRange_ShowsTypedTextAndKeepsTheValueFromBeforeTheEdit()
     {
         var editContext = new EditContext(_numbers);

@@ -125,8 +125,9 @@ for every focusable element on the page, your own markup included:
 }
 ```
 
-The rule sits in the stylesheet's base layer, so any utility overrides it;
-that is why your own `outline-none` would remove it. The library's text fields
+The rule sits in the stylesheet's base layer, so any utility and any
+component-layer rule overrides it; that is why your own `outline-none` would
+remove it. A heading that `FocusOnNavigate` focuses shows no outline. The library's text fields
 use `outline-none` on purpose: the field's 2px border in the role's text color
 is their one focus indicator. A native `input`, `select` or `textarea` outside
 a text field gets the outline in place of the `@tailwindcss/forms` ring.
@@ -243,6 +244,8 @@ above, mapping each `ThemeColorScheme` to role-token class strings with a
   `maviray-blazor-components` setup). It defines all the `--theme-*` vars and
   ships the `Mavi*` component classes **and every class a `Tailwind.Theme.*`
   constant produces** — so constants work without any Tailwind build of your own.
+  Link it **after** your app's own stylesheet: in Firefox an app stylesheet
+  linked after the library's can win the base-layer tie.
 - **Raw class strings you write** (`gap-4`, `bg-(--theme-primary-fill)` typed in
   your markup) need **your own Tailwind 4 build** over *your* app's markup, using
   Tailwind 4.3 or later (the library CSS is built with 4.3.5). A source CSS:

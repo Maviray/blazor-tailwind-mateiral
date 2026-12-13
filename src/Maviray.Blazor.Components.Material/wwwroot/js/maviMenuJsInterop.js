@@ -111,6 +111,11 @@ function positionMenu(trigger, menu, alignment) {
     // bringing a focused item into view, is put back once it is cut to its room again.
     const scrollTop = menu.scrollTop;
 
+    // A focused item that was fully in view stays in view when the room shrinks. One the user scrolled away from is left
+    // where it is, so the menu doesn't fight the wheel.
+    const focused = menu.contains(document.activeElement) && document.activeElement !== menu ? document.activeElement : null;
+    const wasInView = focused !== null && isFullyInView(focused, menu);
+
     // At 0, 0, and without the height an earlier placement cut it to, the menu shows its size, and where its frame
     // starts: the viewport, or a transformed ancestor that takes the viewport's place for fixed elements. The
     // coordinates below are measured from that frame.
@@ -146,5 +151,34 @@ function positionMenu(trigger, menu, alignment) {
     menu.style.left = `${left - frame.left}px`;
     menu.style.maxHeight = `${room}px`;
     menu.style.overflowY = 'auto';
+    // A wheel at the menu's end stays in the menu instead of scrolling the page behind it.
+    menu.style.overscrollBehaviorY = 'contain';
     menu.scrollTop = scrollTop;
+
+    if (wasInView) {
+        scrollIntoView(focused, menu);
+    }
+}
+
+// Whether the item lies fully inside the menu's visible box, its padding box without the scrollbar.
+function isFullyInView(item, menu) {
+    const box = menu.getBoundingClientRect();
+    const itemBox = item.getBoundingClientRect();
+    const top = box.top + menu.clientTop;
+
+    return itemBox.top >= top - 0.5 && itemBox.bottom <= top + menu.clientHeight + 0.5;
+}
+
+// Scrolls the menu, and nothing else, by the least that brings the item fully into its visible box.
+function scrollIntoView(item, menu) {
+    const box = menu.getBoundingClientRect();
+    const itemBox = item.getBoundingClientRect();
+    const top = box.top + menu.clientTop;
+    const bottom = top + menu.clientHeight;
+
+    if (itemBox.top < top) {
+        menu.scrollTop -= top - itemBox.top;
+    } else if (itemBox.bottom > bottom) {
+        menu.scrollTop += itemBox.bottom - bottom;
+    }
 }

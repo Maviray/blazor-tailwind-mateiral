@@ -28,6 +28,10 @@ until shown via a method (or after `Display`).
 - `Task Display(string? title, string? text, ElementVariant variant, ThemeColorScheme colorScheme)`
 - `Task Hide()`
 
+`Display`, `Hide` and the dismiss button change only what the alert shows; they never write
+`Title`, `Text`, `ThemeColorScheme` or `ElementVariant`, so a parent re-render keeps what
+`Display` showed. A parameter the parent changes replaces the matching shown value.
+
 ```razor
 <MaviAlert @ref="_alert" ThemeColorScheme="ThemeColorScheme.Success" Dismissible="true" />
 @code {

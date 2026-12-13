@@ -119,4 +119,19 @@ public class StylesheetTests
                 css.Should().Contain(token);
         }
     }
+
+    [Fact]
+    public void BuiltCss_HasNoDeadAnimations()
+    {
+        var css = LibraryStylesheet.Minified();
+
+        foreach (var removed in new[]
+                 {
+                     "mavi-spinner-pulse", "mavi-loader-equalizer", "mavi-loader-grid", "mavi-spinner-start-rotate",
+                     "mavi-spinner-roller", "mavi-swing-rotate", "--animate-mavi-swing-rotate", "--font-lato"
+                 })
+            css.Should().NotContain(removed);
+
+        css.Should().Contain("mavi-skeleton-wave");
+    }
 }

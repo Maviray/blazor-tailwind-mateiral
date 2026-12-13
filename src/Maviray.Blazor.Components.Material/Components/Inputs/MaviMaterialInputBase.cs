@@ -581,9 +581,9 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
     }
 
     /// <summary>
-    ///     Drops the error an input keeps for text it could not accept, so the field shows its bound value
-    ///     again. <see cref="ClearError" /> calls it, which lets an app reset a field even when it sets the
-    ///     value the field already had. Does nothing by default.
+    ///     Drops the text an input rejected and the error it caused, so the field shows its bound value
+    ///     again. It does nothing when no text was rejected. <see cref="ClearError" /> calls it, which lets an
+    ///     app reset a field even when it sets the value the field already had.
     /// </summary>
     protected virtual void DiscardRejectedInput()
     {

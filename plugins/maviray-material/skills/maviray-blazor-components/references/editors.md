@@ -111,6 +111,11 @@ Read/write imperatively via `@ref` when you don't want to bind:
 
 ### Gotchas
 
+- **The editor never writes `Content`.** It keeps its own HTML. A `Content` the
+  parent changes replaces that HTML (sanitized, `ContentChanged` not raised); the
+  value the editor itself raised is not written back. An unbound editor keeps the
+  user's edit when the parent re-renders with the same `Content`, so read edits with
+  `GetContentAsync()` or `ContentChanged`, not `@ref.Content`.
 - **Content updates on blur / toolbar command, not per keystroke.** If you need
   the very latest text mid-edit, call `GetContentAsync()`/`GetTextAsync()` rather
   than reading the bound field.

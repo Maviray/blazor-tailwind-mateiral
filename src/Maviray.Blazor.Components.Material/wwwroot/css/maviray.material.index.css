@@ -40,7 +40,6 @@
 }
 
 :root {
-    --font-lato: "Lato", system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-montserrat: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-oswald: "Oswald", system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-roboto-serif: "Roboto Serif", Georgia, "Times New Roman", serif;   

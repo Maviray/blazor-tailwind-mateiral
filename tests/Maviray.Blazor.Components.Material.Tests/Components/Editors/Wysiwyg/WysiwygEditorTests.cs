@@ -2,6 +2,7 @@ using Bunit;
 using Maviray.Blazor.Components.Material.Components.Editors.Wysiwyg;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
+using Maviray.Blazor.Components.Material.Tests.TestUtilities;
 
 namespace Maviray.Blazor.Components.Material.Tests.Components.Editors.Wysiwyg;
 
@@ -479,5 +480,108 @@ public class WysiwygEditorTests : ComponentTestBase
         await cut.InvokeAsync(() => { });
 
         JSInterop.Invocations.Identifiers.Should().Contain("dispose").And.NotContain("setHtml");
+    }
+
+    [Fact]
+    public async Task CodeView_TextareaUsesFieldBorderTokens()
+    {
+        JSInterop.Setup<string>("getHtml", _ => true).SetResult("<p>raw</p>");
+        JSInterop.SetupVoid("setHtml", _ => true);
+        var cut = Render<WysiwygEditor>();
+
+        await cut.Find("[data-mavi-wysiwyg-codeview]").ClickAsync(new());
+
+        var classes = cut.Find("[data-mavi-wysiwyg-codearea]").ClassList;
+        classes.Should().Contain(new[] { "border", "border-(--theme-light-six)", "focus:border-(--theme-light-six)", "focus:ring-0" });
+        classes.Should().NotContain("outline-none");
+    }
+
+    [Fact]
+    public async Task Editor_UsesRoleTokensOnly()
+    {
+        var cut = Render<WysiwygEditor>();
+
+        foreach (var popover in new[] { "style", "paragraph", "font", "fontsize", "color", "link", "table" })
+        {
+            var toggle = cut.FindAll($"[data-mavi-popover-toggle='{popover}']");
+            if (toggle.Count == 0) continue;
+            await toggle[0].ClickAsync(new());
+            RoleShadeGuard.ShouldUseRoleTokensOnly(cut.Markup);
+        }
+
+        cut.Find("[data-mavi-table-cell='2x2']").MouseOver();
+        RoleShadeGuard.ShouldUseRoleTokensOnly(cut.Markup);
+    }
+
+    // The editor never writes its Content parameter: a parent re-render re-sends it and would reset the write.
+    // It keeps the HTML it holds privately, and a Content the parent changes replaces that HTML.
+
+    private static int SetHtmlCalls(BunitJSInterop js, string html) =>
+        js.Invocations["setHtml"].Count(i => Equals(i.Arguments[1], html));
+
+    [Fact]
+    public async Task Edit_DoesNotWriteContentParameter()
+    {
+        var changes = new List<string?>();
+        var cut = Render<WysiwygEditor>(p => p
+            .Add(x => x.Content, "<p>a</p>")
+            .Add(x => x.ContentChanged, EventCallback.Factory.Create<string?>(this, changes.Add)));
+
+        await cut.InvokeAsync(() => cut.Instance.OnEditorBlurAsync("<p>b</p>"));
+
+        changes.Should().Equal("<p>b</p>");
+        cut.Instance.Content.Should().Be("<p>a</p>");
+    }
+
+    [Fact]
+    public async Task SameEditTwice_RaisesContentChangedOnce()
+    {
+        var changes = new List<string?>();
+        var cut = Render<WysiwygEditor>(p => p
+            .Add(x => x.Content, "<p>a</p>")
+            .Add(x => x.ContentChanged, EventCallback.Factory.Create<string?>(this, changes.Add)));
+
+        await cut.InvokeAsync(() => cut.Instance.OnEditorBlurAsync("<p>b</p>"));
+        await cut.InvokeAsync(() => cut.Instance.OnEditorBlurAsync("<p>b</p>"));
+
+        changes.Should().Equal("<p>b</p>");
+    }
+
+    [Fact]
+    public void ParentChangesContent_WritesItToTheSurface()
+    {
+        var changes = new List<string?>();
+        var cut = Render<WysiwygEditor>(p => p
+            .Add(x => x.Content, "<p>a</p>")
+            .Add(x => x.ContentChanged, EventCallback.Factory.Create<string?>(this, changes.Add)));
+
+        cut.Render(p => p.Add(x => x.Content, "<p>c</p>"));
+
+        JSInterop.Invocations["setHtml"].Last().Arguments[1].Should().Be("<p>c</p>");
+        changes.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task BoundEcho_WritesNothing()
+    {
+        var cut = Render<WysiwygEditor>(p => p.Add(x => x.Content, "<p>a</p>"));
+        await cut.InvokeAsync(() => cut.Instance.OnEditorBlurAsync("<p>b</p>"));
+        var before = JSInterop.Invocations["setHtml"].Count;
+
+        cut.Render(p => p.Add(x => x.Content, "<p>b</p>"));
+
+        JSInterop.Invocations["setHtml"].Count.Should().Be(before);
+    }
+
+    [Fact]
+    public async Task UnboundRerender_KeepsTheEdit()
+    {
+        var cut = Render<WysiwygEditor>(p => p.Add(x => x.Content, "<p>a</p>"));
+        var startup = SetHtmlCalls(JSInterop, "<p>a</p>");
+        await cut.InvokeAsync(() => cut.Instance.OnEditorBlurAsync("<p>b</p>"));
+
+        cut.Render(p => p.Add(x => x.Content, "<p>a</p>"));
+
+        SetHtmlCalls(JSInterop, "<p>a</p>").Should().Be(startup);
     }
 }
