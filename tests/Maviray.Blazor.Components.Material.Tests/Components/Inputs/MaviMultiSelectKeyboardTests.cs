@@ -61,6 +61,21 @@ public class MaviMultiSelectKeyboardTests : ComponentTestBase
         label.HasAttribute("for").Should().BeFalse();
     }
 
+    // An app can give a field a fuller name than its visible label, such as "Row 2, Fruit" in a table. The label's
+    // aria-labelledby would outrank an aria-label, so only the app's name is left, on the trigger and its list.
+    [Theory]
+    [InlineData("aria-label", "Row 2, Fruit")]
+    [InlineData("aria-labelledby", "row-2-heading")]
+    public void AppName_NamesTriggerAndListbox(string attribute, string value)
+    {
+        var cut = RenderMultiSelect(p => p.Add(x => x.Label, "Fruit").AddUnmatched(attribute, value));
+
+        Trigger(cut).KeyDown(Key.Down);
+
+        Naming(Trigger(cut)).Should().Equal($"{attribute}={value}");
+        Naming(cut.Find($"#{ID}-listbox")).Should().Equal($"{attribute}={value}");
+    }
+
     [Fact]
     public void Enter_TogglesAndStaysOpen()
     {
@@ -474,6 +489,10 @@ public class MaviMultiSelectKeyboardTests : ComponentTestBase
         });
 
     private static AngleSharp.Dom.IElement Trigger(IRenderedComponent<MaviMultiSelect<string, string>> cut) => cut.Find($"#{ID}");
+
+    // The attributes that name an element, as name=value.
+    private static IEnumerable<string> Naming(AngleSharp.Dom.IElement element) =>
+        element.Attributes.Where(a => a.Name is "aria-label" or "aria-labelledby").Select(a => $"{a.Name}={a.Value}");
 
     private static string? ActiveDescendant(IRenderedComponent<MaviMultiSelect<string, string>> cut) =>
         Trigger(cut).GetAttribute("aria-activedescendant");
