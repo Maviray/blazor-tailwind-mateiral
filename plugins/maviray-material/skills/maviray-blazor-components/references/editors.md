@@ -73,7 +73,7 @@ Block styles are `WysiwygBlockStyle.All` (Normal, Heading 1–6, Quote, Code).
 
 | Method | Purpose |
 |--------|---------|
-| `Task<string> GetContentAsync()` | Current HTML of the surface, sanitized. While the editor starts, the `Content` it was given. |
+| `Task<string> GetContentAsync()` | Current HTML of the surface, sanitized. While the editor starts, the editor's own HTML: the sanitized `Content`, or what `SetContentAsync` or a later parent change set. |
 | `Task<string> GetTextAsync()` | Current plain text (no markup). |
 | `Task SetContentAsync(string? html)` | Sanitize the HTML, replace the content and raise `ContentChanged`. |
 | `Task ClearAsync()` | Clear all content. |
@@ -116,6 +116,11 @@ Read/write imperatively via `@ref` when you don't want to bind:
   value the editor itself raised is not written back. An unbound editor keeps the
   user's edit when the parent re-renders with the same `Content`, so read edits with
   `GetContentAsync()` or `ContentChanged`, not `@ref.Content`.
+- **In a `ContentChanged` handler, assign the bound value before awaiting**, or use
+  `@bind-Content`. A handler that awaits first (`await SaveAsync(v); _html = v;`)
+  can pass an older value back after a newer edit was raised; the editor takes it
+  as a parent change and writes it to the surface, so keystrokes not yet reported
+  are lost.
 - **Content updates on blur / toolbar command, not per keystroke.** If you need
   the very latest text mid-edit, call `GetContentAsync()`/`GetTextAsync()` rather
   than reading the bound field.

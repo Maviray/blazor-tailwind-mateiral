@@ -76,19 +76,20 @@ This design records those decisions and the small fixes that came with them. Aft
 **Design.** The toasts move into the open dialog for as long as it is open. Blazor's Sections (`SectionOutlet`/`SectionContent`, .NET 8+) do the move:
 
 - **Toast layer.** A scoped `MaviToastLayer` service keeps a stack of open dialogs. Each entry has a unique section id.
-- **Dialog side.** While a `MaviDialog` is open, it:
-  - pushes its id onto the stack;
-  - renders `<SectionOutlet SectionId="…">` as the last child of the `<dialog>`;
-  - pops its id when it closes or is disposed.
+- **Dialog side.** A `MaviDialog`:
+  - renders `<SectionOutlet SectionId="…">` as the last child of the `<dialog>`, always: an outlet without content renders nothing, and the render that hides the dialog keeps the toasts until the toastr has moved them out;
+  - pushes its id onto the stack once it is on screen: after `showModal` has opened it, or after the render that opened it without its script;
+  - removes its id before it closes (before the script's `close`, so on Blazor Server the toastr's render that moves the toasts back reaches the browser first), and when it is disposed.
 - **Toastr side.** While the stack is empty, `MaviToastr` renders its container in place, as today. While the stack is not empty, it renders the same container inside `<SectionContent SectionId="top of stack">`.
   - The toasts then sit inside the topmost dialog: in the top layer, not inert, and announced through their live region.
   - They keep their hover/focus pause and their handlers, because the component still owns the markup.
 - **Positioning.** Inside the dialog, the container keeps its corner placement relative to the viewport.
-- **Change notifications.** The layer raises a change event, and the toastr and the dialog re-render on it.
+- **Change notifications.** The layer raises a change event when its top changes, and the toastr re-renders on it. The dialog doesn't subscribe: its outlet is always rendered.
 - **Registration.** `MaviToastLayer` holds no UI. It lives in `Maviray.Blazor.Components.Core`, and `AddMaviComponents()` registers it as scoped. That method is in `Core/Extensions/ServiceCollectionExtensions.cs`.
   - Both components require the service. An app that doesn't call `AddMaviComponents()` gets the standard missing-service error, and a migration line says so.
 - **Nested dialogs.** Toasts go to the topmost dialog. When it closes, they return to the next one down, then to the page. A lower dialog that closes first leaves the stack without moving the toasts.
-- **Moving resets the pause.** A move re-creates the toasts' elements, so the leave events of the old ones never come. On every move, each toast's hover and focus pause is cleared and its timer runs again.
+- **Moving resets the pause.** A move re-creates the toasts' elements, so the leave events of the old ones never come, and each progress bar starts again from full. On every move, each toast's hover and focus pause is cleared and its timer starts again with the toast's full `Duration`, so the timer and the bar agree.
+- **One toastr.** The app renders one `MaviToastr`, in its layout. A section shows only the latest content for an id, so while a dialog is open a second toastr's toasts render nowhere, and their timers still run.
 - **Documentation.** The migration guide's "toasts beneath an open dialog" line is replaced by one describing the new behaviour.
 
 ## 4. Small fixes
@@ -98,7 +99,8 @@ This design records those decisions and the small fixes that came with them. Aft
   - The open menu gets `overscroll-behavior-y: contain`, so a wheel at its end doesn't scroll the page.
 - **Focus styling.**
   - The Wysiwyg code-view textarea gets the field border tokens and loses the forms plugin's grey border and blue focus border. It shows the shared focus outline.
-  - The Wysiwyg's last four raw role shades (`--theme-primary-*`) become primary role tokens, so the whole library passes `RoleShadeGuard`.
+  - The Wysiwyg's last four raw role shades (`--theme-primary-*`) become primary role tokens, and so do the editor's content links in its scoped CSS (`--theme-primary-text`).
+  - `MaviValidationMessage`'s text, the tables' rows-per-page selects (a dead `focus:ring-(--theme-primary-six)`) and the unused `MaviMaterialInputBase.BorderAlertColor` drop their raw role shades too. Every component the `RoleShadeGuard` tests render passes it, and no component's markup or scoped CSS holds another raw role shade. The guard runs only in those tests, not over every component. The library stylesheet's `.validation-message` rule, which styles Blazor's own `ValidationMessage`, still uses `--theme-alert-nine`.
   - The tables' rows-per-page selects add `focus:ring-0`.
 - **Slider track (owner, 2026-12-12).** On Default and Dark, the inactive track was too close to the active one.
   - For those two roles the inactive track becomes `--theme-default-five` (#BFBFBF). This is the darkest neutral that keeps ≥3:1 against the Default fill.
@@ -107,7 +109,8 @@ This design records those decisions and the small fixes that came with them. Aft
   - The other roles keep `--theme-default-seven`.
   - This replaces, for Default and Dark only, the #136 design's "the slider's inactive track is default-seven" (`2026-12-11-ux-audit-fixes-design.md`, Contrast).
 - **Focused headings.** A heading that FocusOnNavigate focuses keeps no outline, which is common practice for programmatic focus after navigation. The migration line about overriding the outline is corrected to say that component-layer rules override it too.
-- **Firefox.** The migration guide and the styling skill gain a short note: an app stylesheet linked after the library's can win the base-layer tie, so link the library stylesheet last.
+- **Firefox.** An app's own Tailwind build brings preflight's `:-moz-focusring:where(:not(iframe)) { outline: auto }` (0,1,0) into the base layer, where it tied with the global `:focus-visible` rule, and the later stylesheet won. The global rule is `:focus:focus-visible` (0,2,0), so it wins whatever the link order, while utilities and component-layer rules still override it by layer. The migration guide and the skills say: link the library stylesheet first and the app's own build after it, so the utilities the app passes through `Class` win.
+  - 2026-12-13: this replaces the earlier "link the library stylesheet last" note, which broke the `Class` extension seam in every browser to keep the outline in Firefox.
 - **Date input listener.** The date picker script releases its document click listener when its element is no longer connected, as the dropdown's does. This stops a leak when the input is disposed mid-attach.
 - **Icons.** The pagination arrows and the toast close glyph use `MaviIcon`.
 - **Leftovers.**

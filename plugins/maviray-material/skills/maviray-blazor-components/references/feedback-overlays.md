@@ -31,6 +31,8 @@ until shown via a method (or after `Display`).
 `Display`, `Hide` and the dismiss button change only what the alert shows; they never write
 `Title`, `Text`, `ThemeColorScheme` or `ElementVariant`, so a parent re-render keeps what
 `Display` showed. A parameter the parent changes replaces the matching shown value.
+`Display(title, text)` shows the alert's configured `ThemeColorScheme` and
+`ElementVariant`, whatever an earlier four-argument `Display` showed.
 
 ```razor
 <MaviAlert @ref="_alert" ThemeColorScheme="ThemeColorScheme.Success" Dismissible="true" />
@@ -77,9 +79,14 @@ leaving resumes them with the time that was left. The timers use the
 makes the page inert, so while one is open the toasts render inside the topmost
 open dialog (after its box, keeping their corner of the viewport): they can be
 seen, clicked, hovered and heard there. When it closes they move to the next
-open dialog down, or back to the page, and every hover or focus pause ends.
-Both components inject the scoped `MaviToastLayer` that `AddMaviComponents()`
-registers. The close button draws the `XMark` icon.
+open dialog down, or back to the page. A move ends every hover or focus pause,
+and each timer starts again with the toast's full `Duration`, as its progress
+bar does. Both components inject the scoped `MaviToastLayer` that
+`AddMaviComponents()` registers. The close button draws the `XMark` icon.
+
+Render **one `MaviToastr` per app**, in the layout. While a dialog is open, a
+second toastr's toasts render nowhere, and their timers still run, so they
+expire unseen.
 
 ```razor
 <MaviToastr Notifications="_toasts" Position="ElementRelativePosition.TopRight"
@@ -127,7 +134,7 @@ app's `MaviToastr` shows its toasts inside it (see MaviToastr).
 | `BackdropOpacity` | `Lighten` | Tint of the `::backdrop` and the busy overlay (`None`, `Lighten` white/70, `Darken` black/30). |
 | `ComponentRelativePosition` | `Center` | Placement of the box in the viewport. |
 | `ProgressSize` | `Regular` | Size of the busy `MaviProgressCircular` (20, 32 or 48px). |
-| `CloseOnBackdropClick` | `false` | A click on the backdrop closes the dialog as Escape does (not while it is busy). The press and the release must both land outside the box, so a text selection dragged out of it keeps the dialog open. |
+| `CloseOnBackdropClick` | `false` | A click on the backdrop closes the dialog as Escape does (not while it is busy). The press and the release must both land outside the box, so a text selection dragged out of it keeps the dialog open. Only its own backdrop counts: a click on the backdrop of a dialog shown inside its content leaves it open. |
 | `CloseOnUserAction` | `true` | Auto-close after Confirm/Cancel. |
 | `DisplayConfirmButton` / `DisplayCancelButton` / `DisplayCloseButton` | `true` | Which buttons render. |
 | `ConfirmButtonTitle` / `CancelButtonTitle` / `CloseButtonTitle` | `"Confirm"/"Cancel"/"Close"` | Labels. |

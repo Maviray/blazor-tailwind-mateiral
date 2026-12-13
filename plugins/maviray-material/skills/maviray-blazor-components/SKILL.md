@@ -131,8 +131,13 @@ companion **`material-css-styling`** skill.
    ```html
    <link rel="stylesheet" href="_content/Maviray.Blazor.Components.Material/css/maviray.material.min.css" />
    <link rel="stylesheet" href="_content/Maviray.Blazor.Components.Material/Maviray.Blazor.Components.Material.bundle.scp.css" />
+   <!-- Your app's own Tailwind build, if it has one, after the library stylesheet. -->
+   <link rel="stylesheet" href="css/app.min.css" />
    <script src="_content/Maviray.Blazor.Components.Material/js/maviJsInterop.js"></script>
    ```
+   - Link the library stylesheet first and the app's own Tailwind build (see
+     the `material-css-styling` skill) after it, so the utilities the app passes
+     through `Class` win. The library's focus outline doesn't depend on the order.
    - The `.bundle.scp.css` link can be skipped when the page already links the
      app's own `<AppName>.styles.css`, which imports it.
    - `maviJsInterop.js` is a plain script (not a module): `MaviDropDownMenu`,
