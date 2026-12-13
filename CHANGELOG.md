@@ -2,6 +2,16 @@
 
 Changes to the Maviray.Blazor.Components packages (Core, Material, Tailwind).
 
+## 1.1.1 (2026-12-13)
+
+### Fixed
+
+- `MaviDropdown`, `MaviMultiSelect` and `MaviAutoComplete`: the active option in an open list shows its 2px outline only
+  after a key opens the list or moves the option, the way `:focus-visible` works for focus. Before, mouse users saw it
+  too: opening a list, or getting autocomplete results, outlined an option right against the popup's border, so the
+  list looked double-bordered. With the mouse, no option has an outline, as in 0.3.x, and the active option shows only
+  its background color.
+
 ## 1.1.0 (2026-12-13)
 
 ### Added
