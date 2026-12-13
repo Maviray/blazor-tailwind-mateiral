@@ -175,6 +175,17 @@ public class MaviRadioGroupTests : ComponentTestBase
             .And.NotContain(c => c.StartsWith("peer-focus-visible:ring"));
     }
 
+    // sr-only positions the native input absolutely. Without a positioned label it is placed against an ancestor
+    // outside the scrolling area that holds it, and focusing it scrolls the whole page out of view.
+    [Fact]
+    public void RadioItem_HiddenInput_IsPositionedByItsLabel()
+    {
+        var cut = Render<MaviRadioGroup<string>>(p => p.Add(x => x.Value, "a").AddChildContent(Items));
+
+        cut.FindAll("input").Select(i => i.ParentElement!.ClassList.Contains("relative")).Should().Equal(true, true);
+        LibraryStylesheet.Minified().Should().Contain(LibraryStylesheet.ClassSelector("relative"));
+    }
+
     [Fact]
     public void UsesRoleTokensOnly()
     {
