@@ -223,11 +223,6 @@
     // The menu buttons look like a small text MaviButtonIcon in the default role.
     private const string MENU_TRIGGER_CLASS = "inline-flex w-8 h-8 items-center justify-center rounded-full border border-transparent bg-transparent text-(--theme-default-text) hover:bg-(--theme-default-tonal) transition-all duration-200 ease-in-out select-none cursor-pointer";
 
-    private string? _cellSpacing;
-    private string? _contextTextSize;
-    private string? _countPerPageDropdownCss;
-    private string? _contextMenuCellCss;
-    private string? _footerRowCss;
     private string? _searchInputCss;
 
     private string GetCellBoxClassWithAlignment(MaviTableColumn column, int rowIndex)
@@ -280,63 +275,25 @@
 
     private string GetColumnHeaderContainerCss(MaviTableColumn column) => $"{GetCellSpacing()} truncate flex items-center border-b {Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER} {GetCellContentAlignment(column)}";
 
-    private string GetCellSpacing()
-    {
-        if (string.IsNullOrWhiteSpace(_cellSpacing))
-        {
-            _cellSpacing = EffectiveParameters.Condensed ? "px-2 py-1.5" : "px-4 py-3";
-        }
+    // Read Condensed on every render, so a parameter change after the first render takes effect.
+    private string GetCellSpacing() => EffectiveParameters.Condensed ? "px-2 py-1.5" : "px-4 py-3";
 
-        return _cellSpacing;
-    }
-
-    private string GetContextTextSize()
-    {
-        if (string.IsNullOrWhiteSpace(_contextTextSize))
-        {
-            _contextTextSize = EffectiveParameters.Condensed ? Tailwind.Theme.Typography.BODY_SMALL : Tailwind.Theme.Typography.BODY_MEDIUM;
-        }
-
-        return _contextTextSize;
-    }
+    private string GetContextTextSize() => EffectiveParameters.Condensed ? Tailwind.Theme.Typography.BODY_SMALL : Tailwind.Theme.Typography.BODY_MEDIUM;
 
     private string GetPaginationTextCss() => GetContextTextSize() + " " + Tailwind.Theme.Colors.Text.THEME_DEFAULT_EIGHT_TEXT;
 
-    private string GetCountPerPageSelectCss()
-    {
-        if (string.IsNullOrWhiteSpace(_countPerPageDropdownCss))
-        {
-            _countPerPageDropdownCss = GetContextTextSize() + " " +
-                                       Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT + " " +
-                                       Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG + " " +
-                                       Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER + " " +
-                                       "border rounded-md px-2 py-1 cursor-pointer focus:ring-0 " +
-                                       "transition-shadow w-[70px]";
-        }
+    private string GetCountPerPageSelectCss() =>
+        GetContextTextSize() + " " +
+        Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT + " " +
+        Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG + " " +
+        Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER + " " +
+        "border rounded-md px-2 py-1 cursor-pointer focus:ring-0 " +
+        "transition-shadow w-[70px]";
 
-        return _countPerPageDropdownCss;
-    }
+    // No truncate: a cell that hides its overflow would cut off the open menu.
+    private string GetContextMenuCellCss() => $"{GetCellSpacing()} text-right border-b {Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER}";
 
-    private string GetContextMenuCellCss()
-    {
-        if (string.IsNullOrWhiteSpace(_contextMenuCellCss))
-        {
-            // No truncate: a cell that hides its overflow would cut off the open menu.
-            _contextMenuCellCss = $"{GetCellSpacing()} text-right border-b {Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER}";
-        }
-
-        return _contextMenuCellCss;
-    }
-
-    private string GetFooterRowCss()
-    {
-        if (string.IsNullOrWhiteSpace(_footerRowCss))
-        {
-            _footerRowCss = $"bg-white {GetCellSpacing()} flex items-center justify-between w-full min-w-80";
-        }
-
-        return _footerRowCss;
-    }
+    private string GetFooterRowCss() => $"bg-white {GetCellSpacing()} flex items-center justify-between w-full min-w-80";
 
     protected override async Task RefreshTable()
     {
