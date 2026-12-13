@@ -286,6 +286,57 @@ public class MaviDropdownKeyboardTests : ComponentTestBase
         cut.Find($"#{ID}-option-0").QuerySelector("svg[data-icon=Check]").Should().BeNull();
     }
 
+    // The outline is the keyboard's focus indicator. A list opened with the mouse marks its active option with the
+    // background alone, so no outline runs alongside the popup's border.
+    [Theory]
+    [InlineData("Banana", 1)]
+    [InlineData(null, 0)]
+    public void MouseOpen_ActiveOptionHasNoOutline(string? value, int activeIndex)
+    {
+        _value = value;
+        var cut = RenderDropdown();
+
+        Trigger(cut).Click();
+
+        ActiveDescendant(cut).Should().Be($"{ID}-option-{activeIndex}");
+        cut.Find($"#{ID}-option-{activeIndex}").ClassList.Should().Contain("bg-(--theme-primary-tonal)");
+        cut.FindAll("[role=option]").Should().AllSatisfy(o => o.ClassList.Should().NotContain("outline-2"));
+    }
+
+    // Once a key moves the active option, the keyboard is in the list, so the outline shows.
+    [Theory]
+    [InlineData("ArrowDown", 2)]
+    [InlineData("ArrowUp", 0)]
+    [InlineData("Home", 0)]
+    [InlineData("End", 3)]
+    [InlineData("c", 3)]
+    public void KeyAfterMouseOpen_ShowsOutline(string key, int activeIndex)
+    {
+        _value = "Banana";
+        var cut = RenderDropdown();
+        Trigger(cut).Click();
+
+        Trigger(cut).KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = key });
+
+        ActiveDescendant(cut).Should().Be($"{ID}-option-{activeIndex}");
+        cut.Find($"#{ID}-option-{activeIndex}").ClassList.Should().Contain(["outline-2", "-outline-offset-2", "outline-current"]);
+    }
+
+    // Each opening starts over: the list the keys opened shows the outline, and the same list reopened with the
+    // mouse doesn't.
+    [Fact]
+    public void MouseReopen_AfterKeys_HasNoOutline()
+    {
+        var cut = RenderDropdown();
+        Trigger(cut).KeyDown(Key.Down);
+        cut.Find($"#{ID}-option-0").ClassList.Should().Contain("outline-2", "a key opened the list");
+        Trigger(cut).KeyDown(Key.Escape);
+
+        Trigger(cut).Click();
+
+        cut.Find($"#{ID}-option-0").ClassList.Should().NotContain("outline-2");
+    }
+
     [Theory]
     [MemberData(nameof(Schemes))]
     public void Listbox_UsesThemeTokens(ThemeColorScheme scheme)

@@ -24,7 +24,11 @@ internal static class ComboboxClasses
     /// <summary>An option's text and hover colors while it is not active.</summary>
     public const string OPTION_RESTING_COLORS = "text-(--theme-default-ten) hover:bg-(--theme-default-two)";
 
-    /// <summary>The keyboard focus inside the list: a 2px outline in the option's text color, on top of the tonal fill.</summary>
+    /// <summary>
+    ///     The keyboard focus inside the list: a 2px outline in the option's text color, on top of the tonal fill. The
+    ///     active option takes it only after a key opened the list or moved the option, the way <c>:focus-visible</c>
+    ///     works for focus, so it doesn't run alongside the popup's border for mouse users.
+    /// </summary>
     public const string OPTION_ACTIVE_OUTLINE = "outline-2 -outline-offset-2 outline-current";
 
     /// <summary>A selected option has heavier text, so it doesn't rely on color alone.</summary>
