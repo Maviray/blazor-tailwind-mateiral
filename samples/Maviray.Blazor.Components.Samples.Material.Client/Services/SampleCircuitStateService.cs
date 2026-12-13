@@ -54,6 +54,12 @@ public class SampleCircuitStateService : CircuitStateService
                         Title = "Progress",
                         Icon = "lni lni-thumbs-up-3",
                         NavigateTo = "PageMaviProgress"
+                    },
+                    new()
+                    {
+                        Title = "Spinners",
+                        Icon = "lni lni-thumbs-up-3",
+                        NavigateTo = "PageMaviSpinners"
                     }
                 ]
             },

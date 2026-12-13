@@ -1,0 +1,16 @@
+﻿@inherits MaviSpinnerBase
+
+@* Three rows of three dots that pulse from the top-left corner to the bottom-right one. *@
+<div id="@Id" role="progressbar" aria-label="@AriaLabel" title="@Title"
+     class="@CssManager.Combine("inline-block relative w-20 h-20", TextColorClass, REDUCED_MOTION_PACE, Class)"
+     style="@ScaledRootStyle"
+     @attributes="AdditionalAttributes">
+    @for (var row = 0; row < 3; row++)
+    {
+        @for (var column = 0; column < 3; column++)
+        {
+            <div class="absolute w-4 h-4 rounded-full bg-current" data-mavi-motion="essential"
+                 style="top: @(8 + row * 24)px; left: @(8 + column * 24)px; @Animation("mavi-loader-grid", 1.2, "linear", -(row + column) * 0.4)"></div>
+        }
+    }
+</div>

@@ -1,0 +1,123 @@
+﻿@page "/PageMaviSpinners"
+@using Maviray.Blazor.Components.Material.Components.Spinner
+@inherits SamplePageBase
+
+<PageTitle>Spinners</PageTitle>
+
+<div class="flex flex-col gap-8 p-6 max-w-7xl mx-auto">
+
+    <section class="space-y-4">
+        <h2 class="@Tailwind.Theme.Typography.HEADLINE_SMALL">Spinners</h2>
+        <p class="@Tailwind.Theme.Typography.BODY_MEDIUM">
+            Six loading spinners, each with its own shape and motion, in the role's color. Use one while something loads;
+            for a wait with a known length, use a progress indicator. Each spinner has <code>role="progressbar"</code> and an
+            accessible name from <code>AriaLabel</code>, and keeps moving under reduced motion, three times slower.
+            They live in <code>Maviray.Blazor.Components.Material.Components.Spinner</code>.
+        </p>
+
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead>
+            <tr>
+                <th class="px-4 py-2 text-left">Parameter</th>
+                <th class="px-4 py-2 text-left">Type</th>
+                <th class="px-4 py-2 text-left">Default</th>
+                <th class="px-4 py-2 text-left">Description</th>
+            </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+            <tr><td class="px-4 py-2 font-mono">ElementSize</td><td class="px-4 py-2">ElementSize</td><td class="px-4 py-2">Regular</td><td class="px-4 py-2">Small, Regular or Large</td></tr>
+            <tr><td class="px-4 py-2 font-mono">ThemeColorScheme</td><td class="px-4 py-2">ThemeColorScheme</td><td class="px-4 py-2">Default</td><td class="px-4 py-2">The color role</td></tr>
+            <tr><td class="px-4 py-2 font-mono">Scale</td><td class="px-4 py-2">double</td><td class="px-4 py-2">0</td><td class="px-4 py-2">A scale from 0 to 1 that replaces ElementSize's (Small 0.5, Regular 0.75, Large 1). Not used by MaviSpinnerEqualizer.</td></tr>
+            <tr><td class="px-4 py-2 font-mono">AriaLabel</td><td class="px-4 py-2">string</td><td class="px-4 py-2">Loading</td><td class="px-4 py-2">The accessible name</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    @foreach (var spinner in Spinners)
+    {
+        <hr class="border-gray-300"/>
+
+        <section class="space-y-4">
+            <h2 class="@Tailwind.Theme.Typography.HEADLINE_SMALL">@spinner.Type.Name</h2>
+            <p class="@Tailwind.Theme.Typography.BODY_MEDIUM">@spinner.Description</p>
+
+            @if (spinner.Type == typeof(MaviSpinnerEqualizer))
+            {
+                <table class="min-w-full divide-y divide-gray-200">
+                    <tbody class="divide-y divide-gray-200">
+                    <tr><td class="px-4 py-2 font-mono">Lines</td><td class="px-4 py-2">int</td><td class="px-4 py-2">7</td><td class="px-4 py-2">The number of bars</td></tr>
+                    <tr><td class="px-4 py-2 font-mono">Label</td><td class="px-4 py-2">string?</td><td class="px-4 py-2">null</td><td class="px-4 py-2">Text shown below the bars</td></tr>
+                    </tbody>
+                </table>
+            }
+
+            <pre class="bg-gray-900 text-green-400 rounded-lg p-4 overflow-x-auto"><code>@spinner.Code</code></pre>
+
+            @foreach (var size in Sizes)
+            {
+                <h3 class="@Tailwind.Theme.Typography.TITLE_MEDIUM">@size</h3>
+                <div class="flex gap-4 flex-wrap items-center">
+                    @foreach (var scheme in Enum.GetValues<ThemeColorScheme>())
+                    {
+                        <DynamicComponent Type="spinner.Type" Parameters="@ParametersFor(spinner.Type, size, scheme)"/>
+                    }
+                </div>
+            }
+        </section>
+    }
+
+</div>
+
+@code {
+
+    private static readonly ElementSize[] Sizes = [ElementSize.Small, ElementSize.Regular, ElementSize.Large];
+
+    private static readonly (Type Type, string Description, string Code)[] Spinners =
+    [
+        (typeof(MaviSpinnerStar), "Eight rays of a star pulse one after another.",
+            """
+            <MaviSpinnerStar ThemeColorScheme="ThemeColorScheme.Primary" ElementSize="ElementSize.Small" />
+            <MaviSpinnerStar ThemeColorScheme="ThemeColorScheme.Success" />
+            <MaviSpinnerStar Scale="0.75" AriaLabel="Loading orders" />
+            """),
+        (typeof(MaviSpinnerEqualizer), "Bars rise and fall like an equalizer. ElementSize sets the bars' width and height; the Regular examples have nine bars and a label.",
+            """
+            <MaviSpinnerEqualizer ThemeColorScheme="ThemeColorScheme.Primary" />
+            <MaviSpinnerEqualizer Lines="9" Label="Loading..." />
+            """),
+        (typeof(MaviSpinnerGrid), "Three rows of three dots pulse from one corner to the other.",
+            """
+            <MaviSpinnerGrid ThemeColorScheme="ThemeColorScheme.Info" />
+            """),
+        (typeof(MaviSpinnerStarRotate), "Twelve bars fade one after another, so the star seems to turn.",
+            """
+            <MaviSpinnerStarRotate ThemeColorScheme="ThemeColorScheme.Secondary" ElementSize="ElementSize.Large" />
+            """),
+        (typeof(MaviSpinnerRoller), "Eight dots roll around the centre, each a little behind the one before.",
+            """
+            <MaviSpinnerRoller ThemeColorScheme="ThemeColorScheme.Warning" />
+            """),
+        (typeof(MaviSpinner), "A ring of twelve dots turns.",
+            """
+            <MaviSpinner ThemeColorScheme="ThemeColorScheme.Alert" />
+            """)
+    ];
+
+    private static Dictionary<string, object> ParametersFor(Type spinner, ElementSize size, ThemeColorScheme scheme)
+    {
+        var parameters = new Dictionary<string, object>
+        {
+            [nameof(MaviSpinnerBase.ElementSize)] = size,
+            [nameof(MaviSpinnerBase.ThemeColorScheme)] = scheme
+        };
+
+        if (spinner == typeof(MaviSpinnerEqualizer) && size == ElementSize.Regular)
+        {
+            parameters[nameof(MaviSpinnerEqualizer.Lines)] = 9;
+            parameters[nameof(MaviSpinnerEqualizer.Label)] = "Loading...";
+        }
+
+        return parameters;
+    }
+
+}

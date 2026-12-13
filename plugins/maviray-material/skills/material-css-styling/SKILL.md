@@ -67,7 +67,8 @@ loaded at runtime with the library's stylesheet. Reference them; don't redefine.
 
 **Role tokens — reach for these first.** Each role also has six semantic
 tokens that point at the right shades; the components take their colors from
-them, and a unit test checks that every pair meets WCAG AA contrast (text 4.5:1):
+them (except the `MaviSpinner*` spinners, which keep their pre-1.0 six shade),
+and a unit test checks that every pair meets WCAG AA contrast (text 4.5:1):
 
 | Token | Use |
 |-------|-----|
@@ -147,8 +148,8 @@ peer-focus-visible:outline-(--mavi-focus-color,var(--mavi-focus-default))`.
 **Reduced motion.** Under `prefers-reduced-motion: reduce` the stylesheet cuts
 every animation and transition on the page to 0.01ms (one iteration) and makes
 scrolling instant. An element whose motion carries meaning (the progress
-indicators, a field's busy spinner) opts out with `data-mavi-motion="essential"`
-and slows down with a `motion-reduce:` variant instead. Add `motion-reduce:transition-none` to your
+indicators, the `MaviSpinner*` spinners, a field's busy spinner) opts out with
+`data-mavi-motion="essential"` and slows down with a `motion-reduce:` variant instead. Add `motion-reduce:transition-none` to your
 own transitions too.
 
 ## The Tailwind Constants (`Tailwind.Theme.*`)

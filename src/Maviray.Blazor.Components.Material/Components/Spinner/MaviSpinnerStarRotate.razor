@@ -1,0 +1,15 @@
+﻿@inherits MaviSpinnerBase
+
+@* Twelve bars around a centre fade one after another, so the star seems to turn. *@
+<div id="@Id" role="progressbar" aria-label="@AriaLabel" title="@Title"
+     class="@CssManager.Combine("inline-block relative w-20 h-20", TextColorClass, REDUCED_MOTION_PACE, Class)"
+     style="@ScaledRootStyle"
+     @attributes="AdditionalAttributes">
+    @for (var bar = 0; bar < 12; bar++)
+    {
+        <div class="absolute inset-0 [transform-origin:40px_40px]" data-mavi-motion="essential"
+             style="rotate: @(bar * 30)deg; @Animation("mavi-spinner-start-rotate", 1.2, "linear", (bar - 11) / 10.0)">
+            <div class="absolute top-[3.2px] left-[36.8px] w-[6.4px] h-[17.6px] rounded-[20%] bg-current"></div>
+        </div>
+    }
+</div>

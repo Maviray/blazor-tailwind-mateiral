@@ -1,0 +1,17 @@
+﻿@inherits MaviSpinnerBase
+
+@* A ring of twelve dots that turns. *@
+<div id="@Id" role="progressbar" aria-label="@AriaLabel" title="@Title"
+     class="@CssManager.Combine("inline-block relative w-20 h-20", TextColorClass, REDUCED_MOTION_PACE, Class)"
+     style="@ScaledRootStyle"
+     @attributes="AdditionalAttributes">
+    <div class="absolute inset-0" data-mavi-motion="essential"
+         style="@Animation("mavi-swing-rotate", 1.35, "linear", 0)">
+        @for (var dot = 0; dot < 12; dot++)
+        {
+            <div class="absolute top-1/2 left-1/2 w-0 h-0" style="transform: rotate(@(dot * 30)deg) translateY(-32px);">
+                <div class="w-[6px] h-[6px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-current"></div>
+            </div>
+        }
+    </div>
+</div>
