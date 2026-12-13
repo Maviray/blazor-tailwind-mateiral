@@ -31,7 +31,7 @@
                    title="@GetTitle()"
                    aria-describedby="@FieldDescribedBy"
                    aria-invalid="@GetAreaInvalidValue()"
-                   aria-labelledby="@LabelledBy"
+                   aria-labelledby="@FieldLabelledBy"
                    aria-required="@EffectiveRequired.ToString().ToLowerInvariant()"
                    aria-expanded="@_isDropdownOpen.ToString().ToLowerInvariant()"
                    aria-autocomplete="list"
@@ -64,7 +64,8 @@
                 <div class="@GetDropdownClass()"
                      id="@ListboxId"
                      role="listbox"
-                     aria-labelledby="@LabelledBy"
+                     aria-labelledby="@ListboxLabelledBy"
+                     aria-label="@ListboxLabel"
                      @onmousedown:preventDefault>
                     <div class="@GetOptionsContainerClass()">
                         @if (_options.Count == 0)
@@ -580,9 +581,6 @@
     private string ListboxId => $"{Id}-listbox";
 
     private string OptionId(int index) => $"{Id}-option-{index}";
-
-    // The label is rendered only when there is label text.
-    private string? LabelledBy => string.IsNullOrEmpty(EffectiveLabel) ? null : LabelId;
 
     private string? ActiveDescendant => _isDropdownOpen && Navigator.ActiveIndex >= 0 ? OptionId(Navigator.ActiveIndex) : null;
 

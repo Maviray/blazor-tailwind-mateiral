@@ -132,6 +132,34 @@ public abstract class MaviMaterialInputBase<TValue> : MaviInputBase<TValue>, IAs
     protected string? FieldDescribedBy =>
         ShowsErrorText ? ErrorTextId : ShownHelperText is not null ? HelperTextId : null;
 
+    /// <summary>
+    ///     The <c>aria-labelledby</c> of a control the label names that way, such as a combobox: the label's id. Null,
+    ///     which leaves the attribute out, when no label is rendered or the app names the control itself with an
+    ///     <c>aria-label</c> or <c>aria-labelledby</c>. The label's <c>aria-labelledby</c> would outrank an app's
+    ///     <c>aria-label</c>, and an app's fuller name, such as "Row 2, Kind" in a table, is the one to keep.
+    /// </summary>
+    internal string? FieldLabelledBy =>
+        string.IsNullOrEmpty(EffectiveLabel) || AppAriaLabel is not null || AppAriaLabelledBy is not null ? null : LabelId;
+
+    /// <summary>
+    ///     The <c>aria-label</c> of the control's option list, so the list has its field's name: the app's own, or null.
+    /// </summary>
+    internal object? ListboxLabel => AppAriaLabel;
+
+    /// <summary>
+    ///     The <c>aria-labelledby</c> of the control's option list, so the list has its field's name: the app's own,
+    ///     otherwise <see cref="FieldLabelledBy" />.
+    /// </summary>
+    internal object? ListboxLabelledBy => AppAriaLabelledBy ?? FieldLabelledBy;
+
+    private object? AppAriaLabel => AppAttribute("aria-label");
+
+    private object? AppAriaLabelledBy => AppAttribute("aria-labelledby");
+
+    // An attribute the app passed, or null when it is missing or blank: a blank one names nothing.
+    private object? AppAttribute(string name) =>
+        AdditionalAttributes?.GetValueOrDefault(name) is { } value && !string.IsNullOrWhiteSpace(value.ToString()) ? value : null;
+
     #endregion
 
     #region Accessibility Helpers

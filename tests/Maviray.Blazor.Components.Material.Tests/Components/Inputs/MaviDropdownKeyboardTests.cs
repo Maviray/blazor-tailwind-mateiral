@@ -55,6 +55,33 @@ public class MaviDropdownKeyboardTests : ComponentTestBase
         cut.Find($"#{ID}-listbox").GetAttribute("aria-labelledby").Should().Be($"{ID}-label");
     }
 
+    // An app can give a field a fuller name than its visible label, such as "Row 2, Fruit" in a table. The label's
+    // aria-labelledby would outrank an aria-label, so only the app's name is left, on the trigger and its list.
+    [Theory]
+    [InlineData("aria-label", "Row 2, Fruit")]
+    [InlineData("aria-labelledby", "row-2-heading")]
+    public void AppName_NamesTriggerAndListbox(string attribute, string value)
+    {
+        var cut = RenderDropdown(p => p.Add(x => x.Label, "Fruit").AddUnmatched(attribute, value));
+
+        Trigger(cut).KeyDown(Key.Down);
+
+        Naming(Trigger(cut)).Should().Equal($"{attribute}={value}");
+        Naming(cut.Find($"#{ID}-listbox")).Should().Equal($"{attribute}={value}");
+    }
+
+    // A blank aria-label names nothing, so the label still does.
+    [Fact]
+    public void BlankAppAriaLabel_LeavesLabelAsName()
+    {
+        var cut = RenderDropdown(p => p.Add(x => x.Label, "Fruit").AddUnmatched("aria-label", " "));
+
+        Trigger(cut).KeyDown(Key.Down);
+
+        Trigger(cut).GetAttribute("aria-labelledby").Should().Be($"{ID}-label");
+        cut.Find($"#{ID}-listbox").GetAttribute("aria-labelledby").Should().Be($"{ID}-label");
+    }
+
     [Fact]
     public void ArrowDown_OpensAndActivatesSelectedOption()
     {
@@ -508,6 +535,10 @@ public class MaviDropdownKeyboardTests : ComponentTestBase
         });
 
     private static AngleSharp.Dom.IElement Trigger(IRenderedComponent<MaviDropdown<string, string>> cut) => cut.Find($"#{ID}");
+
+    // The attributes that name an element, as name=value.
+    private static IEnumerable<string> Naming(AngleSharp.Dom.IElement element) =>
+        element.Attributes.Where(a => a.Name is "aria-label" or "aria-labelledby").Select(a => $"{a.Name}={a.Value}");
 
     private static string? ActiveDescendant(IRenderedComponent<MaviDropdown<string, string>> cut) =>
         Trigger(cut).GetAttribute("aria-activedescendant");

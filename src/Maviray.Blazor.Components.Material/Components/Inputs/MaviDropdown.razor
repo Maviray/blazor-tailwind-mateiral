@@ -26,7 +26,7 @@
                  aria-expanded="@(_isOpen ? "true" : "false")"
                  aria-haspopup="listbox"
                  aria-activedescendant="@ActiveDescendant"
-                 aria-labelledby="@LabelledBy"
+                 aria-labelledby="@FieldLabelledBy"
                  aria-describedby="@FieldDescribedBy"
                  aria-invalid="@GetAreaInvalidValue()"
                  aria-required="@EffectiveRequired.ToString().ToLowerInvariant()"
@@ -60,7 +60,8 @@
                 <div id="@ListboxId"
                      class="@GetDropdownOverlayClass()"
                      role="listbox"
-                     aria-labelledby="@LabelledBy"
+                     aria-labelledby="@ListboxLabelledBy"
+                     aria-label="@ListboxLabel"
                      @onmousedown:preventDefault="true"
                      @onclick:stopPropagation="true">
 
@@ -368,9 +369,6 @@
     private string ListboxId => $"{Id}-listbox";
 
     private string OptionId(int index) => $"{Id}-option-{index}";
-
-    // The label is rendered only when there is label text.
-    private string? LabelledBy => string.IsNullOrEmpty(EffectiveLabel) ? null : LabelId;
 
     private string? ActiveDescendant => _isOpen && Navigator.ActiveIndex >= 0 ? OptionId(Navigator.ActiveIndex) : null;
 

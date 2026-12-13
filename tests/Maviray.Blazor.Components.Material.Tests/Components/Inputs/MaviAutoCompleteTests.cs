@@ -86,6 +86,21 @@ public class MaviAutoCompleteTests : ComponentTestBase
         cut.FindAll("[role=option]").Select(o => o.Id).Should().Equal($"{ID}-option-0", $"{ID}-option-1", $"{ID}-option-2");
     }
 
+    // An app can give a field a fuller name than its visible label, such as "Row 2, Fruit" in a table. The label's
+    // aria-labelledby would outrank an aria-label, so only the app's name is left, on the input and its list.
+    [Theory]
+    [InlineData("aria-label", "Row 2, Fruit")]
+    [InlineData("aria-labelledby", "row-2-heading")]
+    public async Task AppName_NamesInputAndListbox(string attribute, string value)
+    {
+        var cut = RenderFruit(p => p.Add(x => x.Label, "Fruit").AddUnmatched(attribute, value));
+
+        await Type(cut, "a");
+
+        Naming(Input(cut)).Should().Equal($"{attribute}={value}");
+        Naming(cut.Find($"#{ID}-listbox")).Should().Equal($"{attribute}={value}");
+    }
+
     [Fact]
     public async Task ArrowDown_MovesActiveOption()
     {
@@ -611,6 +626,10 @@ public class MaviAutoCompleteTests : ComponentTestBase
         Input(cut).InputAsync(new() { Value = text });
 
     private static AngleSharp.Dom.IElement Input(IRenderedComponent<MaviAutoComplete<string>> cut) => cut.Find($"input#{ID}");
+
+    // The attributes that name an element, as name=value.
+    private static IEnumerable<string> Naming(AngleSharp.Dom.IElement element) =>
+        element.Attributes.Where(a => a.Name is "aria-label" or "aria-labelledby").Select(a => $"{a.Name}={a.Value}");
 
     private Task<IEnumerable<string>> ControlledSearch(string query)
     {
