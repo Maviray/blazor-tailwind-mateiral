@@ -2,6 +2,14 @@
 
 Changes to the Maviray.Blazor.Components packages (Core, Material, Tailwind).
 
+## 1.0.2 (2026-12-13)
+
+### Fixed
+
+- `MaviDropdown`, `MaviMultiSelect` and `MaviAutoComplete`: an `aria-label` or `aria-labelledby` the app passes names
+  the field again, as it did before 1.0. Since 1.0 the field's visible label named it instead, so in a table a screen
+  reader read the same short label in every row. The field's option list now has the same name as the field.
+
 ## 1.0.1 (2026-12-13)
 
 ### Fixed
