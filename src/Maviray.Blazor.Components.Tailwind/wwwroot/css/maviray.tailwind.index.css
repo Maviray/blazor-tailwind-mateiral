@@ -2,7 +2,6 @@
 @import "./maviray.tailwind.components.css";
 
 @plugin "@tailwindcss/forms";
-@plugin "@tailwindcss/typography";
 
 @layer base {
     html ul, html ol {
