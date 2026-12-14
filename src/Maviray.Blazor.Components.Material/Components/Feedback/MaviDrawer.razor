@@ -1,0 +1,318 @@
+﻿@using Maviray.Blazor.Components.Core.Services
+@using Maviray.Blazor.Components.Material.Components.Inputs
+@using Maviray.Blazor.Components.Material.Constants
+@using Microsoft.AspNetCore.Components.Sections
+@using Microsoft.Extensions.Logging
+@inherits MaviComponentBase
+@implements IAsyncDisposable
+@inject IJSRuntime JsRuntime
+
+@*
+    A modal side panel: a native <dialog>, opened with showModal() by the dialog's script, as MaviDialog is. The browser
+    keeps focus inside it, makes the page behind it inert and, when it closes, returns focus to the element that opened
+    it. The dialog fills the viewport, transparent, and the panel sits at Side, full height. The panel's header and
+    footer keep their place while its body scrolls. The panel slides in from its side, and back out, unless the user
+    asked for less motion. Without its script the drawer opens with the open attribute: on screen and usable, but not
+    modal.
+*@
+<dialog @ref="_dialogRef"
+        id="@Id"
+        data-close-on-backdrop="@(CloseOnBackdropClick ? "true" : null)"
+        class="@DialogClass"
+        aria-labelledby="@HeadingId"
+        aria-describedby="@(HasDescription ? DescriptionId : null)"
+        open="@(Modal.OpenWithoutScript)"
+        @oncancel="HandleCancelAsync"
+        @onclose="HandleCloseAsync">
+    <div class="@WrapperClass" data-mavi-backdrop @onclick:stopPropagation="true">
+        <div class="@PanelClass" style="@Style">
+            <div class="flex shrink-0 items-start gap-3 px-4 py-6 sm:px-6">
+                <div class="min-w-0 flex-1">
+                    <h2 id="@HeadingId" class="@Tailwind.Theme.Typography.TITLE_LARGE">@Heading</h2>
+                    @if (HasDescription)
+                    {
+                        <p id="@DescriptionId" class="mt-1 @Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_SEVEN_TEXT">@Description</p>
+                    }
+                </div>
+                <MaviButtonIcon Name="IconName.XMark"
+                                ElementVariant="ElementVariant.Text"
+                                ElementSize="ElementSize.Regular"
+                                OnClick="HandleCloseButtonAsync"
+                                Title="@CloseButtonTitle"/>
+            </div>
+            @* The spinner covers the part of the body on screen, however far the scroll box below it is scrolled. *@
+            <div class="relative min-h-0 flex-1">
+                <MaviBackdrop Opacity="BackdropOpacity.Lighten"
+                              ZIndex="@ZIndex.BringOnTop()"
+                              CloseOnBackdropClick="false"
+                              CenterContent="true"
+                              Visible="Busy">
+                    <MaviProgressCircular />
+                </MaviBackdrop>
+                <div class="h-full overflow-y-auto px-4 pb-6 sm:px-6">
+                    @ChildContent
+                </div>
+            </div>
+            @if (FooterContent is not null)
+            {
+                <div class="flex shrink-0 items-center justify-end gap-3 border-t @Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER px-4 py-4 sm:px-6">
+                    @FooterContent
+                </div>
+            }
+        </div>
+    </div>
+    @* While this is the topmost open dialog, MaviToastr renders its toasts here, as in MaviDialog. *@
+    <SectionOutlet SectionId="Modal.ToastSection" />
+</dialog>
+
+@code
+{
+    // The dialog fills the viewport and is see-through, so its ::backdrop shows beside the panel. A closed drawer stays
+    // hidden whatever display a class gives it. The dialog clips rather than hides its overflow: a dialog with hidden
+    // overflow can still be scrolled, and when showModal focuses the ×, the browser would scroll it to the panel that
+    // starts off-screen on the right, so the panel wouldn't slide in. The dialog stays displayed, and in the top layer,
+    // for as long as the panel takes to slide out.
+    private const string DIALOG_CLASS = "fixed inset-0 size-full max-h-none max-w-none overflow-clip bg-transparent text-inherit not-open:hidden group/drawer";
+    private const string DIALOG_MOTION_CLASS = "transition-[display,overlay] transition-discrete duration-500";
+
+    // The panel starts off-screen on its side when the dialog is displayed, and goes back there when it closes.
+    private const string PANEL_CLASS = "flex h-full w-full flex-col";
+    private const string PANEL_MOTION_CLASS = "transition-transform duration-500 ease-in-out motion-reduce:transition-none";
+    private const string PANEL_FROM_RIGHT = "border-l starting:translate-x-full group-not-open/drawer:translate-x-full";
+    private const string PANEL_FROM_LEFT = "border-r starting:-translate-x-full group-not-open/drawer:-translate-x-full";
+
+    private ElementReference _dialogRef;
+
+    // Opens and closes the native dialog as _visible says, and holds its toast section. It is made on first use, not in
+    // OnInitialized, so a drawer an app derives from this one still works when its OnInitialized doesn't call base.
+    private ModalDialogController? _modal;
+
+    private ModalDialogController Modal =>
+        _modal ??= new ModalDialogController(JsRuntime, ToastLayer, () => _visible, () => _dialogRef, StateHasChanged, LogScriptFailure);
+
+    private bool _visible;
+
+    // Counts the openings, so an answer to a close request counts only for the opening it was asked in.
+    private int _opening;
+
+    // The opening whose close request waits for CanClose; 0 when none does. Openings count from 1.
+    private int _pendingOpening;
+
+    private bool _disposed;
+
+    /// <summary>The heading. It names the drawer through aria-labelledby.</summary>
+    [Parameter, EditorRequired]
+    public string Heading { get; set; } = string.Empty;
+
+    /// <summary>A line under the heading. It describes the drawer through aria-describedby.</summary>
+    [Parameter]
+    public string? Description { get; set; }
+
+    /// <summary>The edge the drawer is pinned to, and slides in from.</summary>
+    [Parameter]
+    public DrawerSide Side { get; set; } = DrawerSide.Right;
+
+    /// <summary>A Tailwind max-width class. The panel is full width up to it, so it fills narrow screens.</summary>
+    [Parameter]
+    public string Width { get; set; } = "max-w-md";
+
+    /// <summary>The panel's background class.</summary>
+    [Parameter]
+    public string BackgroundColor { get; set; } = "bg-white";
+
+    /// <summary>The tint of the ::backdrop beside the panel; transparent by default.</summary>
+    [Parameter]
+    public BackdropOpacity BackdropOpacity { get; set; } = BackdropOpacity.None;
+
+    /// <summary>A click on the backdrop beside the panel asks to close.</summary>
+    [Parameter]
+    public bool CloseOnBackdropClick { get; set; }
+
+    /// <summary>The stacking order. It matters only without the script: an open modal dialog is in the top layer.</summary>
+    [Parameter]
+    public ZIndex ZIndex { get; set; } = ZIndex.Forty;
+
+    /// <summary>The title and accessible name of the ×.</summary>
+    [Parameter]
+    public string CloseButtonTitle { get; set; } = "Close";
+
+    /// <summary>Shows a spinner over the body, and ignores close requests.</summary>
+    [Parameter]
+    public bool Busy { get; set; }
+
+    /// <summary>
+    ///     Answers a close request from the ×, Escape or the backdrop. The drawer closes only on true. Without it, every
+    ///     request closes. <see cref="Hide" /> doesn't ask.
+    /// </summary>
+    [Parameter]
+    public Func<Task<bool>>? CanClose { get; set; }
+
+    /// <summary>Raised once each time the drawer closes, whatever closed it.</summary>
+    [Parameter]
+    public EventCallback OnClosed { get; set; }
+
+    /// <summary>The body. It scrolls on its own.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The footer, below the body. Without it there is no footer.</summary>
+    [Parameter]
+    public RenderFragment? FooterContent { get; set; }
+
+    [Inject]
+    private MaviToastLayer ToastLayer { get; set; } = default!;
+
+    private string HeadingId => $"{Id}-heading";
+
+    private string DescriptionId => $"{Id}-description";
+
+    private bool HasDescription => !string.IsNullOrWhiteSpace(Description);
+
+    private string DialogClass => CssManager.Combine(
+        DIALOG_CLASS,
+        DIALOG_MOTION_CLASS,
+        ZIndex.ToTailwindZIndexClass(),
+        BackdropClass);
+
+    // The tints of MaviDialog's ::backdrop.
+    private string BackdropClass => BackdropOpacity switch
+    {
+        BackdropOpacity.Darken => "backdrop:bg-(--color-black)/30",
+        BackdropOpacity.Lighten => "backdrop:bg-(--color-white)/70",
+        _ => "backdrop:bg-transparent"
+    };
+
+    private string WrapperClass => CssManager.Combine("flex size-full", Side == DrawerSide.Left ? "justify-start" : "justify-end");
+
+    private string PanelClass => CssManager.Combine(
+        PANEL_CLASS,
+        Width,
+        BackgroundColor,
+        Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER,
+        PANEL_MOTION_CLASS,
+        Side == DrawerSide.Left ? PANEL_FROM_LEFT : PANEL_FROM_RIGHT,
+        Class);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        await Modal.SyncAsync();
+    }
+
+    /// <summary>Opens the drawer. Does nothing when it is open.</summary>
+    public Task Display()
+    {
+        if (_visible)
+            return Task.CompletedTask;
+
+        _visible = true;
+        _opening++;
+        StateHasChanged();
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Closes the drawer, without asking <see cref="CanClose" />. Does nothing when it is closed.</summary>
+    public Task Hide() => _visible ? CloseAsync() : Task.CompletedTask;
+
+    // Every close goes through here, so OnClosed is raised once per close. The next render closes the dialog.
+    private async Task CloseAsync()
+    {
+        _visible = false;
+
+        // Disposal is not a close: a drawer that went with its page raises nothing, as a Hide or a late CanClose
+        // answer after it would.
+        if (_disposed)
+            return;
+
+        StateHasChanged();
+
+        try
+        {
+            await OnClosed.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            // The drawer is closed already, and stays usable: the next Display opens it again.
+            Logger?.LogError(ex, "OnClosed of drawer {Id} failed", Id);
+        }
+    }
+
+    // The ×, Escape, a click on the backdrop and a close the browser made by itself ask to close. A busy drawer, or
+    // one whose earlier request still waits for CanClose, ignores the request. The drawer isn't busy while CanClose
+    // runs, because the app may open a dialog from it to ask the user. An answer counts only for the opening it was
+    // asked in: after a Hide, or a Hide and a Display, a late answer does nothing.
+    private async Task RequestCloseAsync()
+    {
+        if (!_visible || Busy || _pendingOpening == _opening)
+            return;
+
+        if (CanClose is null)
+        {
+            await CloseAsync();
+            return;
+        }
+
+        var opening = _opening;
+        _pendingOpening = opening;
+        bool canClose;
+
+        try
+        {
+            canClose = await CanClose();
+        }
+        catch (Exception ex)
+        {
+            Logger?.LogWarning(ex, "CanClose of drawer {Id} failed; the drawer stays open", Id);
+            canClose = false;
+        }
+        finally
+        {
+            // A request of a later opening may be waiting now, and keeps its mark.
+            if (_pendingOpening == opening)
+                _pendingOpening = 0;
+        }
+
+        if (canClose && _visible && _opening == opening)
+        {
+            await CloseAsync();
+        }
+    }
+
+    // The × doesn't wait for the answer. The button ignores clicks while its handler runs, so a request still waiting
+    // for CanClose would block the × of the next opening. RequestCloseAsync lets nothing escape.
+    private Task HandleCloseButtonAsync()
+    {
+        _ = RequestCloseAsync();
+        return Task.CompletedTask;
+    }
+
+    // Escape, or a click on the backdrop when CloseOnBackdropClick is on: the script cancels the browser's own close
+    // and leaves it to the drawer.
+    private Task HandleCancelAsync() => RequestCloseAsync();
+
+    // The dialog closed. The drawer's own close needs nothing. A close the browser made by itself, as Chrome does on a
+    // second Escape after a cancelled one, asks to close; when the drawer stays open, the next render opens the dialog
+    // again. With CanClose that render comes before it is asked, so a dialog CanClose opens in the drawer is on screen.
+    // Without it the drawer closes straight away, and showing it first would only flash it.
+    private async Task HandleCloseAsync()
+    {
+        if (await Modal.BrowserClosedAsync())
+        {
+            if (CanClose is not null)
+                StateHasChanged();
+
+            await RequestCloseAsync();
+        }
+    }
+
+    private void LogScriptFailure(JSException ex) =>
+        Logger?.LogWarning(ex, "The script of drawer {Id} failed; the drawer opens with the open attribute instead, on screen but not modal, so Tab can leave it and Escape doesn't close it", Id);
+
+    public ValueTask DisposeAsync()
+    {
+        _disposed = true;
+
+        return _modal?.DisposeAsync() ?? ValueTask.CompletedTask;
+    }
+}
