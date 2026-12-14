@@ -9,14 +9,16 @@ namespace Maviray.Blazor.Components.Material.Tests.Components.Inputs;
 
 /// <summary>
 ///     The calendar's script places the open calendar from the date field's outlined box, with fixed coordinates, so a
-///     scrolling container such as a drawer's body can't clip it, and keeps it there until the calendar closes. The
-///     calendar is placed before its day takes focus: focusing a day the container clips would scroll the container.
+///     scrolling container such as a drawer's body can't clip it, and keeps it there until the calendar closes. An opening
+///     calendar's day takes focus without waiting for the script, and without scrolling: until the script places it, the
+///     calendar sits where a container may clip it, and a day scrolled into view would scroll that container.
 /// </summary>
 public class MaviDatePickerPlacementTests : ComponentTestBase
 {
     private const string MODULE = "./_content/Maviray.Blazor.Components.Material/js/maviDatePickerJsInterop.js";
     private const string DIALOG = "[role=dialog]";
     private const string SELECTED = "Tuesday, 8 December 2026";
+    private const string NEXT_DAY = "Wednesday, 9 December 2026";
 
     // The calendar's wrapper. It stays in the page while the calendar is closed, and the script finds the field from it.
     private const string WRAPPER = "DIV relative inline-block";
@@ -34,7 +36,7 @@ public class MaviDatePickerPlacementTests : ComponentTestBase
     }
 
     [Fact]
-    public void OpeningPlacesTheCalendarOnce_BeforeItsDayTakesFocus()
+    public void Opening_FocusesTheDayWithoutScrolling_WithoutWaitingForThePlacement()
     {
         var module = JSInterop.SetupModule(MODULE);
         var placing = module.SetupVoid("placeCalendar", _ => true);
@@ -45,14 +47,32 @@ public class MaviDatePickerPlacementTests : ComponentTestBase
         cut.WaitForAssertion(() => module.Invocations["placeCalendar"].Should().HaveCount(1));
         var argument = module.Invocations["placeCalendar"][0].Arguments.Should().ContainSingle().Subject;
         _references.NameOf(argument).Should().Be(WRAPPER);
-        ElementReferenceNames.FocusCalls(JSInterop).Should().Be(0, "a day that takes focus before the calendar is placed scrolls the container that clips it");
+        ElementReferenceNames.FocusCalls(JSInterop).Should().Be(1, "the day doesn't wait for the script, which loads at the first opening");
+        _references.LastFocused(JSInterop).Should().Be(SELECTED);
+        ElementReferenceNames.PreventedScroll(JSInterop).Should().BeTrue(
+            "until the script places it, the calendar sits where a container may clip it, and a day that scrolled into view would scroll that container");
 
         placing.SetVoidResult();
-
-        cut.WaitForAssertion(() => ElementReferenceNames.FocusCalls(JSInterop).Should().Be(1));
-        _references.LastFocused(JSInterop).Should().Be(SELECTED);
         cut.Render();
+
         module.Invocations["placeCalendar"].Should().HaveCount(1, "a calendar is placed once each time it opens");
+        ElementReferenceNames.FocusCalls(JSInterop).Should().Be(1, "the placed calendar keeps the day's focus");
+    }
+
+    [Fact]
+    public void MovingTheDayInAPlacedCalendar_LetsTheBrowserScrollTheDayIntoView()
+    {
+        JSInterop.SetupModule(MODULE);
+        var cut = RenderDateInput();
+
+        CalendarButton(cut).Click();
+        cut.WaitForAssertion(() => ElementReferenceNames.FocusCalls(JSInterop).Should().Be(1));
+
+        Day(cut, SELECTED).KeyDown(Key.Right);
+
+        cut.WaitForAssertion(() => ElementReferenceNames.FocusCalls(JSInterop).Should().Be(2));
+        _references.LastFocused(JSInterop).Should().Be(NEXT_DAY);
+        ElementReferenceNames.PreventedScroll(JSInterop).Should().BeFalse("a calendar cut to its room scrolls inside to show the day");
     }
 
     [Fact]
@@ -111,8 +131,11 @@ public class MaviDatePickerPlacementTests : ComponentTestBase
 
         CalendarButton(cut).Click();
 
-        cut.WaitForAssertion(() => ElementReferenceNames.FocusCalls(JSInterop).Should().Be(1));
+        cut.WaitForAssertion(() => ElementReferenceNames.FocusCalls(JSInterop).Should().Be(2));
         _references.LastFocused(JSInterop).Should().Be(SELECTED, "the day takes focus without the script");
+        ElementReferenceNames.PreventedScroll(JSInterop, 0).Should().BeTrue("the day took focus before the placement failed");
+        ElementReferenceNames.PreventedScroll(JSInterop).Should().BeFalse(
+            "without the script the day takes focus again, and the container that clips the calendar scrolls it into view, as before the script placed calendars");
         module.Invocations["placeCalendar"].Should().HaveCount(1);
         cut.Find(DIALOG).ClassList.Should().Contain("absolute", "without the script the classes place the calendar below its field");
         logs.Entries.Should().Contain(entry => entry.Level == LogLevel.Warning && entry.Message.Contains("clip"),

@@ -187,6 +187,9 @@
     private DateTime _focusedDate;
     private bool _focusDayAfterRender;
 
+    // An opening's day takes focus before the calendar is placed, so without scrolling (see OnAfterRenderAsync).
+    private bool _focusDayWithoutScroll;
+
     private DatePickerScript? _script;
     private bool _keysTried;
     private bool _keysAttached;
@@ -268,6 +271,7 @@
         {
             _focusedDate = Clamp(Value?.Date ?? Today);
             _focusDayAfterRender = true;
+            _focusDayWithoutScroll = true;
         }
 
         _isOpen = IsOpen;
@@ -275,21 +279,38 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // Placed before the day takes focus: focusing a day of a calendar that a container clips would scroll that
-        // container, and the field with it.
-        await _placement.SyncAsync(_isOpen, PlaceCalendarAsync, ReleaseCalendarAsync);
-
-        if (_disposed)
-            return;
+        // An opening calendar's day takes focus at once, without waiting for the script that places the calendar, which
+        // loads at the first opening. Until the script places it, the calendar sits where its classes put it, so that
+        // day takes focus without scrolling: a container that clips the calendar there would scroll, and the field with
+        // it. The placement then brings the focused day into view inside the calendar. A day moved to later scrolls
+        // into view as usual.
+        var focusing = Task.CompletedTask;
+        var focusedWithoutScroll = false;
 
         if (_focusDayAfterRender && _isOpen)
         {
             _focusDayAfterRender = false;
-            await ElementFocus.TryFocusAsync(_dayRefs[(_focusedDate - GridStart).Days]);
+            focusedWithoutScroll = _focusDayWithoutScroll;
+            _focusDayWithoutScroll = false;
+            focusing = ElementFocus.TryFocusAsync(FocusedDay, focusedWithoutScroll);
         }
+
+        // Sent before the focus is awaited, so on Blazor Server the placement doesn't wait a round trip for it.
+        await _placement.SyncAsync(_isOpen, PlaceCalendarAsync, ReleaseCalendarAsync);
+        await focusing;
+
+        if (_disposed)
+            return;
+
+        // Without the script the calendar stays where its classes put it, and the day takes focus again: the container
+        // that clips the calendar scrolls the day into view, as it did before the script placed calendars.
+        if (focusedWithoutScroll && _isOpen && !_placement.IsPlaced)
+            await ElementFocus.TryFocusAsync(FocusedDay);
 
         await SyncKeyScriptAsync();
     }
+
+    private ElementReference FocusedDay => _dayRefs[(_focusedDate - GridStart).Days];
 
     // Once per opening, a small script cancels the page scroll of the grid keys and Escape's default. The keys work
     // without it, so a failure is logged and the next opening tries again.
