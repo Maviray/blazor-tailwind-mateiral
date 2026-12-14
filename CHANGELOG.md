@@ -2,6 +2,13 @@
 
 Changes to the Maviray.Blazor.Components packages (Core, Material, Tailwind).
 
+## 1.1.3 (2026-12-14)
+
+### Fixed
+
+- `MaviTabNavBar` applies `Class` to its tab list, the element that already takes `Id` and `Style`, after its own
+  classes. Before, it ignored `Class`, so an app couldn't space or restyle the bar through it.
+
 ## 1.1.2 (2026-12-14)
 
 ### Fixed
