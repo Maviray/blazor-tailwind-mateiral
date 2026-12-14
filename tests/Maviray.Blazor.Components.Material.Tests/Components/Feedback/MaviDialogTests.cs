@@ -50,6 +50,19 @@ public class MaviDialogTests : ComponentTestBase
     }
 
     [Fact]
+    public async Task Subclass_ThatSkipsBaseOnInitialized_StillOpensAndCloses()
+    {
+        var module = JSInterop.SetupModule(DIALOG_MODULE);
+        var cut = Render<DialogSkippingBaseInitialization>(p => p.Add(x => x.Id, "dlg"));
+
+        await cut.InvokeAsync(() => cut.Instance.Display());
+        cut.WaitForAssertion(() => module.Invocations["showModal"].Should().ContainSingle());
+        await cut.InvokeAsync(() => cut.Instance.Hide());
+
+        cut.WaitForAssertion(() => module.Invocations["close"].Should().ContainSingle());
+    }
+
+    [Fact]
     public async Task Title_NamesDialog()
     {
         var cut = RenderDialog();
