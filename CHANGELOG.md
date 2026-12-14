@@ -2,6 +2,23 @@
 
 Changes to the Maviray.Blazor.Components packages (Core, Material, Tailwind).
 
+## 1.2.0 (2026-12-14)
+
+### Added
+
+- `MaviDrawer`, a modal side panel, in `Maviray.Blazor.Components.Material.Components.Feedback`. It slides in from the
+  right edge, or from the left with `Side="DrawerSide.Left"`, where `DrawerSide` is in
+  `Maviray.Blazor.Components.Core.Enums`. It has a fixed header with the heading and a close button, a body that
+  scrolls, and an optional fixed footer (`FooterContent`). Like `MaviDialog`, it is a native `<dialog>` opened as a
+  modal dialog: focus stays inside it, and goes back to where it was when the drawer closes.
+- The close button, Escape, a click on the backdrop (with `CloseOnBackdropClick`) and a close the browser makes by
+  itself ask `CanClose`, so an app can ask before it discards changes. `Hide()` always closes, and `OnClosed` is raised
+  once per close. While `Busy`, a spinner covers the body and the drawer ignores those requests.
+- Dialogs and toasts opened inside the drawer show above it. With reduced motion the drawer doesn't slide. The sample
+  app has a Drawer page.
+- Known limitation: a dropdown or date picker near the bottom of the drawer's body opens cut off until the body is
+  scrolled (#174).
+
 ## 1.1.3 (2026-12-14)
 
 ### Fixed
