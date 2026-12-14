@@ -2,6 +2,16 @@
 
 Changes to the Maviray.Blazor.Components packages (Core, Material, Tailwind).
 
+## 1.2.3 (2026-12-14)
+
+### Fixed
+
+- Pressing Escape in a field of a `MaviDrawer` or `MaviDialog` no longer loses what was just typed (#188). A text,
+  number or date field, or a `MaviTextArea`, that isn't `Immediate` sends its value when it loses focus, but Escape
+  closed the drawer or dialog first: the drawer's `CanClose`, or the dialog's button handler, saw the value from before
+  the typing. Escape now sends the field's value first, as a click on the × does, and focus stays in the field when the
+  drawer stays open. An Escape that closes an open list still closes only the list.
+
 ## 1.2.2 (2026-12-14)
 
 ### Fixed
