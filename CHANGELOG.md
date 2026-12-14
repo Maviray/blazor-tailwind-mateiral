@@ -2,6 +2,18 @@
 
 Changes to the Maviray.Blazor.Components packages (Core, Material, Tailwind).
 
+## 1.1.2 (2026-12-14)
+
+### Fixed
+
+- `MaviTabNavBar`: the tab bar no longer shows a vertical scrollbar a pixel tall at its right end. Since 0.4.0 every
+  tab bar had one, even when all its tabs fit. The tabs hang 1px below the bar, so the selected tab's underline covers
+  the bar's line, and the bar, which scrolls sideways, could also scroll up and down by that pixel. The bar keeps its
+  height and look, and when the tabs don't fit, the line runs under every tab as the bar scrolls.
+- The tabs now sit in a `div` inside the tab list, and that `div` draws the line. An app rule that selects the tabs as
+  direct children of the tab list (`[role="tablist"] > [role="tab"]`) needs updating, and a workaround such as
+  `[role="tablist"] { padding-bottom: 1px; }` is no longer needed.
+
 ## 1.1.1 (2026-12-13)
 
 ### Fixed
