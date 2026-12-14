@@ -288,7 +288,8 @@
     }
 
     // Escape, or a click on the backdrop when CloseOnBackdropClick is on: the script cancels the browser's own close
-    // and leaves it to the drawer.
+    // and leaves it to the drawer. Before Escape's cancel, it commits a field bound on change, so CanClose sees what
+    // was typed.
     private Task HandleCancelAsync() => RequestCloseAsync();
 
     // The dialog closed. The drawer's own close needs nothing. A close the browser made by itself, as Chrome does on a
