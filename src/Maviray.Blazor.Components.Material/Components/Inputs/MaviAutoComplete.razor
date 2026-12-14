@@ -59,15 +59,16 @@
         </EndIconContent>
         <PopupContent>
             <!-- The listbox. Pressing an option keeps focus on the input. -->
-            @if (_isDropdownOpen && _options != null && !Disabled && !Readonly)
+            @if (IsListShown)
             {
                 <div class="@GetDropdownClass()"
                      id="@ListboxId"
+                     data-mavi-popup
                      role="listbox"
                      aria-labelledby="@ListboxLabelledBy"
                      aria-label="@ListboxLabel"
                      @onmousedown:preventDefault>
-                    <div class="@GetOptionsContainerClass()">
+                    <div class="@GetOptionsContainerClass()" data-mavi-popup-scroller>
                         @if (_options.Count == 0)
                         {
                             <!-- Not an option: there is nothing to select -->
@@ -115,6 +116,8 @@
     private TimeProvider? _timeProvider;
     private ComboboxScript? _script;
     private bool _inputKeysAttached;
+    private bool _disposed;
+    private readonly PopupPlacement _placement = new();
     private ThemeRoleClassSet _roleClasses = ThemeRoleClasses.For(ThemeColorScheme.Primary);
     private string _optionClass = string.Empty;
     private string _activeOptionClass = string.Empty;
@@ -261,8 +264,24 @@
 
         await base.OnAfterRenderAsync(firstRender);
 
+        // Placed first, so the active option is brought into view inside the list the placement may have cut.
+        await _placement.SyncAsync(IsListShown, PlaceListAsync, ReleaseListAsync);
+
         await ScrollActiveOptionAsync();
     }
+
+    // The list shows once a search has results to show, not while the first one runs.
+    [MemberNotNullWhen(true, nameof(_options))]
+    private bool IsListShown =>_isDropdownOpen && _options != null && !Disabled && !Readonly;
+
+    // The script places the list from the field's outlined box, where a scrolling container such as a drawer's body
+    // can't clip it, and follows the list's size as results change. Once the autocomplete is disposed nothing is sent:
+    // disposal released the list.
+    private Task<bool> PlaceListAsync() =>
+        Script.TryRunAsync(module => _disposed ? ValueTask.CompletedTask : module.InvokeVoidAsync("placeListbox", _inputRef));
+
+    private Task ReleaseListAsync() =>
+        Script.TryRunAsync(module => _disposed ? ValueTask.CompletedTask : module.InvokeVoidAsync("releaseListbox", _inputRef));
 
     // The list scrolls inside its popup, so a small script brings the active option into view. The script only
     // improves the keys, so a failure is logged and the combobox keeps working; the next key tries again.
@@ -733,15 +752,16 @@
 
     protected override async ValueTask DisposeAsyncCore()
     {
+        _disposed = true;
+
+        // Both cleanups are sent before either is awaited. They find the input by reference, and once the render batch
+        // that removes the field reaches the browser, a later call finds nothing: the window's scroll and resize
+        // listeners that keep the list beside its field would stay.
         if (_script is not null)
         {
-            await _script.DisposeAsync(async module =>
-            {
-                if (_inputKeysAttached)
-                {
-                    await module.InvokeVoidAsync("disposeAutocompleteInput", _inputRef);
-                }
-            });
+            await _script.DisposeAsync(module => new ValueTask(Task.WhenAll(
+                _placement.IsPlaced ? module.InvokeVoidAsync("releaseListbox", _inputRef).AsTask() : Task.CompletedTask,
+                _inputKeysAttached ? module.InvokeVoidAsync("disposeAutocompleteInput", _inputRef).AsTask() : Task.CompletedTask)));
         }
 
         await base.DisposeAsyncCore();

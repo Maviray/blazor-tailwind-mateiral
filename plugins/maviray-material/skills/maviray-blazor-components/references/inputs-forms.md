@@ -182,6 +182,13 @@ when used outside a group.
 
 ## Selection inputs
 
+A small script places the open list of a `MaviDropdown`, `MaviMultiSelect` or
+`MaviAutoComplete` from its field, where a scrolling container, such as a
+drawer's body or a table's region, can't clip it: below the field, or above it
+when there's more room there. A list taller than its room is cut to that room
+and scrolls inside. Without the script, the list opens below the field, inside
+its container.
+
 ### MaviDropdown  (`@typeparam TItem, TValue`, `TValue = @bind-Value` type)
 
 Select-only combobox (WAI-ARIA APG): a focusable trigger `div` with
@@ -289,7 +296,10 @@ user then types in such a field after Escape or a second click in the field. On 
 or `Readonly` field the button is disabled and the calendar does not open (a field that turns
 locked closes it). When the calendar closes itself, focus goes back to the calendar button (or
 the field). The script loads on first open; if it fails, a warning is logged and the calendar
-keeps working.
+keeps working. The script places the open calendar from the field's left edge, where a
+scrolling container can't clip it: below the field, or above it when there's more room there,
+moved sideways to stay inside the window, and cut to its room, scrolling inside, when it is
+taller. Without the script, the calendar opens below the field, inside its container.
 
 ### MaviDatePicker  (standalone calendar; `MaviComponentBase`)
 
@@ -309,7 +319,11 @@ day's cell, `aria-current="date"` on today). Opening focuses the chosen day (or 
 day is in the tab order. Arrows move a day/week, Home/End the week's ends, PageUp/PageDown a
 month (Shift: a year), Enter/Space choose and close, Escape closes; Tab wraps inside the
 dialog. Moves stop at `Min`/`Max`. Today comes from `TimeProvider` in DI when registered.
-Also renders Today/Clear/OK actions.
+Also renders Today/Clear/OK actions. A small script places the open calendar where a
+scrolling container can't clip it, lined up with the date field it belongs to, or, on its
+own, with the picker's place: below, or above when there's more room there, moved sideways
+to stay inside the window, and cut to its room, scrolling inside, when it is taller. Without
+the script, the calendar opens below, inside its container.
 
 ---
 

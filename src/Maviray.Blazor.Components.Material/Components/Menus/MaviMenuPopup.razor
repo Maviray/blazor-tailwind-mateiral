@@ -94,6 +94,7 @@
     private const string DISABLED_ITEM_CLASS = Tailwind.Theme.Typography.BODY_MEDIUM + " block w-full rounded-md px-3 py-2 text-left text-(--theme-default-seven) cursor-not-allowed focus:bg-(--theme-default-two)";
 
     private readonly OutsideClickListener _outsideClick = new();
+    private readonly PopupPlacement _placement = new();
 
     private ElementReference _containerRef;
     private ElementReference _triggerRef;
@@ -103,8 +104,6 @@
     private int? _pendingFocus;
     private bool _keysAttached;
     private bool _keysTriedThisOpening;
-    private bool _placementTriedThisOpening;
-    private bool _placementSent;
     private bool _disposed;
     private MenuScript? _script;
     private ListboxNavigator? _navigator;
@@ -204,7 +203,7 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         // Placed before an item takes focus, so focusing it doesn't scroll a container that would clip the menu.
-        await SyncPlacementAsync();
+        await _placement.SyncAsync(_isOpen, PlaceMenuAsync, ReleaseMenuAsync);
 
         if (_disposed)
             return;
@@ -392,43 +391,14 @@
 
     // Once per opening: the script places the open menu from the button, with fixed coordinates, and follows the button
     // while anything scrolls or the window resizes, until releaseMenu. Without the script the menu's classes place it,
-    // so a failure is logged and tried again at the next opening.
-    private async Task SyncPlacementAsync()
-    {
-        if (!_isOpen)
-        {
-            _placementTriedThisOpening = false;
-            await ReleasePlacementAsync();
-            return;
-        }
-
-        if (_placementTriedThisOpening)
-            return;
-
-        _placementTriedThisOpening = true;
-
-        // Released from now on, even while placeMenu is on its way: the browser runs releaseMenu after it.
-        _placementSent = true;
-
-        // The import can finish after disposal, when nothing would release the menu any more.
-        var placed = await Script.TryRunAsync(module =>
+    // so a failure is logged and tried again at the next opening. The import can finish after disposal, when nothing
+    // would release the menu any more, and a disposed module takes no calls.
+    private Task<bool> PlaceMenuAsync() =>
+        Script.TryRunAsync(module =>
             _disposed ? ValueTask.CompletedTask : module.InvokeVoidAsync("placeMenu", _containerRef, PlacementAlignment));
 
-        if (!placed)
-        {
-            // Nothing was placed, so there is nothing to release.
-            _placementSent = false;
-        }
-    }
-
-    private async Task ReleasePlacementAsync()
-    {
-        if (!_placementSent)
-            return;
-
-        _placementSent = false;
-        await Script.TryRunAsync(module => module.InvokeVoidAsync("releaseMenu", _containerRef));
-    }
+    private Task ReleaseMenuAsync() =>
+        Script.TryRunAsync(module => _disposed ? ValueTask.CompletedTask : module.InvokeVoidAsync("releaseMenu", _containerRef));
 
     // Once per opening, until it works, and on the button's focus: a small script cancels the page scroll of the keys
     // the menu handles and Escape's default. The keys work without it, so a failure is logged and tried again.
@@ -479,7 +449,7 @@
         if (_script is not null)
         {
             await _script.DisposeAsync(module => new ValueTask(Task.WhenAll(
-                _placementSent ? module.InvokeVoidAsync("releaseMenu", _containerRef).AsTask() : Task.CompletedTask,
+                _placement.IsPlaced ? module.InvokeVoidAsync("releaseMenu", _containerRef).AsTask() : Task.CompletedTask,
                 _keysAttached ? module.InvokeVoidAsync("disposeMenuKeys", _containerRef).AsTask() : Task.CompletedTask)));
         }
 

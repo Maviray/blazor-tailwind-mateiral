@@ -1,4 +1,6 @@
-﻿export function initializeDropdown(dotNetRef, containerElement) {
+﻿import { placePopup, releasePopup } from './maviPopupPlacement.js';
+
+export function initializeDropdown(dotNetRef, containerElement) {
     if (!containerElement) return;
 
     // A second attach replaces the first, so a field never has two listeners.
@@ -39,6 +41,31 @@ export function disposeDropdown(containerElement) {
         containerElement._maviDropdownCleanup();
         delete containerElement._maviDropdownCleanup;
     }
+}
+
+// Places a combobox's open list from the field's outlined box, as wide as the box, so a scrolling container such as a
+// drawer's body can't clip it, and keeps it there until releaseListbox. The control is the element with
+// aria-controls: the dropdown's trigger, or the multi-select's or the autocomplete's input. aria-controls names the
+// list, which is the popup itself or, under the multi-select's Select All bar, the popup's scrolling part.
+export function placeListbox(control) {
+    const anchor = control?.closest('[data-mavi-field]');
+    const listbox = document.getElementById(control?.getAttribute('aria-controls'));
+    const popup = listbox?.closest('[data-mavi-popup]');
+
+    if (!anchor || !popup) return;
+
+    placePopup(anchor, popup, {
+        matchWidth: true,
+        scroller: popup.querySelector('[data-mavi-popup-scroller]'),
+        activeItem: () => {
+            const id = control.getAttribute('aria-activedescendant');
+            return id ? document.getElementById(id) : null;
+        }
+    });
+}
+
+export function releaseListbox(control) {
+    releasePopup(control?.closest('[data-mavi-field]'));
 }
 
 // Keys a select-only combobox handles in .NET. Their browser default would scroll the page.

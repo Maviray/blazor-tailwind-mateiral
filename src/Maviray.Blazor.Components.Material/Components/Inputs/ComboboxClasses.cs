@@ -9,8 +9,12 @@ namespace Maviray.Blazor.Components.Material.Components.Inputs;
 /// </summary>
 internal static class ComboboxClasses
 {
-    /// <summary>The popup that holds the list, below the field. The border color is added by the component.</summary>
-    public const string POPUP = "absolute left-0 right-0 z-50 mt-1 rounded-md shadow-lg bg-(--color-white) border-2 transform transition-all duration-200 ease-out origin-top";
+    /// <summary>
+    ///     The popup that holds the list, below the field. The border color is added by the component. The script places
+    ///     it from the field where a scrolling container can't clip it, so it transitions only its colors: a transition
+    ///     of its position would fly it in from where these classes put it.
+    /// </summary>
+    public const string POPUP = "absolute left-0 right-0 z-50 mt-1 rounded-md shadow-lg bg-(--color-white) border-2 transition-colors duration-200";
 
     /// <summary>The scrolling list inside the popup.</summary>
     public const string OPTIONS_CONTAINER = "overflow-y-auto py-1 scrollbar-thin scrollbar-thumb-(--theme-default-seven) scrollbar-track-transparent";

@@ -234,11 +234,9 @@ closes without the slide out. Under `prefers-reduced-motion: reduce` the panel
 doesn't slide. Focus returns, and `OnClosed` is raised, when the drawer closes,
 not when the slide ends.
 
-**Limitation: popups near the bottom of the body.** The body scrolls on its own,
-so the popup of a `MaviDropdown`, `MaviMultiSelect`, `MaviAutoComplete` or
-`MaviDatePicker` near its bottom is cut off at the body's bottom edge, above the
-footer; scrolling the body reaches the rest. Keeping those popups in view is
-[issue #174](https://github.com/Maviray/blazor-ui-kit/issues/174).
+**Popups in the body.** A `MaviDropdown`, `MaviMultiSelect`, `MaviAutoComplete`
+or `MaviDatePicker` near the body's bottom opens its popup above the field when
+there is more room there, and the body never cuts it off.
 
 ```razor
 <MaviDrawer @ref="_drawer" Heading="Group settings" CanClose="ConfirmDiscardAsync">
