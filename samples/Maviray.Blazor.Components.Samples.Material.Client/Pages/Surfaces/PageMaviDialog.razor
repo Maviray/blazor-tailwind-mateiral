@@ -38,6 +38,13 @@
                         ElementVariant="ElementVariant.Filled"
                         OnClick="SimulateWork">
             </MaviButton>
+            <MaviDropdown TItem="string" TValue="string"
+                          Id="dialog-priority"
+                          @bind-Value="_priority"
+                          Items="_priorities"
+                          Label="Priority"
+                          ElementSize="ElementSize.Small"
+                          Width="w-full"/>
         </div>
     </MaviDialog>
     <h2 class="@Tailwind.Theme.Typography.HEADLINE_MEDIUM">Interactive Demo</h2>
@@ -451,6 +458,10 @@ await Layout.ConfirmAsync("Delete item?", async clicked =&gt;
     };
 
     private MaviDialog? _dialog;
+
+    // A field inside the dialog: its list opens over the dialog, never cut off by it.
+    private readonly IEnumerable<string> _priorities = ["Low", "Normal", "High", "Urgent"];
+    private string _priority = "Normal";
 
     private readonly IEnumerable<ThemeColorScheme> _colorSchemes = Enum.GetValues<ThemeColorScheme>();
     private readonly IEnumerable<BackdropOpacity> _opacityOptions = Enum.GetValues<BackdropOpacity>();
