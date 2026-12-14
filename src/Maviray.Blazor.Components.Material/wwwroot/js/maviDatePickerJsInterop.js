@@ -1,4 +1,6 @@
-﻿export function initializeDatePicker(container, dotNetRef) {
+﻿import { placePopup, releasePopup } from './maviPopupPlacement.js';
+
+export function initializeDatePicker(container, dotNetRef) {
     if (!container || !dotNetRef) return;
 
     // Close calendar when clicking outside
@@ -28,6 +30,21 @@ export function clearInputValue(container) {
     if (input) {
         input.value = '';
     }
+}
+
+// Places the open calendar from the date field's outlined box, or from its own wrapper when the picker is used on its
+// own, so a scrolling container such as a drawer's body can't clip it, and keeps it there until releaseCalendar. The
+// wrapper stays in the page while the calendar is closed, so the release finds the same anchor.
+export function placeCalendar(wrapper) {
+    placePopup(calendarAnchor(wrapper), wrapper?.querySelector('[role="dialog"]'));
+}
+
+export function releaseCalendar(wrapper) {
+    releasePopup(calendarAnchor(wrapper));
+}
+
+function calendarAnchor(wrapper) {
+    return wrapper ? wrapper.closest('[data-mavi-field]') ?? wrapper : null;
 }
 
 export function disposeDatePicker(container) {

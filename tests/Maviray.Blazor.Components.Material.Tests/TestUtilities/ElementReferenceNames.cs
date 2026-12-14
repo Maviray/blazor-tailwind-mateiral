@@ -4,8 +4,9 @@ namespace Maviray.Blazor.Components.Material.Tests.TestUtilities;
 
 /// <summary>
 ///     Names the elements a component captured with <c>@ref</c>, so a test can tell which element a <c>FocusAsync</c>
-///     call went to. bUnit prints an element's reference id only in the render that inserts the element, so the names
-///     are noted after every render. A menu item is named by its text; any other element by its id.
+///     call or a script call went to. bUnit prints an element's reference id only in the render that inserts the
+///     element, so the names are noted after every render. A menu item is named by its text; any other element by its
+///     id, else its <c>aria-label</c>, else its role, else its tag and classes, such as <c>DIV relative inline-block</c>.
 /// </summary>
 internal sealed class ElementReferenceNames
 {
@@ -31,7 +32,13 @@ internal sealed class ElementReferenceNames
         var focusCalls = jsInterop.Invocations[FOCUS];
         focusCalls.Should().NotBeEmpty("an element should have been focused");
 
-        var id = focusCalls[^1].Arguments[0].Should().BeOfType<ElementReference>().Subject.Id;
+        return NameOf(focusCalls[^1].Arguments[0]);
+    }
+
+    /// <summary>The name of the element <paramref name="reference" /> refers to, such as a script call's argument.</summary>
+    public string NameOf(object? reference)
+    {
+        var id = reference.Should().BeOfType<ElementReference>().Subject.Id;
 
         return _names.Should().ContainKey(id).WhoseValue;
     }
@@ -47,8 +54,18 @@ internal sealed class ElementReferenceNames
 
             if (!string.IsNullOrEmpty(id))
             {
-                _names[id] = element.GetAttribute("role") == "menuitem" ? element.TextContent.Trim() : element.Id ?? element.TagName;
+                _names[id] = element.GetAttribute("role") == "menuitem" ? element.TextContent.Trim() : Describe(element);
             }
         }
+    }
+
+    private static string Describe(IElement element)
+    {
+        if (!string.IsNullOrEmpty(element.Id))
+            return element.Id;
+
+        return element.GetAttribute("aria-label")
+               ?? element.GetAttribute("role")
+               ?? $"{element.TagName} {element.GetAttribute("class")}".Trim();
     }
 }
