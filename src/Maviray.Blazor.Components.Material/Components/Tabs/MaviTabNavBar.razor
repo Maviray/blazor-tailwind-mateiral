@@ -17,9 +17,16 @@
      style="@Style"
      @onfocusin="AttachKeysAsync"
      @onkeydown="HandleKeyDownAsync">
-    <CascadingValue Value="@Context">
-        @ChildContent
-    </CascadingValue>
+    @*
+        Each tab hangs 1px over this box's line, so the selected tab's underline covers it. The line belongs here, not
+        on the tab list: there, that pixel hung outside the box that scrolls sideways, so the bar also scrolled up and
+        down by 1px and showed a vertical scrollbar at its end.
+    *@
+    <div class="@GetTabBoxCss()">
+        <CascadingValue Value="@Context">
+            @ChildContent
+        </CascadingValue>
+    </div>
 </div>
 
 @code {
@@ -163,7 +170,11 @@
         }
     }
 
-    private static string GetContainerCss() => $"relative flex w-full items-center overflow-x-auto border-b {Tailwind.Theme.Colors.Border.THEME_DEFAULT_FOUR_BORDER}";
+    // Scrolls sideways when the tabs don't fit. A block, not a flex box, which would shrink the box of tabs to its width.
+    private static string GetContainerCss() => "relative w-full overflow-x-auto";
+
+    // As wide as its tabs and at least as wide as the bar, so its line runs under every tab, scrolled or not.
+    private static string GetTabBoxCss() => $"flex w-max min-w-full items-center border-b {Tailwind.Theme.Colors.Border.THEME_DEFAULT_FOUR_BORDER}";
 
     public async ValueTask DisposeAsync()
     {
