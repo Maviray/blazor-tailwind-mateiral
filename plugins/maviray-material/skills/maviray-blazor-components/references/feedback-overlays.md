@@ -1,7 +1,7 @@
 # Feedback & Overlays
 
-Alerts, toasts, dialogs, backdrops, skeletons, progress indicators, spinners. Namespace:
-`…Components.Feedback` (`MaviAlert`, `MaviBackdrop`, `MaviDialog`, `MaviSkeleton`,
+Alerts, toasts, dialogs, drawers, backdrops, skeletons, progress indicators, spinners. Namespace:
+`…Components.Feedback` (`MaviAlert`, `MaviBackdrop`, `MaviDialog`, `MaviDrawer`, `MaviSkeleton`,
 `MaviProgressCircular`, `MaviProgressLinear`, `MaviToastr`, `MaviToastNotification`);
 the spinners are in `…Components.Spinner`.
 
@@ -76,13 +76,13 @@ toast, or focusing something inside it, pauses its timer and progress bar;
 leaving resumes them with the time that was left. The timers use the
 `TimeProvider` registered in DI, else `TimeProvider.System`.
 
-**Inside a dialog.** An open `MaviDialog` sits in the browser's top layer and
-makes the page inert, so while one is open the toasts render inside the topmost
-open dialog (after its box, keeping their corner of the viewport): they can be
-seen, clicked, hovered and heard there. When it closes they move to the next
-open dialog down, or back to the page. A move ends every hover or focus pause,
+**Inside a dialog.** An open `MaviDialog` or `MaviDrawer` sits in the browser's
+top layer and makes the page inert, so while one is open the toasts render
+inside the topmost open dialog (after its box, keeping their corner of the
+viewport): they can be seen, clicked, hovered and heard there. When it closes
+they move to the next open dialog down, or back to the page. A move ends every hover or focus pause,
 and each timer starts again with the toast's full `Duration`, as its progress
-bar does. Both components inject the scoped `MaviToastLayer` that
+bar does. These components inject the scoped `MaviToastLayer` that
 `AddMaviComponents()` registers. The close button draws the `XMark` icon.
 
 Render **one `MaviToastr` per app**, in the layout. While a dialog is open, a
@@ -164,6 +164,94 @@ app's `MaviToastr` shows its toasts inside it (see MaviToastr).
             {
                 if (click == DialogButtonClick.Confirm) await DeleteAsync();
             });
+}
+```
+
+---
+
+## MaviDrawer  (`…Components.Feedback`, `MaviComponentBase`)
+
+A modal side panel that slides in from the right or the left: a header with the
+heading, an optional description and a ×, a body (`ChildContent`) that scrolls
+on its own, and an optional footer (`FooterContent`) that stays at the bottom.
+It is driven imperatively and built on the same native `<dialog>` and script as
+`MaviDialog`: focus stays inside, the page behind it is inert, and focus returns
+to the opener when it closes. If the script can't load, the drawer opens without
+being modal and logs a warning.
+
+The `<dialog id="{Id}">` fills the viewport. The panel is full height and full
+width up to `Width`, so it fills a narrow screen; it has a 1px
+`--theme-default-three` border on its inner edge and no shadow. `Class` and
+`Style` go on the panel, so `Class="shadow-xl"` adds a shadow. The heading is an
+`<h2 id="{Id}-heading">` that names the drawer, and the description a
+`<p id="{Id}-description">` that describes it.
+
+| Parameter | Type | Default | Purpose |
+|-----------|------|---------|---------|
+| `Heading` *(EditorRequired)* | `string` | — | The heading; the drawer's accessible name. |
+| `Description` | `string?` | — | A line under the heading. |
+| `Side` | `DrawerSide` | `Right` | The edge it is pinned to and slides in from: `Right` or `Left`. |
+| `Width` | `string` | `"max-w-md"` | A max-width class; the panel is `w-full` up to it. |
+| `BackgroundColor` | `string` | `"bg-white"` | The panel's background class. |
+| `BackdropOpacity` | `BackdropOpacity` | `None` | Tint of the `::backdrop` beside the panel (`Lighten` white/70, `Darken` black/30). |
+| `CloseOnBackdropClick` | `bool` | `false` | A click beside the panel asks to close. The press and the release must both land there. |
+| `ZIndex` | `ZIndex` | `Forty` | Stacking, only when the script can't load. |
+| `CloseButtonTitle` | `string` | `"Close"` | The ×'s title and accessible name. |
+| `Busy` | `bool` | `false` | Shows a spinner over the body, and ignores close requests. |
+| `CanClose` | `Func<Task<bool>>?` | — | Answers a close request; `false` keeps the drawer open. Without it, every request closes. |
+| `OnClosed` | `EventCallback` | — | Raised once each time the drawer closes. |
+| `ChildContent` | `RenderFragment?` | — | The body. |
+| `FooterContent` | `RenderFragment?` | — | The footer; without it there is none. |
+
+**Methods (via `@ref`):**
+- `Task Display()` — opens the drawer; does nothing when it is open.
+- `Task Hide()` — closes it **without asking `CanClose`**; does nothing when it
+  is closed.
+
+**Closing.**
+- The ×, Escape, a click beside the panel (with `CloseOnBackdropClick`) and a
+  close the browser makes by itself (Chrome's second Escape) ask to close.
+- A request is ignored while `Busy` is on, and while an earlier request of the
+  same opening still waits for `CanClose`.
+- Without `CanClose` the drawer closes. With it, the drawer closes only when it
+  answers `true`; an exception counts as `false` and is logged. The drawer is
+  not busy while `CanClose` runs, so `CanClose` can open a `MaviDialog` inside
+  the drawer to ask the user.
+- An answer counts only for the opening it was asked in: after `Hide()`, or
+  `Hide()` and `Display()`, a late answer does nothing.
+- `OnClosed` is raised once per close, whatever closed it, and not when the
+  drawer is disposed while open. An exception from it is logged.
+
+**Dialogs and toasts.** A `MaviDialog` in the drawer's content opens above the
+drawer. Its Escape, × and backdrop click close only that dialog, and focus goes
+back into the drawer. While the drawer is the topmost open overlay, the app's
+`MaviToastr` shows its toasts inside it.
+
+**Motion.** The panel slides in from its side and back out (transform, 500 ms,
+ease-in-out). The dialog stays on screen until the panel has left, where the
+browser supports discrete transitions of `display` and `overlay`; elsewhere it
+closes without the slide out. Under `prefers-reduced-motion: reduce` the panel
+doesn't slide. Focus returns, and `OnClosed` is raised, when the drawer closes,
+not when the slide ends.
+
+**Limitation: popups near the bottom of the body.** The body scrolls on its own,
+so the popup of a `MaviDropdown`, `MaviMultiSelect`, `MaviAutoComplete` or
+`MaviDatePicker` near its bottom is cut off at the body's bottom edge, above the
+footer; scrolling the body reaches the rest. Keeping those popups in view is
+[issue #174](https://github.com/Maviray/blazor-ui-kit/issues/174).
+
+```razor
+<MaviDrawer @ref="_drawer" Heading="Group settings" CanClose="ConfirmDiscardAsync">
+    <ChildContent>@* the fields; a MaviDialog here opens above the drawer *@</ChildContent>
+    <FooterContent>
+        <MaviButton Title="Save" OnClick="SaveAsync" />
+    </FooterContent>
+</MaviDrawer>
+@code {
+    private MaviDrawer _drawer = default!;
+    Task Open() => _drawer.Display();
+    async Task SaveAsync() { await SaveSettingsAsync(); await _drawer.Hide(); }
+    Task<bool> ConfirmDiscardAsync() => Task.FromResult(!_isDirty);
 }
 ```
 

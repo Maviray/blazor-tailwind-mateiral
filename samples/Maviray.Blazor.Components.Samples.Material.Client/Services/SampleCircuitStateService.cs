@@ -284,6 +284,12 @@ public class SampleCircuitStateService : CircuitStateService
                     },
                     new()
                     {
+                        Title = "Drawer",
+                        Icon = "lni lni-sports",
+                        NavigateTo = "PageMaviDrawer"
+                    },
+                    new()
+                    {
                         Title = "Panels",
                         Icon = "lni lni-sports",
                         NavigateTo = "PageMaviPanels"
