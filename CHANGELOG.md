@@ -2,6 +2,14 @@
 
 Changes to the Maviray.Blazor.Components packages (Core, Material, Tailwind).
 
+## 1.2.1 (2026-12-14)
+
+### Changed
+
+- The packages' code is the same as in 1.2.0. This release updates only how they are built and tested: the publish
+  workflow uses newer versions of its GitHub Actions, and the tests use `Microsoft.Extensions.TimeProvider.Testing`
+  11.1.0.
+
 ## 1.2.0 (2026-12-14)
 
 ### Added
