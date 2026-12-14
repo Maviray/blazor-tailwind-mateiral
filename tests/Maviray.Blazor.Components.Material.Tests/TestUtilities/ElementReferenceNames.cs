@@ -46,6 +46,18 @@ internal sealed class ElementReferenceNames
     /// <summary>How many <c>FocusAsync</c> calls were made.</summary>
     public static int FocusCalls(BunitJSInterop jsInterop) => jsInterop.Invocations[FOCUS].Count;
 
+    /// <summary>
+    ///     Whether the <c>FocusAsync</c> call at <paramref name="index" /> asked the browser not to scroll the element into
+    ///     view. A negative index counts from the last call, so -1 is the last.
+    /// </summary>
+    public static bool PreventedScroll(BunitJSInterop jsInterop, int index = -1)
+    {
+        var focusCalls = jsInterop.Invocations[FOCUS];
+        var call = focusCalls[index < 0 ? focusCalls.Count + index : index];
+
+        return call.Arguments.Count > 1 && call.Arguments[1] is true;
+    }
+
     private void Note(IEnumerable<IElement> elements)
     {
         foreach (var element in elements)

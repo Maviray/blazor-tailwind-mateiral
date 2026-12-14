@@ -123,7 +123,8 @@ public class MaviMultiSelectPlacementTests : ComponentTestBase
 
         cut.WaitForAssertion(() => module.Invocations["placeListbox"].Should().HaveCount(1));
         cut.Find("[data-mavi-popup]").ClassList.Should().Contain("absolute", "without the script the classes place the list below its field");
-        logs.Entries.Should().Contain(entry => entry.Level == LogLevel.Warning);
+        logs.Entries.Should().Contain(entry => entry.Level == LogLevel.Warning && entry.Message.Contains("clip"),
+            "the warning says a scrolling container may clip the list");
     }
 
     // aria-controls names the list that scrolls, under the Select All bar. The script moves the whole popup and cuts

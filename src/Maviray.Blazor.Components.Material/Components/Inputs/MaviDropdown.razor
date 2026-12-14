@@ -350,7 +350,7 @@
         Script.TryRunAsync(module => _disposed ? ValueTask.CompletedTask : module.InvokeVoidAsync("releaseListbox", _triggerRef));
 
     private void LogScriptFailure(JSException ex) =>
-        Logger?.LogWarning(ex, "The script of dropdown {Id} failed to load", Id);
+        Logger?.LogWarning(ex, "A script of dropdown {Id} failed; the list still works, but its keys may scroll the page, a click outside may not close it, and a scrolling container may clip it", Id);
 
     private ComboboxScript Script => _script ??= new(JsRuntime, LogScriptFailure);
 
