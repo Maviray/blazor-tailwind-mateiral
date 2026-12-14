@@ -129,7 +129,8 @@ public class MaviAutoCompletePlacementTests : ComponentTestBase
 
         cut.WaitForAssertion(() => module.Invocations["placeListbox"].Should().HaveCount(1));
         cut.Find(LISTBOX).ClassList.Should().Contain("absolute", "without the script the classes place the list below its field");
-        logs.Entries.Should().Contain(entry => entry.Level == LogLevel.Warning);
+        logs.Entries.Should().Contain(entry => entry.Level == LogLevel.Warning && entry.Message.Contains("clip"),
+            "the warning says a scrolling container may clip the list");
     }
 
     [Fact]

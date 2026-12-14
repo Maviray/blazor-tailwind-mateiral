@@ -272,7 +272,7 @@
 
     // The list shows once a search has results to show, not while the first one runs.
     [MemberNotNullWhen(true, nameof(_options))]
-    private bool IsListShown =>_isDropdownOpen && _options != null && !Disabled && !Readonly;
+    private bool IsListShown => _isDropdownOpen && _options != null && !Disabled && !Readonly;
 
     // The script places the list from the field's outlined box, where a scrolling container such as a drawer's body
     // can't clip it, and follows the list's size as results change. Once the autocomplete is disposed nothing is sent:
@@ -297,7 +297,7 @@
     private ComboboxScript Script => _script ??= new(JsRuntime, LogScriptFailure);
 
     private void LogScriptFailure(JSException ex) =>
-        Logger?.LogWarning(ex, "The script of autocomplete {Id} failed to load", Id);
+        Logger?.LogWarning(ex, "A script of autocomplete {Id} failed; the list still works, but Enter may also submit an enclosing form, Escape may also close an enclosing dialog, the highlighted option may scroll out of view, and a scrolling container may clip it", Id);
 
     #endregion
 
