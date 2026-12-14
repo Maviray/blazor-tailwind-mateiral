@@ -24,7 +24,7 @@
         data-close-on-backdrop="@(MaviDialogBaseParameters.CloseOnBackdropClick ? "true" : null)"
         class="@DialogClass"
         aria-labelledby="@(HasTitle ? TitleId : null)"
-        open="@(Visible && _openWithoutScript)"
+        open="@(Modal.OpenWithoutScript)"
         @oncancel="HandleCancel"
         @onclose="HandleCloseAsync">
     <div class="@WrapperDialog" data-mavi-backdrop @onclick:stopPropagation="true">
@@ -86,7 +86,7 @@
        not in the inert page beneath it. It comes after the wrapper, which is the backdrop. It is always rendered, and
        renders nothing while it holds no toasts: the render that hides the dialog keeps the toasts until the toastr has
        moved them back to the page. *@
-    <SectionOutlet SectionId="_toastSection" />
+    <SectionOutlet SectionId="Modal.ToastSection" />
 </dialog>
 
 @code
@@ -98,30 +98,19 @@
     private const string DIALOG_CLASS = "not-open:hidden size-full max-h-none max-w-none overflow-y-auto bg-transparent text-inherit";
 
     private ElementReference _dialogRef;
-    private DialogScript? _script;
 
-    // showModal opened the dialog, and the component hasn't closed it since.
-    private bool _shownModal;
+    // Opens and closes the native dialog as Visible says, and holds its toast section. It is made on first use, not in
+    // OnInitialized, so a dialog an app derives from this one still works when its OnInitialized doesn't call base.
+    private ModalDialogController? _modal;
 
-    // The script failed, so the dialog renders with the open attribute until it is hidden.
-    private bool _openWithoutScript;
-
-    private bool _syncing;
-    private bool _disposed;
-
-    // The id of this dialog's toast section. Two outlets with one id throw, so each dialog has its own.
-    private readonly object _toastSection = new();
-
-    // The toast section is on the toast layer's stack.
-    private bool _toastSectionPushed;
+    private ModalDialogController Modal =>
+        _modal ??= new ModalDialogController(JsRuntime, ToastLayer, () => Visible, () => _dialogRef, StateHasChanged, LogScriptFailure);
 
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
     [Inject]
     private MaviToastLayer ToastLayer { get; set; } = default!;
-
-    private DialogScript Script => _script ??= new(JsRuntime, LogScriptFailure);
 
     private string TitleId => $"{Id}-title";
 
@@ -181,93 +170,7 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
-        await SyncOpenStateAsync();
-
-        // Also after the render that opened the dialog without its script, and the one that hid it again.
-        SyncToastLayer();
-    }
-
-    // The toasts move into a dialog only once it is on screen: showModal opened it, or it rendered open without its
-    // script. Before that it is closed, and on its first open the script is still loading. A dialog that is no longer
-    // on screen leaves the toast layer's stack wherever it is in it, and the toasts move on to the new top.
-    private void SyncToastLayer()
-    {
-        if (_disposed)
-            return;
-
-        var onScreen = Visible && (_shownModal || _openWithoutScript);
-
-        if (onScreen && !_toastSectionPushed)
-        {
-            _toastSectionPushed = true;
-            ToastLayer.Push(_toastSection);
-        }
-        else if (!onScreen && _toastSectionPushed)
-        {
-            _toastSectionPushed = false;
-            ToastLayer.Remove(_toastSection);
-        }
-    }
-
-    // The component's state decides whether the dialog is open, and after every render the script makes the page follow
-    // it: showModal when the dialog became visible, close when it was hidden after showModal ran. A dialog shown and
-    // hidden again before it rendered calls neither. One sync runs at a time and reads the state again after each await,
-    // so a render meanwhile, such as a Hide while showModal is on its way, is caught up with. On Blazor Server the
-    // component can be disposed during any await, and nothing reaches the module after that.
-    private async Task SyncOpenStateAsync()
-    {
-        if (_syncing)
-            return;
-
-        _syncing = true;
-
-        try
-        {
-            while (!_disposed)
-            {
-                if (!Visible)
-                {
-                    // Hidden: the next display tries the script again.
-                    _openWithoutScript = false;
-                }
-
-                if (Visible && !_shownModal && !_openWithoutScript)
-                {
-                    var shown = await Script.TryRunAsync(module =>
-                        _disposed ? ValueTask.CompletedTask : module.InvokeVoidAsync("showModal", _dialogRef));
-
-                    if (shown)
-                    {
-                        _shownModal = true;
-                        SyncToastLayer();
-                    }
-                    else if (!_disposed)
-                    {
-                        // On screen and usable, though not modal.
-                        _openWithoutScript = true;
-                        StateHasChanged();
-                    }
-                }
-                else if (!Visible && _shownModal)
-                {
-                    _shownModal = false;
-
-                    // The toasts leave first, so the toastr's render that moves them back to the page reaches the
-                    // browser before the close does.
-                    SyncToastLayer();
-                    await Script.TryRunAsync(module =>
-                        _disposed ? ValueTask.CompletedTask : module.InvokeVoidAsync("close", _dialogRef));
-                }
-                else
-                {
-                    return;
-                }
-            }
-        }
-        finally
-        {
-            _syncing = false;
-        }
+        await Modal.SyncAsync();
     }
 
     // The dialog closed. Its own close, after it was hidden, needs nothing. A dialog the browser closed by itself, as
@@ -275,34 +178,7 @@
     // like the close button; while the dialog is busy it opens again after the next render instead.
     private async Task HandleCloseAsync()
     {
-        if (_disposed || !Visible || !(_shownModal || _openWithoutScript))
-            return;
-
-        if (_shownModal)
-        {
-            // The close event of a close the dialog made itself can arrive after showModal opened it again, as it
-            // can on WebAssembly. The dialog is then still open.
-            var stillOpen = false;
-
-            await Script.TryRunAsync(async module =>
-            {
-                if (!_disposed)
-                {
-                    stillOpen = await module.InvokeAsync<bool>("isOpen", _dialogRef);
-                }
-            });
-
-            if (stillOpen || _disposed || !Visible)
-                return;
-        }
-
-        _shownModal = false;
-        _openWithoutScript = false;
-
-        // The browser has closed it, so the toasts go back to the page now.
-        SyncToastLayer();
-
-        if (!Busy)
+        if (await Modal.BrowserClosedAsync() && !Busy)
         {
             await HandleButtonClick(new MouseClickEventArgs(null) { Type = "close" }, Core.Enums.DialogButtonClick.Close);
         }
@@ -311,27 +187,5 @@
     private void LogScriptFailure(JSException ex) =>
         Logger?.LogWarning(ex, "The script of dialog {Id} failed; the dialog opens with the open attribute instead, on screen but not modal, so Tab can leave it and Escape doesn't close it", Id);
 
-    public async ValueTask DisposeAsync()
-    {
-        if (_disposed)
-            return;
-
-        _disposed = true;
-
-        // The toasts go back to the dialog below, or to the page.
-        _toastSectionPushed = false;
-        ToastLayer.Remove(_toastSection);
-
-        if (_script is not null)
-        {
-            await _script.DisposeAsync(async module =>
-            {
-                if (_shownModal)
-                {
-                    _shownModal = false;
-                    await module.InvokeVoidAsync("close", _dialogRef);
-                }
-            });
-        }
-    }
+    public ValueTask DisposeAsync() => _modal?.DisposeAsync() ?? ValueTask.CompletedTask;
 }
