@@ -2,6 +2,26 @@
 
 Changes to the Maviray.Blazor.Components packages (Core, Material, Tailwind).
 
+## 1.2.2 (2026-12-14)
+
+### Fixed
+
+- A scrolling container, such as `MaviDrawer`'s body or a scrolling table, no longer cuts off the popup of a
+  `MaviDropdown`, `MaviMultiSelect`, `MaviAutoComplete` or `MaviDatePicker`, `MaviInputDate`'s included (#174). Each
+  places its popup from its field with fixed coordinates, as `MaviDropDownMenu` and the tables' menus do: below the
+  field, or above it when the room below is smaller than the popup and the room above is larger.
+- A popup taller than the room on its side is cut to that room and scrolls inside, so its last items stay reachable. An
+  open popup follows its field while the page or a container scrolls, when the window resizes and when the popup's own
+  size changes, such as an autocomplete's list while you type.
+- A list keeps its field's width. The calendar keeps its own width, lines up with the field's left edge, and moves left
+  where it would pass the window's right edge. In a window narrower than the calendar, it is narrowed to the window and
+  scrolls sideways.
+- If an input's script fails, the input logs a warning and keeps working, with its popup inside its container as
+  before, where a scrolling container can cut it off. As with the menus, an ancestor with a `transform`, `filter` or
+  `contain` that hides its overflow can still cut a popup off.
+- Known limitation: on Blazor Server, a popup shows for about one round trip where it used to, below its field inside
+  its container, before it moves into place. The menus do the same.
+
 ## 1.2.1 (2026-12-14)
 
 ### Changed

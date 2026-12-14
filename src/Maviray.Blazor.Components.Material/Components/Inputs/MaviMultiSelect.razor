@@ -77,9 +77,10 @@
         </EndContent>
         <PopupContent>
             <!-- The popup: the actions and the listbox. Pressing inside it keeps focus on the trigger. -->
-            @if (_isOpen && !Disabled && !Readonly)
+            @if (IsListShown)
             {
                 <div class="@GetDropdownOverlayClass()"
+                     data-mavi-popup
                      @onmousedown:preventDefault="true"
                      @onclick:stopPropagation="true">
 
@@ -110,6 +111,7 @@
                     <!-- Options List Container with Scrolling -->
                     <div id="@ListboxId"
                          class="@GetOptionsContainerClass()"
+                         data-mavi-popup-scroller
                          role="listbox"
                          aria-multiselectable="true"
                          aria-labelledby="@ListboxLabelledBy"
@@ -160,6 +162,7 @@
     private ComboboxScript? _script;
     private ListboxNavigator? _navigator;
     private readonly OutsideClickListener _outsideClick = new();
+    private readonly PopupPlacement _placement = new();
 
     // Whether a key opened the list or moved its active option, the way :focus-visible works for focus. Only then
     // does the active option draw the outline, the keyboard's focus indicator inside the list.
@@ -321,12 +324,22 @@
     {
         await base.OnAfterRenderAsync(firstRender);
 
+        await _placement.SyncAsync(IsListShown, PlaceListAsync, ReleaseListAsync);
+
         // Read again after each of its awaits, so a multi-select disposed meanwhile stops listening.
         await _outsideClick.SyncAsync(() => _isOpen && !_disposed, AttachOutsideClickAsync, DetachOutsideClickAsync, LogScriptFailure);
     }
 
+    // The script places the open popup from the field's outlined box, where a scrolling container such as a drawer's
+    // body can't clip it. Once the multi-select is disposed nothing is sent: disposal released the popup.
+    private Task<bool> PlaceListAsync() =>
+        Script.TryRunAsync(module => _disposed ? ValueTask.CompletedTask : module.InvokeVoidAsync("placeListbox", _triggerRef));
+
+    private Task ReleaseListAsync() =>
+        Script.TryRunAsync(module => _disposed ? ValueTask.CompletedTask : module.InvokeVoidAsync("releaseListbox", _triggerRef));
+
     private void LogScriptFailure(JSException ex) =>
-        Logger?.LogWarning(ex, "The script of multi-select {Id} failed to load", Id);
+        Logger?.LogWarning(ex, "A script of multi-select {Id} failed; the list still works, but its keys may scroll the page, a click outside may not close it, and a scrolling container may clip it", Id);
 
     private ComboboxScript Script => _script ??= new(JsRuntime, LogScriptFailure);
 
@@ -382,6 +395,8 @@
     private ListboxNavigator Navigator => _navigator ??= new(Services.GetService<TimeProvider>() ?? TimeProvider.System);
 
     private string ListboxId => $"{Id}-listbox";
+
+    private bool IsListShown => _isOpen && !Disabled && !Readonly;
 
     private string OptionId(int index) => $"{Id}-option-{index}";
 
@@ -849,12 +864,14 @@
     {
         _disposed = true;
 
-        // Both cleanups are sent before either is awaited. They find their elements by reference, and once the render
-        // batch that removes the field reaches the browser, a later call finds nothing: the document click listener
-        // would stay, calling this disposed component on every click.
+        // The cleanups are sent before any is awaited. They find their elements by reference, and once the render batch
+        // that removes the field reaches the browser, a later call finds nothing: the document click listener would
+        // stay, calling this disposed component on every click, and so would the window's scroll and resize listeners
+        // that keep the popup beside its field.
         if (_script is not null)
         {
             await _script.DisposeAsync(module => new ValueTask(Task.WhenAll(
+                _placement.IsPlaced ? module.InvokeVoidAsync("releaseListbox", _triggerRef).AsTask() : Task.CompletedTask,
                 _outsideClick.IsAttached ? module.InvokeVoidAsync("disposeDropdown", _containerRef).AsTask() : Task.CompletedTask,
                 _comboboxKeysAttached ? module.InvokeVoidAsync("disposeCombobox", _triggerRef).AsTask() : Task.CompletedTask)));
         }

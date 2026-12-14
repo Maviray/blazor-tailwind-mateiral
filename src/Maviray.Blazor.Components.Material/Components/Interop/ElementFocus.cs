@@ -10,14 +10,18 @@ namespace Maviray.Blazor.Components.Material.Components.Interop;
 /// </summary>
 internal static class ElementFocus
 {
-    public static async Task TryFocusAsync(ElementReference element)
+    /// <param name="element">The element to focus.</param>
+    /// <param name="preventScroll">
+    ///     Whether the browser leaves the element where it is, instead of scrolling it and its containers into view.
+    /// </param>
+    public static async Task TryFocusAsync(ElementReference element, bool preventScroll = false)
     {
         if (element.Context is null)
             return;
 
         try
         {
-            await element.FocusAsync();
+            await element.FocusAsync(preventScroll);
         }
         catch (JSDisconnectedException)
         {

@@ -13,7 +13,8 @@
     var helperText = Field.ShownHelperText;
 }
 
-<div class="@Field.GetContainerClass()" style="@Field.FieldThemeStyle">
+@* The outlined box. A combobox's list or a date field's calendar lines up with it, so the script finds it by its marker. *@
+<div class="@Field.GetContainerClass()" style="@Field.FieldThemeStyle" data-mavi-field>
     @ChildContent
 
     @if (!string.IsNullOrEmpty(label))

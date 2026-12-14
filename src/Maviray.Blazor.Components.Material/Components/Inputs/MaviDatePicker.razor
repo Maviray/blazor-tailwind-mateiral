@@ -12,7 +12,8 @@
     Shift+Tab stay inside it while it is open. The calendar raises IsOpenChanged(false) when it closes itself, so the
     control that opened it can take focus back.
 *@
-<div class="relative inline-block">
+@* The wrapper stays while the calendar is closed: the script finds the field from it to place and release the calendar. *@
+<div class="relative inline-block" @ref="_wrapperRef">
     @if (_isOpen)
     {
         var gridStart = GridStart;
@@ -176,6 +177,7 @@
     private readonly ElementReference[] _dayRefs = new ElementReference[WEEKS_SHOWN * 7];
     private readonly string _headingId = $"mavi-date-picker-{Guid.NewGuid():N}-heading";
 
+    private ElementReference _wrapperRef;
     private ElementReference _dialogRef;
     private ElementReference _previousMonthRef;
     private ElementReference _okButtonRef;
@@ -185,9 +187,14 @@
     private DateTime _focusedDate;
     private bool _focusDayAfterRender;
 
+    // An opening's day takes focus before the calendar is placed, so without scrolling (see OnAfterRenderAsync).
+    private bool _focusDayWithoutScroll;
+
     private DatePickerScript? _script;
     private bool _keysTried;
     private bool _keysAttached;
+    private bool _disposed;
+    private readonly PopupPlacement _placement = new();
     private TimeProvider? _timeProvider;
     private ILogger? _logger;
     private readonly GregorianDateFormat _gregorianFormat = new();
@@ -264,6 +271,7 @@
         {
             _focusedDate = Clamp(Value?.Date ?? Today);
             _focusDayAfterRender = true;
+            _focusDayWithoutScroll = true;
         }
 
         _isOpen = IsOpen;
@@ -271,14 +279,38 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // An opening calendar's day takes focus at once, without waiting for the script that places the calendar, which
+        // loads at the first opening. Until the script places it, the calendar sits where its classes put it, so that
+        // day takes focus without scrolling: a container that clips the calendar there would scroll, and the field with
+        // it. The placement then brings the focused day into view inside the calendar. A day moved to later scrolls
+        // into view as usual.
+        var focusing = Task.CompletedTask;
+        var focusedWithoutScroll = false;
+
         if (_focusDayAfterRender && _isOpen)
         {
             _focusDayAfterRender = false;
-            await ElementFocus.TryFocusAsync(_dayRefs[(_focusedDate - GridStart).Days]);
+            focusedWithoutScroll = _focusDayWithoutScroll;
+            _focusDayWithoutScroll = false;
+            focusing = ElementFocus.TryFocusAsync(FocusedDay, focusedWithoutScroll);
         }
+
+        // Sent before the focus is awaited, so on Blazor Server the placement doesn't wait a round trip for it.
+        await _placement.SyncAsync(_isOpen, PlaceCalendarAsync, ReleaseCalendarAsync);
+        await focusing;
+
+        if (_disposed)
+            return;
+
+        // Without the script the calendar stays where its classes put it, and the day takes focus again: the container
+        // that clips the calendar scrolls the day into view, as it did before the script placed calendars.
+        if (focusedWithoutScroll && _isOpen && !_placement.IsPlaced)
+            await ElementFocus.TryFocusAsync(FocusedDay);
 
         await SyncKeyScriptAsync();
     }
+
+    private ElementReference FocusedDay => _dayRefs[(_focusedDate - GridStart).Days];
 
     // Once per opening, a small script cancels the page scroll of the grid keys and Escape's default. The keys work
     // without it, so a failure is logged and the next opening tries again.
@@ -301,8 +333,16 @@
         }
     }
 
+    // The script places the open calendar from the date field's outlined box, where a scrolling container such as a
+    // drawer's body can't clip it. Once the picker is disposed nothing is sent: disposal released the calendar.
+    private Task<bool> PlaceCalendarAsync() =>
+        Script.TryRunAsync(module => _disposed ? ValueTask.CompletedTask : module.InvokeVoidAsync("placeCalendar", _wrapperRef));
+
+    private Task ReleaseCalendarAsync() =>
+        Script.TryRunAsync(module => _disposed ? ValueTask.CompletedTask : module.InvokeVoidAsync("releaseCalendar", _wrapperRef));
+
     private void LogScriptFailure(JSException ex) =>
-        Logger?.LogWarning(ex, "The key script of the date picker failed; the keys still work, but may scroll the page");
+        Logger?.LogWarning(ex, "The script of the date picker failed; the calendar still works, but its keys may scroll the page and a scrolling container may clip it");
 
     private async Task HandleGridKeyDownAsync(KeyboardEventArgs e)
     {
@@ -439,10 +479,16 @@
 
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
+
+        // Both cleanups are sent before either is awaited. They find their elements by reference, and once the render
+        // batch that removes the picker reaches the browser, a later call finds nothing: the window's scroll and resize
+        // listeners that keep the calendar beside its field would stay.
         if (_script is not null)
         {
-            await _script.DisposeAsync(module =>
-                _keysAttached ? module.InvokeVoidAsync("disposeCalendarKeys", _dialogRef) : ValueTask.CompletedTask);
+            await _script.DisposeAsync(module => new ValueTask(Task.WhenAll(
+                _placement.IsPlaced ? module.InvokeVoidAsync("releaseCalendar", _wrapperRef).AsTask() : Task.CompletedTask,
+                _keysAttached ? module.InvokeVoidAsync("disposeCalendarKeys", _dialogRef).AsTask() : Task.CompletedTask)));
         }
     }
 

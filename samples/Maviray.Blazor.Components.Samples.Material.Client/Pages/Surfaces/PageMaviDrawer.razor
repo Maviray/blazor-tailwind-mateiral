@@ -57,15 +57,37 @@
                     </div>
                 </section>
 
-                @* The last field of the body: its popup opens below it, inside the body, which scrolls to show it all. *@
+                @* The last fields of the body: their popups open above them when there is more room there, and the body
+                   doesn't cut them off. *@
                 <section class="space-y-4">
                     <h3 class="@Tailwind.Theme.Typography.TITLE_SMALL">Privacy</h3>
                     <MaviDropdown TItem="string" TValue="string"
+                                  Id="drawer-visibility"
                                   @bind-Value="_settings.Visibility"
                                   Items="_visibilities"
                                   Label="Who can see the group"
                                   ElementSize="ElementSize.Small"
                                   Width="w-full"/>
+                    <MaviMultiSelect TItem="string" TValue="string"
+                                     Id="drawer-topics"
+                                     @bind-Value="_settings.Topics"
+                                     Items="_topics"
+                                     Label="Topics"
+                                     ElementSize="ElementSize.Small"
+                                     Width="w-full"/>
+                    <MaviAutoComplete TItem="string"
+                                      Id="drawer-owner"
+                                      @bind-Value="_settings.Owner"
+                                      OnSearch="SearchMembers"
+                                      Label="Owner"
+                                      ElementSize="ElementSize.Small"
+                                      Width="w-full"/>
+                    <MaviInputDate TValue="DateTime?"
+                                   Id="drawer-review"
+                                   @bind-Value="_settings.ReviewDate"
+                                   Label="Next review"
+                                   ElementSize="ElementSize.Small"
+                                   Width="w-full"/>
                 </section>
             </div>
         </EditForm>
@@ -223,6 +245,19 @@
 {
     private static readonly string[] _languages = ["English", "Deutsch", "Français", "Español"];
     private static readonly string[] _visibilities = ["Everyone", "Members", "Admins", "Only me"];
+
+    private static readonly string[] _topics =
+    [
+        "Accessibility", "Branding", "Colour", "Components", "Icons", "Illustration",
+        "Layout", "Motion", "Research", "Tokens", "Typography", "Writing"
+    ];
+
+    private static readonly string[] _members =
+    [
+        "Alex Morgan", "Amira Haddad", "Ana Souza", "Ben Carter", "Chloé Martin", "Daniel Kim", "Elena Rossi",
+        "Hana Sato", "Jonas Berg", "Lena Fischer", "Marco Bianchi", "Nadia Ivanova", "Noah Williams", "Priya Nair",
+        "Sam Taylor"
+    ];
     private static readonly string[] _links = ["Overview", "Members", "Projects", "Billing", "Settings"];
 
     private static readonly (string Name, string Type, string Default, string Description)[] _parameters =
@@ -313,6 +348,14 @@
 
     private Task OpenInfoDialog() => _infoDialog!.Display();
 
+    // The members whose name contains the text. The delay stands in for a server, so the results arrive late.
+    private static async Task<IEnumerable<string>> SearchMembers(string text)
+    {
+        await Task.Delay(150);
+
+        return _members.Where(member => member.Contains(text, StringComparison.OrdinalIgnoreCase));
+    }
+
     private void RaiseToast()
     {
         _toastCount++;
@@ -341,5 +384,8 @@
         public bool NotifyOnMentions { get; set; } = true;
         public bool WeeklyDigest { get; set; }
         public string Visibility { get; set; } = "Members";
+        public List<string> Topics { get; set; } = [];
+        public string? Owner { get; set; }
+        public DateTime? ReviewDate { get; set; }
     }
 }
