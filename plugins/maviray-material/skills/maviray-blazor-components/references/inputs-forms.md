@@ -189,6 +189,11 @@ when there's more room there. A list taller than its room is cut to that room
 and scrolls inside. Without the script, the list opens below the field, inside
 its container.
 
+Each of them is named by its label. Where the label alone is ambiguous, as in a
+table with a field per row, pass an `aria-label` or `aria-labelledby` with the
+fuller name, such as "Row 2, Kind": it names the field instead of the label, and
+the field's option list gets the same name.
+
 ### MaviDropdown  (`@typeparam TItem, TValue`, `TValue = @bind-Value` type)
 
 Select-only combobox (WAI-ARIA APG): a focusable trigger `div` with

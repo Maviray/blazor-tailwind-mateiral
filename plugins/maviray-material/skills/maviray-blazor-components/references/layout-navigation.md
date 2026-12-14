@@ -88,6 +88,11 @@ indicator use the role's text token, and the bar scrolls sideways when its
 tabs don't fit. Element ids: the tab button is `{NavBarId}-tab-{Id}` and the
 panel `{NavBarId}-panel-{Id}`; the tab's `Id` stays its key.
 
+The tab bar's `Id`, `Class` and `Style` go on the tab list, `Class` after the
+bar's own classes, so `Class` spaces or restyles the bar. The tabs sit in a
+`div` inside the tab list that draws the bar's line, so a CSS rule for the tabs
+selects `[role="tablist"] [role="tab"]`, not `[role="tablist"] > [role="tab"]`.
+
 **`MaviTabNavBar`** (`MaviComponentBase`):
 
 | Parameter | Type | Default | Purpose |
