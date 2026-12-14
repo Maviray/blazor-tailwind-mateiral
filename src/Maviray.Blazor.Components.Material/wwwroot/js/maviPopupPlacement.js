@@ -6,8 +6,8 @@
 // anchor, or above it when the room below is smaller than the popup and the room above is larger. A popup taller than
 // that room is cut to it and scrolls inside, since a fixed popup can't be scrolled into view with the page. It stays
 // inside the window sideways. It follows the anchor while the page or any container scrolls, when the window resizes,
-// and when the anchor or the popup changes size, until releasePopup. Without this script the popup's classes place it
-// next to the anchor, inside its container.
+// when the anchor or the popup changes size, and when a transition moves them, such as a drawer's panel sliding, until
+// releasePopup. Without this script the popup's classes place it next to the anchor, inside its container.
 //
 // options:
 // - alignment: the anchor's edge the popup lines up with: 'left' (the default), 'right' or 'center'.
@@ -79,12 +79,29 @@ export function placePopup(anchor, popup, options = {}) {
     observer.observe(anchor);
     observer.observe(popup);
 
+    // A transition on an element that holds the anchor or the popup, such as a drawer's panel sliding in or out, moves
+    // them without a scroll or a resize. While it runs, that element stands in for the window as the frame of the
+    // popup's coordinates, and it stops when the transition ends. The popup is placed again in the next frame at either
+    // end. Transitions inside the popup, such as an option's colors, don't move it.
+    const placeOnTransition = (event) => {
+        const target = event.target;
+        if (!(target instanceof Element) || popup.contains(target)) return;
+
+        if (target.contains(anchor) || target.contains(popup)) {
+            placeNextFrame();
+        }
+    };
+
     window.addEventListener('scroll', placeOnScroll, { capture: true, passive: true });
     window.addEventListener('resize', place, { passive: true });
+    window.addEventListener('transitionrun', placeOnTransition, { capture: true, passive: true });
+    window.addEventListener('transitionend', placeOnTransition, { capture: true, passive: true });
 
     anchor._maviPopupPlacementCleanup = () => {
         window.removeEventListener('scroll', placeOnScroll, { capture: true });
         window.removeEventListener('resize', place);
+        window.removeEventListener('transitionrun', placeOnTransition, { capture: true });
+        window.removeEventListener('transitionend', placeOnTransition, { capture: true });
         observer.disconnect();
 
         if (frame) {
@@ -149,9 +166,7 @@ function positionPopup(anchor, popup, { alignment, matchWidth, scroller, gap, it
     const roomAbove = field.top - gap;
     const opensUpward = roomBelow < frame.height && roomAbove > roomBelow;
     const room = Math.max(opensUpward ? roomAbove : roomBelow, 0);
-    const height = Math.min(frame.height, room);
 
-    const top = opensUpward ? field.top - gap - height : field.bottom + gap;
     const aligned = alignment === 'right'
         ? field.right - frame.width
         : alignment === 'center'
@@ -161,7 +176,15 @@ function positionPopup(anchor, popup, { alignment, matchWidth, scroller, gap, it
     // Shifted left where it would run past the window's right edge, but never past its left edge.
     const left = Math.max(Math.min(aligned, viewportWidth - frame.width), 0);
 
-    popup.style.top = `${top - frame.top}px`;
+    // A popup above its field hangs from the field's top edge, moved up by its own height, so its bottom edge stays on
+    // the field while its size changes, as when a filtered list shrinks, until the next placement.
+    if (opensUpward) {
+        popup.style.top = `${field.top - gap - frame.top}px`;
+        popup.style.translate = '0 -100%';
+    } else {
+        popup.style.top = `${field.bottom + gap - frame.top}px`;
+    }
+
     popup.style.left = `${left - frame.left}px`;
 
     if (scroller) {
