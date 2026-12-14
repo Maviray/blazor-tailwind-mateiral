@@ -5,6 +5,7 @@ export function showModal(dialog) {
     if (!dialog || dialog.matches(':modal')) return;
 
     keepOpenOnCancel(dialog);
+    commitFieldOnEscape(dialog);
     closeOnBackdropClick(dialog);
     dialog.showModal();
 }
@@ -30,6 +31,27 @@ function keepOpenOnCancel(dialog) {
 
     dialog.addEventListener('cancel', (event) => event.preventDefault());
     dialog._maviKeepsOpenOnCancel = true;
+}
+
+// A field bound on change, such as a text or date field that isn't Immediate, sends what was typed only when it loses
+// focus. Escape doesn't move the focus, so the cancel event that follows the keydown would reach .NET before the typed
+// value, and a drawer's CanClose would see the value from before the typing. Blurring the field sends its change
+// first, as a press on the × does, and focusing it again leaves the person where they were if the dialog stays open.
+// An Escape a widget inside has handled, such as an open list's, is cancelled and brings no cancel event, so the field
+// keeps its focus. A field in a dialog shown inside this one's content belongs to that dialog, whose listener commits it.
+function commitFieldOnEscape(dialog) {
+    if (dialog._maviCommitsFieldOnEscape) return;
+
+    dialog.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return;
+
+        const field = document.activeElement;
+        if ((field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) && field.closest('dialog') === dialog) {
+            field.blur();
+            field.focus({ preventScroll: true });
+        }
+    });
+    dialog._maviCommitsFieldOnEscape = true;
 }
 
 // A click on the backdrop sends the dialog the cancel event that Escape sends, so .NET closes it the same way (and

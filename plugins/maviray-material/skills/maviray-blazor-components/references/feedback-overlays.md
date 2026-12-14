@@ -113,7 +113,10 @@ It renders a native `<dialog id="{Id}">` opened with `showModal()` (a small
 script loads the first time it is displayed): the browser keeps focus inside,
 makes the page behind it inert and returns focus to the opener when it closes,
 and the page doesn't scroll behind it. Escape acts like the close button
-(`DialogButtonClick.Close`), except while the dialog is busy. The title is an
+(`DialogButtonClick.Close`), except while the dialog is busy. Escape in a
+field that binds on change, such as a text or date field without `Immediate`,
+first sends what was typed, as leaving the field does, so the handler sees
+it. The title is an
 `<h2 id="{Id}-title">` that names the dialog. If the script can't load, the
 dialog opens without being modal and logs a warning. While it is open, the
 app's `MaviToastr` shows its toasts inside it (see MaviToastr).
@@ -211,6 +214,9 @@ width up to `Width`, so it fills a narrow screen; it has a 1px
 **Closing.**
 - The ×, Escape, a click beside the panel (with `CloseOnBackdropClick`) and a
   close the browser makes by itself (Chrome's second Escape) ask to close.
+- Escape in a field that binds on change, such as a text or date field without
+  `Immediate`, first sends what was typed, as leaving the field does, so
+  `CanClose` sees it. When the drawer stays open, focus is still in the field.
 - A request is ignored while `Busy` is on, and while an earlier request of the
   same opening still waits for `CanClose`.
 - Without `CanClose` the drawer closes. With it, the drawer closes only when it
