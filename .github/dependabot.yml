@@ -1,0 +1,77 @@
+# Dependabot version updates: once a week, one pull request per group, against develop, where all work lands.
+# Dependabot reads this file from the default branch (main), so a change here takes effect after the next release.
+version: 2
+updates:
+  # The Tailwind CSS build. The four projects pin the same packages, so one pull request updates all four lock files.
+  # It doesn't regenerate the committed stylesheets: the next build does, and those changes need a commit of their own.
+  - package-ecosystem: npm
+    directories:
+      - /src/Maviray.Blazor.Components.Material
+      - /src/Maviray.Blazor.Components.Tailwind
+      - /samples/Maviray.Blazor.Components.Samples.Material
+      - /samples/Maviray.Blazor.Components.Samples.Material.Client
+    target-branch: develop
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      tailwind:
+        patterns:
+          - "*"
+
+  # Every NuGet version is in Directory.Packages.props.
+  - package-ecosystem: nuget
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      tests:
+        patterns:
+          - AwesomeAssertions
+          - bunit
+          - coverlet.collector
+          - Microsoft.Extensions.TimeProvider.Testing
+          - Microsoft.NET.Test.Sdk
+          - xunit*
+      aspnetcore:
+        patterns:
+          - Microsoft.AspNetCore.*
+          - Microsoft.Extensions.Logging.Abstractions
+          - Microsoft.JSInterop
+    ignore:
+      # These follow the target framework, net10.0: a new major needs a newer .NET, for the library's users too.
+      - dependency-name: Microsoft.AspNetCore.*
+        update-types:
+          - version-update:semver-major
+      - dependency-name: Microsoft.Extensions.Logging.Abstractions
+        update-types:
+          - version-update:semver-major
+      - dependency-name: Microsoft.JSInterop
+        update-types:
+          - version-update:semver-major
+
+  # The publish workflow's actions.
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        patterns:
+          - "*"
+    ignore:
+      # v0.x runs GitVersion 5, which computes the release versions from GitVersion.yml. Later majors run GitVersion 6,
+      # which reads its configuration differently and can compute other versions, so that move needs its own change.
+      - dependency-name: gittools/actions
+        update-types:
+          - version-update:semver-major
