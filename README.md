@@ -69,6 +69,7 @@ Tailwind build.
 | `MaviAlert` | Inline alert banner |
 | `MaviToastr` | Toast notifications with auto-dismiss and a progress bar, shown above an open dialog |
 | `MaviDialog` | Native modal dialog with confirm/cancel buttons and a busy state |
+| `MaviDrawer` | Modal side panel that slides in from an edge, with a fixed header and footer |
 | `MaviBackdrop` | Loading overlay |
 | `MaviSkeleton` | Loading placeholders |
 | `MaviProgressCircular`, `MaviProgressLinear` | Progress indicators, indeterminate or 0 to 100% |

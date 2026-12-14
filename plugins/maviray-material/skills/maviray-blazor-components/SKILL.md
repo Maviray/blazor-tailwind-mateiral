@@ -3,8 +3,8 @@ name: maviray-blazor-components
 description: >-
   Use when building or changing UI in a .NET/Blazor app that consumes the
   Maviray.Blazor.Components.Material library (the Mavi* components) — whenever
-  you need a form field, button, dialog, data table, tabs, menu, accordion,
-  card, panel, alert, toast, progress indicator / loading spinner, badge, chip,
+  you need a form field, button, dialog, drawer / side panel, data table, tabs,
+  menu, accordion, card, panel, alert, toast, progress indicator / loading spinner, badge, chip,
   icon, dropdown, multi-select, autocomplete, date picker, checkbox, switch
   (on/off toggle), radio group, slider, rich-text / WYSIWYG / HTML editor, or
   any interactive UI element. Consult this BEFORE writing custom HTML or
@@ -69,6 +69,7 @@ companion **`material-css-styling`** skill.
 | Inline alert banner | `MaviAlert` | feedback-overlays |
 | Toast notifications | `MaviToastr` (+ `MaviToastNotification`) | feedback-overlays |
 | Modal dialog / confirm | `MaviDialog` | feedback-overlays |
+| Side panel / drawer | `MaviDrawer` | feedback-overlays |
 | Loading overlay | `MaviBackdrop` + `MaviProgressCircular` | feedback-overlays |
 | Loading placeholder | `MaviSkeleton` | feedback-overlays |
 | Loading spinner / progress bar | `MaviProgressCircular`, `MaviProgressLinear` | feedback-overlays |
@@ -113,8 +114,8 @@ companion **`material-css-styling`** skill.
    `AddMaviComponents` is **required**: every component injects
    `IMaviComponentOptions`, and without it rendering throws
    `InvalidOperationException: Cannot provide a value for property 'ComponentOptions'`.
-   It also registers the scoped `MaviToastLayer` that `MaviDialog` and
-   `MaviToastr` inject, so toasts show inside an open dialog.
+   It also registers the scoped `MaviToastLayer` that `MaviDialog`, `MaviDrawer`
+   and `MaviToastr` inject, so toasts show inside an open dialog or drawer.
    `MaviMenuVertical` throws the same way without an `ICircuitStateService`.
    To build app-wide menu items, subclass `CircuitStateService` and override
    `GetMenuItems()`; `ReportClick(buttonId)` raises `ButtonClicked` (see the
@@ -148,10 +149,11 @@ companion **`material-css-styling`** skill.
      `_content/Maviray.Blazor.Components.Material/js/` on first use
      (`MaviDropdown`/`MaviMultiSelect`/`MaviAutoComplete`, `MaviInputDate`,
      `MaviDropDownMenu` and the tables' menus, the tabs, `MaviDialog`,
-     `WysiwygEditor`); nothing to add. If one fails to load (a 404 or a content
-     security policy), the component logs a warning and keeps working with less:
-     the keys still work but may scroll the page, a click outside may not close
-     a popup, and `MaviDialog` opens without being modal.
+     `MaviDrawer`, `WysiwygEditor`); nothing to add. If one fails to load (a 404
+     or a content security policy), the component logs a warning and keeps
+     working with less: the keys still work but may scroll the page, a click
+     outside may not close a popup, and `MaviDialog` or `MaviDrawer` opens
+     without being modal.
    - **Fonts are not bundled.** The theme uses Inter (UI text: weights 400–700),
      Montserrat (headings), Oswald (display) and Roboto Serif; load them (e.g.
      Google Fonts) or text falls back to system fonts.
@@ -192,7 +194,7 @@ companion **`material-css-styling`** skill.
 | `MaviSwitch` | `Maviray.Blazor.Components.Material.Components` |
 | `MaviBadge`, `MaviIcon` | `…Components.DataDisplay`, `…Components.DataDisplay.Icons` |
 | `MaviChip` | `…Components.Display` |
-| `MaviAlert`, `MaviBackdrop`, `MaviDialog`, `MaviSkeleton`, `MaviProgressCircular`, `MaviProgressLinear` | `…Components.Feedback` |
+| `MaviAlert`, `MaviBackdrop`, `MaviDialog`, `MaviDrawer`, `MaviSkeleton`, `MaviProgressCircular`, `MaviProgressLinear` | `…Components.Feedback` |
 | `MaviToastr` | `…Components.Feedback` |
 | `MaviToastNotification` | `…Components.Feedback` |
 | `MaviSpinner`, `MaviSpinnerEqualizer`, `MaviSpinnerGrid`, `MaviSpinnerRoller`, `MaviSpinnerStar`, `MaviSpinnerStarRotate` | `…Components.Spinner` |
@@ -345,6 +347,7 @@ Practices patterns, so don't add your own key handling around them:
 | `MaviDropDownMenu`, the tables' menus, `MaviMenuPopup` (menu button) | Enter, Space, Down or a click opens on the first item, Up on the last. Down/Up cycle (wrapping), Home/End jump, typed letters jump to the next match. Enter/Space choose (focus returns to the button; a link item navigates by itself, so `ItemClicked` must not navigate for it); Escape closes and refocuses the button; Tab or a click outside closes. |
 | `MaviTabNavBar` + `MaviTab` (tabs) | The tab list is one tab stop. Left/Right move to and select the previous/next enabled tab (wrapping), Home/End the first/last; disabled tabs are skipped. Enter/Space click the focused tab. |
 | `MaviDialog` (native modal `<dialog>`) | Focus moves in and Tab stays inside while it is open; the page behind is inert. Escape acts like the close button, except while busy. Focus returns to the control that opened it. |
+| `MaviDrawer` (native modal `<dialog>`) | As `MaviDialog`. Escape, the × and, with `CloseOnBackdropClick`, a click beside the panel ask to close: `CanClose` may refuse, and the drawer ignores them while busy. |
 | `MaviMenuVertical` (navigation) | Items are ordinary links and buttons in the tab order (no arrow keys). Groups are buttons with `aria-expanded`. An item with `NavigateTo` is a real link that navigates by itself, so an `ItemClicked` handler must not call `NavigationManager.NavigateTo` for it. |
 | `MaviSwitch`, `MaviCheckbox`, `MaviRadioGroupItem` | Native inputs: one tab stop each (a radio group is one tab stop, and the arrows move the selection). Space toggles a switch or checkbox; Enter does not. |
 
@@ -361,7 +364,7 @@ above is not repeated there.
   `MaviButtonGroup`, `MaviLink`.
 - **`references/data-display.md`** — `MaviBadge`, `MaviChip`, `MaviIcon`.
 - **`references/feedback-overlays.md`** — `MaviAlert`, `MaviToastr`,
-  `MaviDialog`, `MaviBackdrop`, `MaviSkeleton`, progress indicators.
+  `MaviDialog`, `MaviDrawer`, `MaviBackdrop`, `MaviSkeleton`, progress indicators.
 - **`references/layout-navigation.md`** — surfaces (accordion, card, panel),
   tabs, menus, top nav bar, error handler.
 - **`references/tables.md`** — `MaviInMemoryTable`, `MaviCssGridTable`, and the

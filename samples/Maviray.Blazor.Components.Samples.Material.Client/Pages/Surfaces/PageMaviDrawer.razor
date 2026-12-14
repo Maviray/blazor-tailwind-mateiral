@@ -1,0 +1,345 @@
+﻿@page "/PageMaviDrawer"
+@using Maviray.Blazor.Components.Material.Components.Feedback
+@inherits SamplePageBase
+
+<PageTitle>MaviDrawer</PageTitle>
+
+@* The page's own toastr: while a drawer or a dialog is open, its toasts show inside it. *@
+<MaviToastr Notifications="_toasts" AutoDismiss="true" OnClose="RemoveToast"/>
+
+@* A settings drawer: grouped fields, actions, a fixed footer, and a CanClose that asks before dropping changes. *@
+<MaviDrawer @ref="_settingsDrawer"
+            Id="settings-drawer"
+            Heading="Group settings"
+            Description="Changes apply to everyone in the group."
+            Busy="_settingsBusy"
+            CloseOnBackdropClick="true"
+            CanClose="ConfirmDiscardAsync">
+    <ChildContent>
+        <EditForm FormName="DrawerGroupSettings" Model="_settings">
+            <div class="space-y-8">
+                <section class="space-y-4">
+                    <h3 class="@Tailwind.Theme.Typography.TITLE_SMALL">General</h3>
+                    <MaviInputString @bind-Value="_settings.Name" Label="Name" ElementSize="ElementSize.Small" Width="w-full"/>
+                    <MaviInputString @bind-Value="_settings.Email" Label="Email" ElementSize="ElementSize.Small" Width="w-full"/>
+                    <MaviInputString @bind-Value="_settings.Website" Label="Website" ElementSize="ElementSize.Small" Width="w-full"/>
+                    <MaviInputString @bind-Value="_settings.Location" Label="Location" ElementSize="ElementSize.Small" Width="w-full"/>
+                    <MaviDropdown TItem="string" TValue="string"
+                                  @bind-Value="_settings.Language"
+                                  Items="_languages"
+                                  Label="Language"
+                                  ElementSize="ElementSize.Small"
+                                  Width="w-full"/>
+                </section>
+
+                <section class="space-y-4">
+                    <h3 class="@Tailwind.Theme.Typography.TITLE_SMALL">Notifications</h3>
+                    <MaviCheckbox @bind-Value="_settings.NotifyOnComments" Label="Comments on my posts" ElementSize="ElementSize.Regular"/>
+                    <MaviCheckbox @bind-Value="_settings.NotifyOnMentions" Label="Mentions" ElementSize="ElementSize.Regular"/>
+                    <MaviCheckbox @bind-Value="_settings.WeeklyDigest" Label="A weekly digest" ElementSize="ElementSize.Regular"/>
+                </section>
+
+                <section class="space-y-4">
+                    <h3 class="@Tailwind.Theme.Typography.TITLE_SMALL">Actions</h3>
+                    <div class="flex flex-wrap gap-3">
+                        <MaviButton Title="Open a dialog"
+                                    ElementVariant="ElementVariant.Outlined"
+                                    ElementSize="ElementSize.Small"
+                                    OnClick="OpenInfoDialog"/>
+                        <MaviButton Title="Raise a toast"
+                                    ElementVariant="ElementVariant.Outlined"
+                                    ElementSize="ElementSize.Small"
+                                    OnClick="RaiseToast"/>
+                        <MaviButton Title="Busy for 2 s"
+                                    ElementVariant="ElementVariant.Outlined"
+                                    ElementSize="ElementSize.Small"
+                                    OnClick="WorkForTwoSeconds"/>
+                    </div>
+                </section>
+
+                @* The last field of the body: its popup opens below it, inside the body, which scrolls to show it all. *@
+                <section class="space-y-4">
+                    <h3 class="@Tailwind.Theme.Typography.TITLE_SMALL">Privacy</h3>
+                    <MaviDropdown TItem="string" TValue="string"
+                                  @bind-Value="_settings.Visibility"
+                                  Items="_visibilities"
+                                  Label="Who can see the group"
+                                  ElementSize="ElementSize.Small"
+                                  Width="w-full"/>
+                </section>
+            </div>
+        </EditForm>
+
+        @* Dialogs opened from the drawer are inside it, so they show above it. *@
+        <MaviDialog @ref="_infoDialog" MaviDialogBaseParameters="_infoParameters">
+            <p class="@Tailwind.Theme.Typography.BODY_MEDIUM">
+                This dialog is above the drawer. Escape, the × or a click beside it closes only the dialog, and focus
+                goes back into the drawer.
+            </p>
+        </MaviDialog>
+        <MaviDialog @ref="_discardDialog">
+            <p class="@Tailwind.Theme.Typography.BODY_MEDIUM">The changes you made to the group settings will be lost.</p>
+        </MaviDialog>
+    </ChildContent>
+    <FooterContent>
+        <MaviButton Title="Cancel"
+                    ElementVariant="ElementVariant.Outlined"
+                    ElementSize="ElementSize.Regular"
+                    OnClick="CancelSettings"/>
+        <MaviButton Title="Save"
+                    ThemeColorScheme="ThemeColorScheme.Primary"
+                    ElementSize="ElementSize.Regular"
+                    OnClick="SaveSettings"/>
+    </FooterContent>
+</MaviDrawer>
+
+@* A drawer on the left, which closes on a click beside it. *@
+<MaviDrawer @ref="_leftDrawer"
+            Id="left-drawer"
+            Heading="Navigation"
+            Side="DrawerSide.Left"
+            Width="max-w-xs"
+            BackdropOpacity="BackdropOpacity.Darken"
+            CloseOnBackdropClick="true">
+    <nav class="flex flex-col gap-1">
+        @foreach (var link in _links)
+        {
+            <MaviLink Href="@($"#{link.ToLowerInvariant()}")" Label="@link" ElementVariant="ElementVariant.Text" OnClick="() => _leftDrawer!.Hide()"/>
+        }
+    </nav>
+</MaviDrawer>
+
+@* A drawer with a shadow added through Class, and a body long enough to scroll. *@
+<MaviDrawer @ref="_shadowDrawer"
+            Id="shadow-drawer"
+            Heading="Release notes"
+            Description="A long body scrolls between the header and the footer."
+            Width="max-w-lg"
+            Class="shadow-xl">
+    <ChildContent>
+        <div class="space-y-4">
+            @for (var note = 1; note <= 20; note++)
+            {
+                <p class="@Tailwind.Theme.Typography.BODY_MEDIUM">Note @note: the drawer keeps its heading and its footer in place while this text scrolls.</p>
+            }
+        </div>
+    </ChildContent>
+    <FooterContent>
+        <MaviButton Title="Done" ElementSize="ElementSize.Regular" OnClick="() => _shadowDrawer!.Hide()"/>
+    </FooterContent>
+</MaviDrawer>
+
+<div class="h-full w-full">
+<div class="mx-auto max-w-7xl flex flex-col p-4 h-full space-y-8">
+
+<div class="space-y-2">
+    <h1 class="@Tailwind.Theme.Typography.DISPLAY_MEDIUM">MaviDrawer Component</h1>
+    <p class="@Tailwind.Theme.Typography.BODY_LARGE text-gray-600">
+        A modal side panel that slides in from the right or the left, with a fixed header and footer.
+    </p>
+    <p class="@Tailwind.Theme.Typography.BODY_MEDIUM text-gray-600">
+        Like MaviDialog it is a native &lt;dialog&gt; opened as a modal dialog: Tab stays inside it, the page behind it
+        can't be used, and focus returns to the control that opened it. The ×, Escape and, when it is on, a click beside
+        the panel ask to close; CanClose can say no.
+    </p>
+</div>
+
+<section class="space-y-4">
+    <h2 class="@Tailwind.Theme.Typography.HEADLINE_MEDIUM">Demo</h2>
+    <div class="flex flex-wrap gap-3 p-6 bg-white rounded-lg shadow-md">
+        <MaviButton Id="open-settings" Title="Settings" ThemeColorScheme="ThemeColorScheme.Primary" OnClick="OpenSettings"/>
+        <MaviButton Id="open-left" Title="Left drawer" ElementVariant="ElementVariant.Outlined" OnClick="() => _leftDrawer!.Display()"/>
+        <MaviButton Id="open-shadow" Title="Drawer with a shadow" ElementVariant="ElementVariant.Outlined" OnClick="() => _shadowDrawer!.Display()"/>
+    </div>
+    <p class="@Tailwind.Theme.Typography.BODY_SMALL text-gray-600">
+        Saved settings: @_saved.Name, @_saved.Language, visible to @_saved.Visibility.ToLowerInvariant().
+    </p>
+</section>
+
+<section class="space-y-4">
+    <h2 class="@Tailwind.Theme.Typography.HEADLINE_MEDIUM">Component Parameters</h2>
+    <div class="overflow-x-auto bg-white shadow-md rounded-lg">
+        <table class="min-w-full">
+            <thead class="@Tailwind.Theme.Colors.Background.THEME_LIGHT_FOUR_BG">
+            <tr>
+                <th class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "px-6 py-3 text-left")">Parameter</th>
+                <th class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "px-6 py-3 text-left")">Type</th>
+                <th class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "px-6 py-3 text-left")">Default</th>
+                <th class="@CssManager.Combine(Tailwind.Theme.Typography.LABEL_LARGE, "px-6 py-3 text-left")">Description</th>
+            </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+            @foreach (var parameter in _parameters)
+            {
+                <tr>
+                    <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4 font-mono text-sm")">@parameter.Name</td>
+                    <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">@parameter.Type</td>
+                    <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">@parameter.Default</td>
+                    <td class="@CssManager.Combine(Tailwind.Theme.Typography.BODY_MEDIUM, "px-6 py-4")">@parameter.Description</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <p class="@Tailwind.Theme.Typography.BODY_MEDIUM text-gray-600">
+        Id goes on the &lt;dialog&gt;; Class and Style go on the panel. Display() opens the drawer and Hide() closes it,
+        without asking CanClose.
+    </p>
+</section>
+
+<section class="space-y-4">
+    <h2 class="@Tailwind.Theme.Typography.HEADLINE_MEDIUM">Usage</h2>
+    <div class="bg-gray-50 p-6 rounded-lg">
+        <pre class="bg-white p-4 rounded border overflow-x-auto"><code>&lt;MaviDrawer @@ref="_drawer" Heading="Group settings" CanClose="ConfirmDiscardAsync"&gt;
+    &lt;ChildContent&gt;
+        @@* the fields; a MaviDialog here opens above the drawer *@@
+    &lt;/ChildContent&gt;
+    &lt;FooterContent&gt;
+        &lt;MaviButton Title="Save" OnClick="SaveAsync" /&gt;
+    &lt;/FooterContent&gt;
+&lt;/MaviDrawer&gt;
+
+@@code {
+    private MaviDrawer? _drawer;
+
+    private Task OpenAsync() =&gt; _drawer!.Display();
+
+    // Hide doesn't ask CanClose.
+    private async Task SaveAsync()
+    {
+        await SaveSettingsAsync();
+        await _drawer!.Hide();
+    }
+
+    // The ×, Escape and a click beside the panel ask; false keeps the drawer open.
+    private Task&lt;bool&gt; ConfirmDiscardAsync() =&gt; Task.FromResult(!_isDirty);
+}</code></pre>
+    </div>
+</section>
+</div>
+</div>
+
+@code
+{
+    private static readonly string[] _languages = ["English", "Deutsch", "Français", "Español"];
+    private static readonly string[] _visibilities = ["Everyone", "Members", "Admins", "Only me"];
+    private static readonly string[] _links = ["Overview", "Members", "Projects", "Billing", "Settings"];
+
+    private static readonly (string Name, string Type, string Default, string Description)[] _parameters =
+    [
+        ("Heading", "string", "(required)", "The heading. It names the drawer for screen readers."),
+        ("Description", "string?", "null", "A line under the heading, which describes the drawer."),
+        ("Side", "DrawerSide", "Right", "The edge the drawer is pinned to and slides in from: Right or Left."),
+        ("Width", "string", "\"max-w-md\"", "A Tailwind max-width class. The panel is full width up to it, so it fills narrow screens."),
+        ("BackgroundColor", "string", "\"bg-white\"", "The panel's background class."),
+        ("BackdropOpacity", "BackdropOpacity", "None", "The tint beside the panel: None, Lighten or Darken."),
+        ("CloseOnBackdropClick", "bool", "false", "A click beside the panel asks to close."),
+        ("ZIndex", "ZIndex", "Forty", "The stacking order without the script; an open modal dialog is in the top layer."),
+        ("CloseButtonTitle", "string", "\"Close\"", "The ×'s title and accessible name."),
+        ("Busy", "bool", "false", "Shows a spinner over the body, and ignores close requests."),
+        ("CanClose", "Func<Task<bool>>?", "null", "Answers a close request; false keeps the drawer open. Without it, every request closes."),
+        ("OnClosed", "EventCallback", "-", "Raised once each time the drawer closes, whatever closed it."),
+        ("ChildContent", "RenderFragment?", "null", "The body. It scrolls on its own."),
+        ("FooterContent", "RenderFragment?", "null", "The footer. Without it there is no footer.")
+    ];
+
+    private readonly MaviDialogBaseParameters _infoParameters = new()
+    {
+        Title = "A dialog over the drawer",
+        DisplayCancelButton = false,
+        ConfirmButtonTitle = "OK",
+        CloseOnBackdropClick = true,
+        Width = Tailwind.Theme.Dialog.WIDTH_SMALL_FLUID
+    };
+
+    private List<MaviToastNotification> _toasts = [];
+
+    private MaviDrawer? _settingsDrawer;
+    private MaviDrawer? _leftDrawer;
+    private MaviDrawer? _shadowDrawer;
+    private MaviDialog? _infoDialog;
+    private MaviDialog? _discardDialog;
+
+    private GroupSettings _saved = new();
+    private GroupSettings _settings = new();
+    private bool _settingsBusy;
+    private int _toastCount;
+
+    private bool IsDirty => _settings != _saved;
+
+    private Task OpenSettings()
+    {
+        _settings = _saved with { };
+        return _settingsDrawer!.Display();
+    }
+
+    private Task SaveSettings()
+    {
+        _saved = _settings with { };
+        return _settingsDrawer!.Hide();
+    }
+
+    private async Task CancelSettings()
+    {
+        if (await ConfirmDiscardAsync())
+        {
+            await _settingsDrawer!.Hide();
+        }
+    }
+
+    // Unsaved changes: a dialog inside the drawer asks whether to drop them.
+    private Task<bool> ConfirmDiscardAsync()
+    {
+        if (!IsDirty)
+            return Task.FromResult(true);
+
+        var answer = new TaskCompletionSource<bool>();
+        var question = new MaviDialogBaseParameters
+        {
+            Title = "Discard your changes?",
+            ConfirmButtonTitle = "Discard",
+            CancelButtonTitle = "Keep editing",
+            Width = Tailwind.Theme.Dialog.WIDTH_SMALL_FLUID
+        };
+
+        _ = _discardDialog!.Display(question, clicked =>
+        {
+            answer.TrySetResult(clicked == DialogButtonClick.Confirm);
+            return Task.CompletedTask;
+        });
+
+        return answer.Task;
+    }
+
+    private Task OpenInfoDialog() => _infoDialog!.Display();
+
+    private void RaiseToast()
+    {
+        _toastCount++;
+        _toasts = [.. _toasts, new MaviToastNotification($"drawer-toast-{_toastCount}", "Saved a draft", $"Toast {_toastCount}, raised from inside the drawer.", Duration: TimeSpan.FromSeconds(5))];
+    }
+
+    private void RemoveToast(string id) => _toasts = _toasts.Where(toast => toast.Id != id).ToList();
+
+    private async Task WorkForTwoSeconds()
+    {
+        _settingsBusy = true;
+        StateHasChanged();
+        await Task.Delay(TimeSpan.FromSeconds(2));
+        _settingsBusy = false;
+    }
+
+    // A record, so that the settings being edited compare equal to the saved ones until a field changes.
+    private sealed record GroupSettings
+    {
+        public string? Name { get; set; } = "Design team";
+        public string? Email { get; set; } = "design@example.com";
+        public string? Website { get; set; }
+        public string? Location { get; set; }
+        public string Language { get; set; } = "English";
+        public bool NotifyOnComments { get; set; } = true;
+        public bool NotifyOnMentions { get; set; } = true;
+        public bool WeeklyDigest { get; set; }
+        public string Visibility { get; set; } = "Members";
+    }
+}
