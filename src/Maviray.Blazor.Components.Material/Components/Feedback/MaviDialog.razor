@@ -18,6 +18,7 @@
     The script also cancels the default of the cancel event, so the browser leaves closing to HandleCancel. Razor can't
     write @oncancel:preventDefault: its compiler offers oncancel's stopPropagation in its place and emits the directive
     as a plain attribute. Only a modal dialog gets a cancel event from Escape, and only the script makes it modal.
+    Before Escape's cancel event, the script also commits a field bound on change, so the handler sees what was typed.
 *@
 <dialog @ref="_dialogRef"
         id="@Id"

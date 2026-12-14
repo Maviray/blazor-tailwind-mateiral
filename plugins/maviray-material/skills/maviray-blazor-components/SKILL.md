@@ -152,8 +152,9 @@ companion **`material-css-styling`** skill.
      `MaviDrawer`, `WysiwygEditor`); nothing to add. If one fails to load (a 404
      or a content security policy), the component logs a warning and keeps
      working with less: the keys still work but may scroll the page, a click
-     outside may not close a popup, and `MaviDialog` or `MaviDrawer` opens
-     without being modal.
+     outside may not close a popup, a popup (a menu, an input's list or
+     calendar) opens inside its container, where a scrolling container can clip
+     it, and `MaviDialog` or `MaviDrawer` opens without being modal.
    - **Fonts are not bundled.** The theme uses Inter (UI text: weights 400–700),
      Montserrat (headings), Oswald (display) and Roboto Serif; load them (e.g.
      Google Fonts) or text falls back to system fonts.
