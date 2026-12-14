@@ -98,6 +98,20 @@ public class MaviTabNavBarTests : ComponentTestBase
         tabBox.Children.Select(tab => tab.Id).Should().Equal("nav-tab-t1", "nav-tab-t2", "nav-tab-t3");
     }
 
+    // Like Id and Style, Class goes on the tab list, the bar's outer element, so an app can space or size the bar.
+    [Fact]
+    public void Class_IsAddedToTheTabList()
+    {
+        var cut = Render<MaviTabNavBar>(p => p
+            .Add(x => x.Id, "nav")
+            .Add(x => x.Class, "my-tabs mb-4")
+            .Add(x => x.ChildContent, SingleTab));
+
+        var tabList = cut.Find("#nav");
+        tabList.ClassList.Should().Contain(["overflow-x-auto", "my-tabs", "mb-4"]);
+        tabList.Children.Should().ContainSingle().Which.ClassList.Should().NotContain("my-tabs");
+    }
+
     [Fact]
     public void TabIdsAndPanelIds_AreStableAcrossRenders()
     {
