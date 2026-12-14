@@ -171,7 +171,7 @@
     }
 
     // Scrolls sideways when the tabs don't fit. A block, not a flex box, which would shrink the box of tabs to its width.
-    private static string GetContainerCss() => "relative w-full overflow-x-auto";
+    private string GetContainerCss() => CssManager.Combine("relative w-full overflow-x-auto", Class);
 
     // As wide as its tabs and at least as wide as the bar, so its line runs under every tab, scrolled or not.
     private static string GetTabBoxCss() => $"flex w-max min-w-full items-center border-b {Tailwind.Theme.Colors.Border.THEME_DEFAULT_FOUR_BORDER}";
