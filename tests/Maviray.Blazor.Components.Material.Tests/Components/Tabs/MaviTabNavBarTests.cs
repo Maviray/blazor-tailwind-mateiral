@@ -79,6 +79,25 @@ public class MaviTabNavBarTests : ComponentTestBase
         panel.Find("[role=tabpanel]").GetAttribute("aria-labelledby").Should().Be("nav-tab-t2");
     }
 
+    // Each tab hangs 1px below the box that holds it, so the selected tab's underline covers the box's line. When that
+    // line was on the tab list, which scrolls sideways, the pixel hung outside it: the browser let the bar scroll up and
+    // down by 1px and drew a vertical scrollbar at its end (#165).
+    [Fact]
+    public void Line_IsOnTheBoxOfTabs_InsideTheBoxThatScrolls()
+    {
+        var cut = RenderTabs();
+
+        var scrollBox = cut.Find("#nav");
+        scrollBox.ClassList.Should().Contain("overflow-x-auto").And.NotContain("border-b");
+        // A block, not a flex box: as a flex item the box of tabs could shrink to the bar's width, and its line would
+        // stop short of the tabs scrolled out of view.
+        scrollBox.ClassList.Should().NotContain("flex");
+
+        var tabBox = scrollBox.Children.Should().ContainSingle().Subject;
+        tabBox.ClassList.Should().Contain(["flex", "w-max", "min-w-full", "border-b"]);
+        tabBox.Children.Select(tab => tab.Id).Should().Equal("nav-tab-t1", "nav-tab-t2", "nav-tab-t3");
+    }
+
     [Fact]
     public void TabIdsAndPanelIds_AreStableAcrossRenders()
     {
