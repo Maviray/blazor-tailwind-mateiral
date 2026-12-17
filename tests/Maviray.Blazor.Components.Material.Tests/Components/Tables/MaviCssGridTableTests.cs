@@ -288,6 +288,108 @@ public class MaviCssGridTableTests : ComponentTestBase
         ContrastRatio.Between(text, "#FFFFFF").Should().BeGreaterThanOrEqualTo(4.5);
     }
 
+    [Fact]
+    public void Header_UsesTableHeaderColoursAndSmallUppercaseLabels()
+    {
+        var cut = RenderGridWith(p => p.Add(x => x.Parameters, new TableParameters { EnableFilters = true }));
+
+        // The column headers, the cell of the table's menu and the filter cells.
+        var headerCells = cut.FindAll("[role=rowgroup]")[0].QuerySelectorAll("[role=columnheader], [role=cell]");
+        headerCells.Should().HaveCount(4, "one column header, the menu cell, one filter cell and the filter row's last cell");
+        foreach (var cell in headerCells)
+        {
+            cell.ClassList.Should().Contain("bg-(--theme-table-header)");
+        }
+
+        var label = cut.Find("[role=columnheader] button");
+        label.ParentElement!.ClassList.Should().Contain("text-(--theme-on-table-header)");
+        label.ClassList.Should().Contain(["text-xs", "font-semibold", "uppercase", "tracking-wider"]);
+    }
+
+    [Fact]
+    public void Footer_UsesTableHeaderColours()
+    {
+        var cut = RenderGrid();
+
+        cut.Find("[id^=pagination-] > div").ClassList.Should().Contain("bg-(--theme-table-header)");
+        var texts = cut.FindAll("[id^=pagination-] span");
+        texts.Should().HaveCount(2, "the rows-per-page label and the range of shown rows");
+        foreach (var text in texts)
+        {
+            text.ClassList.Should().Contain("text-(--theme-on-table-header)");
+        }
+    }
+
+    [Fact]
+    public void Borders_UseTableBorderColour()
+    {
+        var cut = RenderGrid();
+
+        cut.Find("[role=region]").ParentElement!.ClassList.Should().Contain(["border", "border-(--theme-table-border)"]);
+        var cells = cut.FindAll("[role=columnheader], [role=cell]");
+        foreach (var cell in cells)
+        {
+            cell.ClassList.Should().Contain(["border-b", "border-(--theme-table-border)"]);
+        }
+
+        cut.Find("[id^=pagination-]").ClassList.Should().Contain(["border-t", "border-(--theme-table-border)"]);
+    }
+
+    [Fact]
+    public void Footer_OverlapsTheLineAboveIt()
+    {
+        var cut = RenderGrid();
+
+        cut.Find("[id^=pagination-]").ClassList.Should().Contain("-mt-px", "its top line covers the last row's bottom line instead of doubling it");
+    }
+
+    [Fact]
+    public void Filters_LineSeparatesTitlesFromFilters()
+    {
+        var cut = RenderGridWith(p => p.Add(x => x.Parameters, new TableParameters { EnableFilters = true }));
+
+        var headerRows = cut.FindAll("[role=rowgroup]")[0].QuerySelectorAll("[role=row]");
+        foreach (var row in headerRows)
+        {
+            foreach (var cell in row.QuerySelectorAll("[role=columnheader], [role=cell]"))
+            {
+                cell.ClassList.Should().Contain(["border-b", "border-(--theme-table-border)"]);
+            }
+        }
+    }
+
+    // The menu buttons sit on the header band and on rows that turn grey on hover; a lighter hover would read as no feedback.
+    [Fact]
+    public void MenuButtons_DarkenOnHover()
+    {
+        var cut = Render<MaviCssGridTable>(p => p
+            .Add(x => x.FetchData, LoadWithActions)
+            .Add(x => x.ConstructContextMenu, () => Task.FromResult<IEnumerable<MaviTableContextMenuItem>>(
+                [new MaviTableContextMenuItem { Id = "export", Title = "Export" }])));
+
+        var band = Luminance(ThemeVariables.InClass(cut.Find("[role=columnheader]").ClassList, "bg"));
+        var dataCell = cut.FindAll("[role=rowgroup]")[1].QuerySelector("[role=cell]")!;
+        var hoveredRow = Luminance(ThemeVariables.InClass(dataCell.ClassList, "group-hover:bg"));
+        var triggers = cut.FindAll("[aria-haspopup=menu]");
+        triggers.Should().HaveCount(11, "the header's menu and ten rows' menus");
+        foreach (var trigger in triggers)
+        {
+            var hover = Luminance(ThemeVariables.InClass(trigger.ClassList, "hover:bg"));
+            hover.Should().BeLessThan(band);
+            hover.Should().BeLessThan(hoveredRow);
+        }
+    }
+
+    private static double Luminance(string variable) => ContrastRatio.Luminance(ThemeVariables.ResolveHex(variable));
+
+    [Fact]
+    public void TableHeaderText_KeepsFourPointFiveToOne()
+    {
+        var text = ThemeVariables.ResolveHex("--theme-on-table-header");
+
+        ContrastRatio.Between(text, ThemeVariables.ResolveHex("--theme-table-header")).Should().BeGreaterThanOrEqualTo(4.5);
+    }
+
     // The header, body and menu cells and the footer row take the spacing; the footer's text and select take the text size.
     private static void ShouldUseSpacingAndText(IRenderedComponent<MaviCssGridTable> cut, string[] spacing, string textSize)
     {

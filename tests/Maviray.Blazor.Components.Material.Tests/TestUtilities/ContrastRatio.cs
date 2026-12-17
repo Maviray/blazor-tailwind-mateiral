@@ -12,7 +12,8 @@ internal static class ContrastRatio
         return (lighter + 0.05) / (darker + 0.05);
     }
 
-    private static double Luminance(string hex)
+    /// <summary>WCAG 2 relative luminance of a color given as <c>#RRGGBB</c>: 0 for black, 1 for white.</summary>
+    public static double Luminance(string hex)
     {
         var digits = hex.TrimStart('#');
         var red = Channel(Convert.ToInt32(digits[..2], 16));

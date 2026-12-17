@@ -18,6 +18,12 @@ context menus. They share **identical API** (both inherit
 Both show a loading overlay (`MaviBackdrop` with a `MaviProgressCircular`) while
 data is (re)fetched.
 
+The header (filter row included) and the footer share the theme's table
+tokens: a `--theme-table-header` background with `--theme-on-table-header`
+text. Column titles are small, uppercase and letter-spaced. The outline and the
+lines under the titles, under the filters and between rows are
+`--theme-table-border`.
+
 **Keyboard and screen readers.** Each column header holds a button with the
 column title; activating it sorts by that column (again to reverse), and the
 header carries `aria-sort` (`none`, `ascending` or `descending`). The sorted

@@ -10,6 +10,16 @@ namespace Maviray.Blazor.Components.Material.Components.Tables;
 
 public abstract class MaviInMemoryTableBase : MaviComponentBase, IAsyncDisposable
 {
+    // The header and the footer share one background and one text color, the theme's table roles.
+    private protected const string HEADER_BACKGROUND_CLASS = "bg-(--theme-table-header)";
+    private protected const string HEADER_TEXT_CLASS = "text-(--theme-on-table-header)";
+
+    // The color of the table's outline and of the lines between its rows.
+    private protected const string BORDER_COLOR_CLASS = "border-(--theme-table-border)";
+
+    // A column's title in the header: small, uppercase and letter-spaced.
+    private protected const string COLUMN_TITLE_CLASS = "text-xs font-semibold uppercase tracking-wider leading-5 font-ui";
+
     private Timer? _filterDebounceTimer;
 
     private bool _needsRender = true;

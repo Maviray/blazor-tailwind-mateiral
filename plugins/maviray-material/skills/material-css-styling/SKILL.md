@@ -97,6 +97,12 @@ and light fills. The accent and warning text tokens are two added darker colors
 Use the raw shades (`--theme-{role}-{one..ten}`) for neutral surfaces, borders
 and decorative tints; check contrast yourself when you pair them.
 
+**Table tokens:** `--theme-table-header` (`#F7F7F5`) is the background of the
+header and footer of `MaviInMemoryTable` and `MaviCssGridTable`, and
+`--theme-on-table-header` (`#59636E`) the text on it. The pair meets 4.5:1.
+`--theme-table-border` (`#D8DEE4`) colors their outline and the lines between
+rows. Override the three to restyle the two tables.
+
 **Other tokens:** fonts `--font-ui` (Inter, body/UI), `--font-heading`
 (Montserrat, titles), `--font-display` (Oswald, hero), `--font-serif` (Roboto
 Serif); `--font-sans`, the fallback stack for text without one of those fonts
