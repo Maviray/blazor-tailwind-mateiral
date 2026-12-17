@@ -237,6 +237,10 @@
     --theme-dark-text: var(--theme-dark-nine);
     --theme-dark-tonal: var(--theme-dark-one);
     --theme-on-dark-tonal: var(--theme-dark-nine);
+    /* Table roles: the background of a table's header and footer, the text on it, and the table's lines */
+    --theme-table-header: #F7F7F5;
+    --theme-on-table-header: #59636E;
+    --theme-table-border: #D8DEE4;
 }
 
 @keyframes mavi-skeleton-wave {
