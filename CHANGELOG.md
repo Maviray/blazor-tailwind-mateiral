@@ -2,6 +2,25 @@
 
 Changes to the Maviray.Blazor.Components packages (Core, Material, Tailwind).
 
+## 1.3.0 (2026-12-17)
+
+### Added
+
+- Three theme tokens for the tables, in `maviray.material.theme.css`, which an app can override like any other theme
+  color (#194): `--theme-table-header` (#F7F7F5) is the background of a table's header and footer,
+  `--theme-on-table-header` (#59636E) is the text on it, at 5.7:1, and `--theme-table-border` (#D8DEE4) is the table's
+  outline and its lines.
+
+### Changed
+
+- `MaviInMemoryTable` and `MaviCssGridTable` have a header and a footer that stand apart from the rows (#194). The
+  header, its filter row included, and the footer have the `--theme-table-header` background. Column titles are small,
+  semibold, uppercase and letter-spaced, and they and the footer's text are in `--theme-on-table-header`.
+- The tables' outline and the lines under the titles, under the filters and between rows are `--theme-table-border`,
+  darker than the #F0F0F0 and #E3E3E3 lines before. `MaviCssGridTable` no longer draws a 2px line above its footer.
+- The tables' menu buttons, the table's and each row's, darken on hover (`--theme-default-three`) and more while
+  pressed (`--theme-default-four`). Their hover was lighter than the header and than a hovered row, so it didn't show.
+
 ## 1.2.3 (2026-12-14)
 
 ### Fixed
