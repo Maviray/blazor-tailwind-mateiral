@@ -6,7 +6,7 @@
 @using Maviray.Blazor.Components.Material.Constants
 @inherits MaviInMemoryTableBase
 
-<div class="w-full rounded-lg outline outline-solid outline-offset-0 relative overflow-y-hidden @Tailwind.Theme.Colors.Outline.THEME_DEFAULT_THREE_OUTLINE">
+<div class="w-full rounded-lg outline outline-solid outline-offset-0 relative overflow-y-hidden outline-(--theme-table-border)">
     <MaviBackdrop @ref="_maviBackdrop"
                   Opacity="BackdropOpacity"
                   ZIndex="ZIndex"
@@ -15,15 +15,16 @@
                   CenterContent="true">
         <MaviProgressCircular ThemeColorScheme="ThemeColorScheme.Default" ElementSize="ElementSize.Regular"/>
     </MaviBackdrop>
-    <table id="@Id" class="@Class min-w-full border-collapse divide-y @Tailwind.Theme.Colors.Divide.THEME_DEFAULT_THREE_DIVIDE" style="@Style">
-        <thead class="@Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG">
-        <tr>
+    <table id="@Id" class="@Class min-w-full border-collapse divide-y divide-(--theme-table-border)" style="@Style">
+        <thead class="@HEADER_BACKGROUND_CLASS">
+        @* Without filters this line and the one above the body collapse into one. *@
+        <tr class="border-b @BORDER_COLOR_CLASS">
             @foreach (var column in VisibleColumns)
             {
                 <th class="@GetCellSpacing() text-left" @key="column.Key" aria-sort="@GetAriaSort(column.Key)">
-                    <div class="@Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT flex items-center justify-start">
+                    <div class="@HEADER_TEXT_CLASS flex items-center justify-start">
                         <button type="button"
-                                class="@Tailwind.Theme.Typography.LABEL_LARGE cursor-pointer select-none transition-colors @Tailwind.Theme.Colors.Text.Hover.THEME_DEFAULT_TEN_TEXT_HOVER flex items-center gap-2"
+                                class="@COLUMN_TITLE_CLASS cursor-pointer select-none transition-colors @Tailwind.Theme.Colors.Text.Hover.THEME_DEFAULT_TEN_TEXT_HOVER flex items-center gap-2"
                                 @onclick="() => SortByColumn(column.Key)">
                             <span>@column.Title</span>
                             @if (Collection?.SortColumnKey == column.Key)
@@ -88,7 +89,7 @@
 
             @foreach (var (row, rowIndex) in Collection.GetCurrentPageRows().Select((r, i) => (r, i)))
             {
-                <tr @key="row.Guid" class="@GetRowCss(row) border-b @Tailwind.Theme.Colors.Border.THEME_DEFAULT_TWO_BORDER @Tailwind.Theme.Colors.Background.Hover.THEME_DEFAULT_TWO_BG_HOVER @GetRowStripe(rowIndex) transition-colors">
+                <tr @key="row.Guid" class="@GetRowCss(row) border-b @BORDER_COLOR_CLASS @Tailwind.Theme.Colors.Background.Hover.THEME_DEFAULT_TWO_BG_HOVER @GetRowStripe(rowIndex) transition-colors">
                     @foreach (var column in VisibleColumns)
                     {
                         var cell = row.GetCell(column.Key);
@@ -179,7 +180,7 @@
                 <!-- Pagination -->
                 <div id="@($"pagination-{Id}")" class="@GetPaginationCss()">
                     <div class="flex items-center gap-2">
-                        <span class="@Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_EIGHT_TEXT">@EffectiveParameters.RowsPerPageText</span>
+                        <span class="@Tailwind.Theme.Typography.BODY_MEDIUM @HEADER_TEXT_CLASS">@EffectiveParameters.RowsPerPageText</span>
                         <select id="@($"select-row-number-{Id}")"
                                 class="@Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_NINE_TEXT @Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG @Tailwind.Theme.Colors.Border.THEME_DEFAULT_THREE_BORDER border rounded-md px-2 py-1 cursor-pointer focus:ring-0 transition-shadow w-[70px]"
                                 @onchange="UpdatePageSize"
@@ -194,7 +195,7 @@
                     <div class="flex items-center gap-3">
                         @if (Collection is { FilteredRows.Count: > 0 })
                         {
-                            <span class="@Tailwind.Theme.Typography.BODY_MEDIUM @Tailwind.Theme.Colors.Text.THEME_DEFAULT_EIGHT_TEXT">
+                            <span class="@Tailwind.Theme.Typography.BODY_MEDIUM @HEADER_TEXT_CLASS">
                                 @Collection?.FirstRowIndex–@Collection?.LastRowIndex of @Collection?.TotalRows
                             </span>
                             <MaviTablePagination CurrentPage="Collection!.CurrentPage"
@@ -218,8 +219,9 @@
     private string? _cachedPaginationCss;
     private ElementHorizontalAlignment? _lastPaginationAlignment;
 
-    // The menu buttons look like a regular text MaviButtonIcon in the default role.
-    private const string MENU_TRIGGER_CLASS = "inline-flex w-10 h-10 items-center justify-center rounded-full border border-transparent bg-transparent text-(--theme-default-text) hover:bg-(--theme-default-tonal) transition-all duration-200 ease-in-out select-none cursor-pointer";
+    // The menu buttons look like a regular text MaviButtonIcon in the default role, but darken on hover: they sit on the
+    // header band and on rows that turn default-two on hover, which the lighter tonal hover would not show against.
+    private const string MENU_TRIGGER_CLASS = "inline-flex w-10 h-10 items-center justify-center rounded-full border border-transparent bg-transparent text-(--theme-default-text) hover:bg-(--theme-default-three) active:bg-(--theme-default-four) transition-all duration-200 ease-in-out select-none cursor-pointer";
 
     private string GetCellSpacing() => EffectiveParameters.Condensed ? "px-2 py-1.5" : "px-6 py-4";
 
@@ -272,9 +274,9 @@
         {
             _cachedPaginationCss = currentAlignment switch
             {
-                ElementHorizontalAlignment.Left => $"flex justify-start items-center gap-4 px-4 py-3 grow {Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG}",
-                ElementHorizontalAlignment.Center => $"flex justify-center items-center gap-4 px-4 py-3 grow {Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG}",
-                _ => $"flex justify-end items-center gap-4 px-4 py-3 grow {Tailwind.Theme.Colors.Background.THEME_DEFAULT_ONE_BG}"
+                ElementHorizontalAlignment.Left => $"flex justify-start items-center gap-4 px-4 py-3 grow {HEADER_BACKGROUND_CLASS}",
+                ElementHorizontalAlignment.Center => $"flex justify-center items-center gap-4 px-4 py-3 grow {HEADER_BACKGROUND_CLASS}",
+                _ => $"flex justify-end items-center gap-4 px-4 py-3 grow {HEADER_BACKGROUND_CLASS}"
             };
             _lastPaginationAlignment = currentAlignment;
         }

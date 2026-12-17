@@ -370,6 +370,74 @@ public class MaviInMemoryTableTests : ComponentTestBase
         RoleShadeGuard.ShouldUseRoleTokensOnly(select.OuterHtml);
     }
 
+    [Fact]
+    public void Header_UsesTableHeaderColoursAndSmallUppercaseLabels()
+    {
+        var cut = RenderPagedTable(p => p.Add(x => x.Parameters, new TableParameters { EnableFilters = true }));
+
+        cut.Find("thead").ClassList.Should().Contain("bg-(--theme-table-header)");
+        var label = cut.Find("thead th button");
+        label.ParentElement!.ClassList.Should().Contain("text-(--theme-on-table-header)");
+        label.ClassList.Should().Contain(["text-xs", "font-semibold", "uppercase", "tracking-wider"]);
+    }
+
+    [Fact]
+    public void Footer_UsesTableHeaderColours()
+    {
+        var cut = RenderPagedTable();
+
+        cut.Find("[id^=pagination-]").ClassList.Should().Contain("bg-(--theme-table-header)");
+        var texts = cut.FindAll("[id^=pagination-] span");
+        texts.Should().HaveCount(2, "the rows-per-page label and the range of shown rows");
+        foreach (var text in texts)
+        {
+            text.ClassList.Should().Contain("text-(--theme-on-table-header)");
+        }
+    }
+
+    [Fact]
+    public void Borders_UseTableBorderColour()
+    {
+        var cut = RenderPagedTable();
+
+        cut.Find("div:has(> table)").ClassList.Should().Contain("outline-(--theme-table-border)");
+        cut.Find("table").ClassList.Should().Contain("divide-(--theme-table-border)");
+        foreach (var row in cut.FindAll("tbody tr"))
+        {
+            row.ClassList.Should().Contain(["border-b", "border-(--theme-table-border)"]);
+        }
+    }
+
+    [Fact]
+    public void Filters_LineSeparatesTitlesFromFilters()
+    {
+        var cut = RenderPagedTable(p => p.Add(x => x.Parameters, new TableParameters { EnableFilters = true }));
+
+        cut.FindAll("thead tr").Should().HaveCount(2);
+        cut.Find("thead tr").ClassList.Should().Contain(["border-b", "border-(--theme-table-border)"]);
+    }
+
+    // The menu buttons sit on the header band and on rows that turn grey on hover; a lighter hover would read as no feedback.
+    [Fact]
+    public void MenuButtons_DarkenOnHover()
+    {
+        var cut = RenderPagedTable(p => p.Add(x => x.ConstructContextMenu, () => Task.FromResult<IEnumerable<MaviTableContextMenuItem>>(
+            [new MaviTableContextMenuItem { Id = "export", Title = "Export" }])));
+
+        var band = Luminance(ThemeVariables.InClass(cut.Find("thead").ClassList, "bg"));
+        var hoveredRow = Luminance(ThemeVariables.InClass(cut.Find("tbody tr").ClassList, "hover:bg"));
+        var triggers = cut.FindAll("[aria-haspopup=menu]");
+        triggers.Should().HaveCount(11, "the header's menu and ten rows' menus");
+        foreach (var trigger in triggers)
+        {
+            var hover = Luminance(ThemeVariables.InClass(trigger.ClassList, "hover:bg"));
+            hover.Should().BeLessThan(band);
+            hover.Should().BeLessThan(hoveredRow);
+        }
+    }
+
+    private static double Luminance(string variable) => ContrastRatio.Luminance(ThemeVariables.ResolveHex(variable));
+
     private IRenderedComponent<MaviInMemoryTable> RenderPagedTable(Action<ComponentParameterCollectionBuilder<MaviInMemoryTable>>? configure = null) =>
         Render<MaviInMemoryTable>(p =>
         {
